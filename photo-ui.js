@@ -1,5 +1,5 @@
 // 짐랭크 📸 헬스장 사진 인증 화면: 카메라 창을 열고, 찍은 사진을 휴대폰 안의 작은 AI(vendor/gym-eye.onnx)로 확인한다.
-// 사진은 어디로도 보내지 않고 저장하지도 않는다. index.html 이 PhotoUI.mount({$, sound}) 후 PhotoUI.open(통과하면 부를 함수).
+// 사진은 어디로도 보내지 않고 저장하지도 않는다. index.html 이 PhotoUI.mount({$, sound}) 후 PhotoUI.open(통과하면 부를 함수: 보여 줄 글을 돌려줌).
 (function () {
   const L = self.PhotoLogic;
   const url = f => new URL(f, document.baseURI).href;
@@ -76,7 +76,7 @@
       const score = await look(rgba);
       if (my !== turn) return;
       if (!L.passed(score)) { view('no', '헬스장인지 잘 모르겠어요. 운동 기구가 잘 보이게 다시 찍어 주세요.'); return; }
-      D.sound('big'); view('ok', '헬스장 확인! 📸'); onOk && onOk();
+      D.sound('big'); view('ok', (onOk && onOk()) || '헬스장 확인! 📸');
     } catch (e) {
       if (my === turn) view('err', 'AI를 준비하지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요.');
     }

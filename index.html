@@ -241,7 +241,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
     </div>
     <div class="card">
       <h2>오늘 운동 인증</h2>
-      <button class="ghost ph-btn" id="photoBtn" type="button">📸 헬스장 찍고 인증</button>
+      <button class="ghost ph-btn" id="photoBtn" type="button">📸 헬스장 찍고 출석 +10P</button>
       <p class="ph-ok" id="photoOk" role="status" hidden></p>
       <div class="dayrow"><label for="cdate">날짜</label><input type="date" id="cdate"></div>
       <label>운동한 부위</label>
@@ -602,7 +602,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
   <button class="ghost" type="button" data-close style="width:100%;margin-top:10px">닫기</button>
 </dialog>
 <dialog id="photoDlg" class="cmDlg" aria-labelledby="phTitle" data-view="wait">
-  <h2 id="phTitle">헬스장 찍고 인증</h2>
+  <h2 id="phTitle">헬스장 찍고 출석</h2>
   <p class="lead">사진은 이 기기에서 확인만 하고 저장하지 않아요.</p>
   <div class="ph-box"><video id="phVideo" playsinline muted></video><canvas id="phPic" hidden></canvas></div>
   <p id="phMsg" role="status"></p>
@@ -664,6 +664,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script type="module" src="cloud.js"></script>
 <script>
 {
+const PH=self.PhotoLogic;
 const PARTS=['가슴','등','하체','어깨','팔','유산소','전신'];
 const KEY='gymrank-v1';
 const G=GymLogic,P=ProfileLogic;
@@ -761,11 +762,12 @@ function renderCheck(s){
   $('chips').innerHTML=PARTS.map(p=>`<button class="chip" data-part="${p}" aria-pressed="${sel.has(p)}">${p}</button>`).join('');
   const now=d===today(),shot=!!log?.shot||(now&&shotDay===d); // 📸는 오늘 출석만 인증할 수 있다
   $('photoBtn').hidden=!now||shot;$('photoOk').hidden=!shot;
-  $('photoOk').textContent=log?'📸 헬스장 인증됨':'📸 헬스장 인증됨 · 아래에서 운동을 저장하면 같이 남아요';
+  const bare=PH.needParts(log); // 사진으로만 출석: 부위는 아직
+  $('photoOk').textContent=bare?`📸 출석 완료! +${s.per[d]}P · 무슨 운동을 했는지 아래에 적어 두세요`:log?'📸 헬스장 인증됨':'📸 헬스장 인증됨 · 아래에서 운동을 저장하면 같이 남아요';
   const go=$('go');
   go.disabled=!sel.size;
-  go.textContent=log?'이 날 기록 수정하기':(d===today()?'오늘 운동 완료 +10P':'이 날 운동 기록하기');
-  $('doneBox').innerHTML=log?`<div class="done"><b>${d===today()?'오늘':esc(CL.dateText(d,today()))} 운동 완료!</b> ${esc(log.parts.join(', '))} · <span class="pt">+${s.per[d]}P</span>${log.memo?'<br>'+esc(log.memo):''}<div class="row"><button class="ghost" data-del="${esc(d)}">기록 취소</button></div></div>`:'';
+  go.textContent=bare?'운동한 부위 저장하기':log?'이 날 기록 수정하기':(d===today()?'오늘 운동 완료 +10P':'이 날 운동 기록하기');
+  $('doneBox').innerHTML=log?`<div class="done"><b>${d===today()?'오늘':esc(CL.dateText(d,today()))} ${bare?'출석':'운동'} 완료!</b> ${bare?'':esc(log.parts.join(', '))+' · '}<span class="pt">+${s.per[d]}P</span>${log.memo?'<br>'+esc(log.memo):''}<div class="row"><button class="ghost" data-del="${esc(d)}">기록 취소</button></div></div>`:'';
 }
 
 function renderCal(s){
@@ -785,7 +787,7 @@ function renderLifts(s,fill){
 
 function renderHist(s){
   const ds2=s.dates.slice().reverse().slice(0,15);
-  $('hist').innerHTML=ds2.length?ds2.map(d=>{const l=S.logs[d];return `<li><div><b>${esc(CL.dateText(d,today()))}</b> · ${esc((l.parts||[]).join(', '))}${l.shot?' · 📸':''}</div><span class="pt">+${s.per[d]}P</span><button class="del" type="button" data-del="${esc(d)}" aria-label="${esc(CL.dateText(d,today()))} 기록 지우기">🗑️</button>${l.memo?`<div class="m">${esc(l.memo)}</div>`:''}</li>`}).join(''):'<li><div class="m">아직 기록이 없어요. 홈에서 오늘 운동을 인증해 보세요.</div></li>';
+  $('hist').innerHTML=ds2.length?ds2.map(d=>{const l=S.logs[d];return `<li><div><b>${esc(CL.dateText(d,today()))}</b>${PH.needParts(l)?' · 출석':' · '+esc((l.parts||[]).join(', '))}${l.shot?' · 📸':''}</div><span class="pt">+${s.per[d]}P</span><button class="del" type="button" data-del="${esc(d)}" aria-label="${esc(CL.dateText(d,today()))} 기록 지우기">🗑️</button>${l.memo?`<div class="m">${esc(l.memo)}</div>`:''}</li>`}).join(''):'<li><div class="m">아직 기록이 없어요. 홈에서 오늘 운동을 인증해 보세요.</div></li>';
 }
 
 function renderRanks(s){
@@ -898,11 +900,19 @@ function delLog(d){delete S.logs[d];saveLocal();render();cloudSave({logs:{[d]:nu
 function putGym(g){S.gym=g;saveLocal();render();cloudSave({gym:g})}
 function putProf(p){S.prof=p;saveLocal();render();cloudSave({prof:p})}
 
-// 📸 헬스장 사진 인증: 통과하면 오늘 기록에 표시. 아직 출석 전이면 기억해 두었다가 저장할 때 붙인다.
-const PH=self.PhotoLogic;
+// 📸 헬스장 사진 인증: 통과하면 바로 출석(포인트)되고 📸가 붙는다. 운동 부위는 나중에 적어도 된다.
+// 새로 출석하면 동전이 위쪽 포인트로 날아간다
+function earned(el){const r=el.getBoundingClientRect();coinFly([r.left+r.width/2,r.top+r.height/2],pillXY());FX.sound('coin')}
 PhotoUI.mount({$,sound:k=>FX.sound(k)});
 $('photoBtn').addEventListener('click',()=>{const d=$('cdate').value;if(!PH.canShoot(d,today())){render();return}
-  PhotoUI.open(()=>{shotDay=d;const old=S.logs[d];if(old)putLog(PH.makeLog(old,old,d,Date.now()));else render()})});
+  PhotoUI.open(()=>{
+    shotDay=d;const old=S.logs[d],parts=PARTS.filter(p=>sel.has(p));
+    putLog(PH.makeLog(old,old||{date:d,parts,memo:$('memo').value.trim()},d,Date.now()));
+    if(old)return '헬스장 확인! 📸';
+    if(PH.bragNow(old,parts))CommunityUI.brag({date:d,parts,shot:true});
+    $('photoDlg').addEventListener('close',()=>earned($('photoOk')),{once:true}); // 창에 가리지 않게 닫은 뒤에
+    return `출석 완료! +${stats().per[d]}P`;
+  })});
 
 function loadDay(){const l=S.logs[$('cdate').value];sel=new Set(l?l.parts:[]);$('memo').value=l?.memo||''}
 
@@ -911,7 +921,8 @@ $('cdate').addEventListener('change',()=>{if(!$('cdate').value||$('cdate').value
 $('prev').addEventListener('click',()=>{cal.setMonth(cal.getMonth()-1);render()});
 $('nextM').addEventListener('click',()=>{cal.setMonth(cal.getMonth()+1);render()});
 $('go').addEventListener('click',()=>{if(!sel.size)return;const d=$('cdate').value||today();const old=S.logs[d],parts=PARTS.filter(p=>sel.has(p));const l=PH.makeLog(old,{date:d,parts,memo:$('memo').value.trim()},shotDay,Date.now());putLog(l);
-  if(!old)CommunityUI.brag({date:d,parts,shot:!!l.shot})}); // 새로 출석한 날만 그룹에 자랑 (고쳐 저장할 땐 다시 올리지 않음)
+  if(!old)earned($('go'));
+  if(PH.bragNow(old,parts))CommunityUI.brag({date:d,parts,shot:!!l.shot})}); // 부위를 처음 적은 날만 그룹에 자랑 (고쳐 저장할 땐 다시 올리지 않음)
 $('saveL').addEventListener('click',()=>{const p={};for(const k of['sq','bp','dl','bw']){const v=parseFloat($(k).value);if(v>0)p[k]=v}putProf(P.merge(S.prof,p,['sq','bp','dl']));$('liftMsg').textContent='저장했어요.'});
 for(const k of['sq','bp','dl','bw'])$(k).addEventListener('input',()=>{const v=k=>parseFloat($(k).value)||0,t=v('sq')+v('bp')+v('dl');$('tot').textContent=t.toLocaleString();$('ratio').textContent=(v('bw')?t/v('bw'):0).toFixed(1)});
 document.addEventListener('click',e=>{

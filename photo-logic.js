@@ -27,6 +27,11 @@
     return l;
   }
 
+  // 사진으로 출석만 하고 운동 부위는 아직 안 적은 기록
+  const needParts = log => !!log && !(log.parts || []).length;
+  // 그룹 자랑은 하루 한 번, 부위를 처음 적어 저장할 때
+  const bragNow = (old, parts) => parts.length > 0 && (!old || needParts(old));
+
   function camError(name) {
     if (name === 'NotAllowedError' || name === 'SecurityError') return '카메라가 허용되지 않았어요. 주소창 옆 아이콘(또는 휴대폰 설정 → 브라우저 → 카메라)에서 허용한 뒤 다시 눌러 주세요.';
     if (name === 'NotFoundError' || name === 'OverconstrainedError') return '이 기기에서 카메라를 찾지 못했어요.';
@@ -35,7 +40,7 @@
     return '카메라를 열지 못했어요. 잠시 후 다시 눌러 주세요.';
   }
 
-  const PhotoLogic = { SIZE, PASS, canShoot, square, toInput, passed, makeLog, camError };
+  const PhotoLogic = { SIZE, PASS, canShoot, square, toInput, passed, makeLog, needParts, bragNow, camError };
   if (typeof module !== 'undefined' && module.exports) module.exports = PhotoLogic;
   else self.PhotoLogic = PhotoLogic;
 })();

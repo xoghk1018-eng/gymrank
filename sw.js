@@ -1,6 +1,6 @@
 ﻿// 짐랭크 오프라인 캐시. 인터넷 주소(https)로 열었을 때만 동작한다.
 // 파일을 바꾸면 VERSION 숫자를 올려야 휴대폰에 새 버전이 받아진다.
-const VERSION = 'gymrank-20261220-121850';
+const VERSION = 'gymrank-20261220-130651';
 // 📸 사진 확인용 AI 파일(약 13MB): 카메라를 처음 열 때만 받고, 앱 버전이 바뀌어도 다시 안 받는다.
 // vendor/gym-eye.onnx, ort-*.* 를 새로 만들면 아래 숫자를 올린다.
 const EYE = 'gymrank-eye-1', EYE_FILES = /\/vendor\/(gym-eye\.onnx|ort-wasm\.gz|ort-lite\.mjs)$/;
