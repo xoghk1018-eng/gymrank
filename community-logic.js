@@ -48,6 +48,12 @@
     }
     return out;
   }
+  // 그 사람과 나: 'me' · 'friend' · 'got'(그 사람이 요청함) · 'sent'(내가 요청함) · 'none'
+  function relation(list, me, other) {
+    if (other === me) return 'me';
+    const s = friendSplit(list, me);
+    return s.friends.includes(other) ? 'friend' : s.got.includes(other) ? 'got' : s.sent.includes(other) ? 'sent' : 'none';
+  }
   function friendProblem(list, me, other) {
     if (me === other) return '내 코드예요. 친구의 코드를 적어 주세요.';
     const s = friendSplit(list, me);
@@ -138,6 +144,12 @@
       .map((r, i) => ({ ...r, rank: i + 1 }));
   }
 
+  // 정보 카드에 보일 것 (카드가 없으면 빈 값)
+  function whoInfo(c, today) {
+    c = c || {};
+    const ds = c.dates || [], ws = weekStart(today);
+    return { name: c.id || '', rank: c.rank || 0, count: c.count || 0, week: new Set(ds.filter(d => d >= ws && d <= today)).size, streak: streakOf(ds, today), today: ds.includes(today), shot: (c.shots || []).includes(today), str: (c.gym && c.gym.str) || 0 };
+  }
   const doneToday = (cards, today) => cards.map(c => ({ uid: c.uid, id: c.id, done: (c.dates || []).includes(today), shot: shotDays(c).includes(today) }));
 
   // 남에게 보이는 카드: 키·체중·체지방·3대·메모는 넣지 않는다 (체형 네 숫자만)
@@ -185,7 +197,7 @@
   }
 
   const CommunityLogic = {
-    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice, checkChat, roomVia, hereNow,
+    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, relation, whoInfo, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice, checkChat, roomVia, hereNow,
     checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;

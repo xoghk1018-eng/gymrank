@@ -5,11 +5,11 @@
   let D = null;                 // mount 때 받은 것: {$, me, name, face, visit, sound, changed}
   let uid = null, beatAt = 0;   // 온라인으로 알리고 있는 나
   let pals = new Map();         // 친구 uid → {stop, at, s: OnlineLogic.see 의 결과}
-  let queue = [], now = null, timer = 0;
+  let queue = [], now = null, timer = 0; // queue: [{uid, text, label, go}]
 
   function mount(deps) {
     D = deps;
-    D.$('onBar').addEventListener('click', e => { const go = e.target.closest('[data-on=go]'), u = now; if (go || e.target.closest('[data-on=x]')) next(); if (go && u) D.visit(u); });
+    D.$('onBar').addEventListener('click', e => { const go = e.target.closest('[data-on=go]'), q = now; if (go || e.target.closest('[data-on=x]')) next(); if (go && q) q.go(); });
     document.addEventListener('visibilitychange', sync);
     addEventListener('pagehide', off); addEventListener('pageshow', sync);
     setInterval(() => { for (const [u, p] of pals) if (p.s) look(u, p); sync(); }, TICK);
@@ -30,7 +30,7 @@
 
   // 지켜볼 친구들 (수락한 친구만)
   function friends(list) {
-    for (const [u, p] of pals) if (!list.includes(u)) { p.stop(); pals.delete(u); queue = queue.filter(q => q !== u); if (now === u) next(); }
+    for (const [u, p] of pals) if (!list.includes(u)) { p.stop(); pals.delete(u); queue = queue.filter(q => q.uid !== u); if (now && now.uid === u) next(); }
     for (const u of list) if (!pals.has(u)) {
       const p = { stop: () => {}, at: null, s: undefined }; pals.set(u, p);
       p.stop = Cloud.watchOnline(u, at => { p.at = at; look(u, p); });
@@ -39,20 +39,21 @@
   function look(u, p) {
     if (pals.get(u) !== p) return;
     const was = p.s; p.s = O.see(was, p.at, Date.now());
-    if (p.s.news) { queue.push(u); if (!now) next(); }
+    if (p.s.news) tell(u, n => `${n}님이 접속했어요`, '놀러 가기', () => D.visit(u));
     if (!was || was.on !== p.s.on) D.changed();
   }
   const has = u => !!pals.get(u)?.s?.on;
 
-  // 위쪽 알림: 하나씩 차례로
+  // 위쪽 알림: 하나씩 차례로. text(이름) → 글
+  function tell(uid, text, label, go) { queue.push({ uid, text, label, go }); if (!now) next(); }
   function next() {
     clearTimeout(timer); now = queue.shift() || null;
     const b = D.$('onBar'); b.hidden = !now; if (!now) return;
-    const u = now, put = () => { D.$('onFace').src = D.face(u); D.$('onText').textContent = `${D.name(u) || '친구'}님이 접속했어요`; };
-    const fill = n => { if (now === u && !D.name(u)) D.need(u).then(() => { if (now !== u) return; put(); if (n && !D.name(u)) setTimeout(() => fill(n - 1), 2000); }, () => {}); };
+    const q = now, u = q.uid, put = () => { D.$('onFace').src = D.face(u); D.$('onText').textContent = q.text(D.name(u) || '친구'); D.$('onGo').textContent = q.label; };
+    const fill = n => { if (now === q && !D.name(u)) D.need(u).then(() => { if (now !== q) return; put(); if (n && !D.name(u)) setTimeout(() => fill(n - 1), 2000); }, () => {}); };
     put(); fill(1); // 카드가 아직 없으면 받아서 이름을 채움 (막 가입한 친구는 조금 뒤에 생김)
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); D.sound('tab');
     timer = setTimeout(next, SHOW);
   }
-  self.Online = { mount, sync, bye, friends, has };
+  self.Online = { mount, sync, bye, friends, has, tell };
 })();

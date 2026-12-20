@@ -196,5 +196,5 @@
   // 미니게임이 쓰는 것: 지금 체육관, 이름, 안내 한 줄
   const info = () => (R && R.state === 'on' ? { room: R.room, uid: R.uid, skew: R.skew } : null);
   const note = t => { if (R) { line(R, t); draw(); } };
-  self.RoomChat = { mount, sync, bye, act, info, note, why: () => reason().replace(/<button.*/, '').replace(/채팅/g, '대결'), name: u => (R ? name(R, u) : '친구'), need: l => (R ? need(R, l) : null), _state: () => R };
+  self.RoomChat = { mount, sync, bye, act, info, card: u => R?.cards[u] || null, here: u => !!R && R.state === 'on' && R.people.includes(u), note, why: () => reason().replace(/<button.*/, '').replace(/채팅/g, '대결'), name: u => (R ? name(R, u) : '친구'), need: l => (R ? need(R, l) : null), _state: () => R };
 })();

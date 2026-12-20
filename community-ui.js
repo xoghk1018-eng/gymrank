@@ -81,7 +81,7 @@
     else if (k === 'back') { closeGroup(); render(); scrollTo(0, 0); }
     else if (k === 'invite' && G && G.group) showCode(G.group.name, G.group.code, true);
     else if (k === 'more') openMore();
-    else if (k === 'member' && D.visit) D.visit(a.dataset.uid, cardOf(a.dataset.uid));
+    else if (k === 'member') self.WhoCard.open(a.dataset.uid);
     else if (k === 'write') openWrite();
     else if (k === 'toggle') toggleComments(pid);
     else if (k === 'cheer') doCheer(pid, a.dataset.kind);
@@ -106,10 +106,15 @@
           groups = list.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); gotGroups = true;
           loadCards(); render();
         }, () => { gotGroups = true; render(); });
-        stopPals = Cloud.watchFriends(uid, list => { pals = list; gotPals = true; badge(); self.Online.friends(CL.friendSplit(pals, uid).friends); loadCards(); render(); }, () => { gotPals = true; render(); });
+        stopPals = Cloud.watchFriends(uid, list => { const was = gotPals && CL.friendSplit(pals, uid).got; pals = list; gotPals = true; badge(); self.Online.friends(CL.friendSplit(pals, uid).friends); asked(was); self.WhoCard.refresh(); loadCards(); render(); }, () => { gotPals = true; render(); });
       }
     }
     render();
+  }
+  // 새로 온 친구 요청은 위에 알림 (처음 불러올 때 이미 있던 건 빼고)
+  function asked(was) {
+    if (!was) return;
+    for (const u of CL.friendSplit(pals, uid).got) if (!was.includes(u)) self.Online.tell(u, n => `${n}님이 친구 요청을 보냈어요`, '보기', () => self.WhoCard.open(u));
   }
   function show() { refresh(); loadCards(true); if (G && !G.live) startGroup(); }
   function hide() { stopGroup(); } // 그룹 화면은 열려 있을 때만 실시간으로 듣는다 (무료 사용량)
@@ -369,10 +374,11 @@
     }
     D.$('gpEmo').textContent = g.emoji; D.$('gpName').textContent = g.name;
     const t = D.today(), ms = (g.members || []).map(u => ({ uid: u, id: nameOf(u), dates: (cardOf(u) || {}).dates || [], shots: (cardOf(u) || {}).shots || [] }));
+    const live = u => self.Online.has(u);
     D.$('gpToday').innerHTML = `<b>오늘 운동</b> ` + CL.doneToday(ms, t).sort((a, b) => b.done - a.done)
-      .map(r => `<button type="button" class="gp-who${r.done ? ' on' : ''}" data-cm="member" data-uid="${esc(r.uid)}">${r.done ? '✓' : '·'}${esc(r.id)}${r.shot ? ' 📸' : ''}</button>`).join(' ');
-    D.$('gpRank').innerHTML = CL.weekRank(ms, t).map(r => `<li><button type="button" class="gp-row" data-cm="member" data-uid="${esc(r.uid)}">
-<span class="gp-n">${r.rank}</span><span class="gp-md">${r.rank === 1 && r.days ? '🥇' : ''}</span>${face(r.uid)}<b>${esc(r.id)}</b>${r.shots ? `<span class="gp-shot" aria-label="사진 인증 ${r.shots}일">📸${r.shots}</span>` : ''}<span class="gp-d">${r.days}일</span></button></li>`).join('');
+      .map(r => `<button type="button" class="gp-who${r.done ? ' on' : ''}" data-cm="member" data-uid="${esc(r.uid)}">${live(r.uid) ? '🟢' : ''}${r.done ? '✓' : '·'}${esc(r.id)}${r.shot ? ' 📸' : ''}</button>`).join(' ');
+    D.$('gpRank').innerHTML = CL.weekRank(ms, t).map(r => `<li><button type="button" class="gp-row${live(r.uid) ? ' live' : ''}" data-cm="member" data-uid="${esc(r.uid)}">
+<span class="gp-n">${r.rank}</span><span class="gp-md">${r.rank === 1 && r.days ? '🥇' : ''}</span>${face(r.uid)}<b>${esc(r.id)}${live(r.uid) ? ' <i class="on" aria-label="온라인">🟢</i>' : ''}</b>${r.shots ? `<span class="gp-shot" aria-label="사진 인증 ${r.shots}일">📸${r.shots}</span>` : ''}<span class="gp-d">${r.days}일</span></button></li>`).join('');
     renderFeed();
   }
 
@@ -599,7 +605,10 @@
     mount, show, hide, refresh, render, cardOf, showCode, openGroup, postToGroups, brag, faceOf,
     _state: () => ({ uid, groups, cards, G }), _D: () => D, _cardOf: cardOf,
     needCard: async u => { const c = await Cloud.getCards([u]); if (c[u]) { cards[u] = c[u]; render(); } },
-    onlineChanged: () => { if (!G) render(); },
+    onlineChanged: () => { render(); self.WhoCard.refresh(); },
+    relation: other => CL.relation(pals, uid, other),
+    askHere: (other, room) => Cloud.askFriendHere(uid, other, room),
+    accept: other => Cloud.acceptFriend(uid, other),
     roomVia: room => CL.roomVia(pals, groups, uid, room), // 그 체육관에서 채팅할 자격
   };
 })();

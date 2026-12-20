@@ -613,10 +613,19 @@
     const [wx, wy] = pos(i.x, i.y); cam.z = Math.min(ZMAX, Math.max(cam.z, 1.25));
     cam.x = st.clientWidth * 0.63 - wx * cam.z; cam.y = st.clientHeight * 0.42 - wy * cam.z; clampCam(); applyCam();
   }
+  // 화면의 (x, y)를 누르면 거기 있는 같이 있는 사람의 uid (없으면 null). 앞에 선 사람부터
+  function palAt(x, y) {
+    if (!st || !p3) return null;
+    const r = st.getBoundingClientRect(), hit = [...pals].filter(p => p.el).sort((a, b) => (b.x + b.y) - (a.x + a.y)).find(p => {
+      const [wx, wy] = pos(p.x, p.y), sx = r.left + cam.x + wx * cam.z, sy = r.top + cam.y + wy * cam.z;
+      return Math.abs(x - sx) < 0.32 * W * cam.z && y < sy + 0.12 * W * cam.z && y > sy - 1.15 * W * cam.z;
+    });
+    return hit ? hit.uid : null;
+  }
   function screenOf(x, y) {
     const r = st.getBoundingClientRect(), [wx, wy] = pos(x, y);
     return [r.left + cam.x + wx * cam.z, r.top + cam.y + wy * cam.z];
   }
 
-  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, setPals, palSays, clock, CHAT_MS, get me() { return { x: me.x, y: me.y, mode: me.mode, ex: me.ex }; }, get pals() { return pals.map(p => ({ uid: p.uid, name: p.name, live: !!p.live, mode: p.mode, ex: p.ex, x: p.x, y: p.y, shown: !!p.el })); }, tell, focus, fit, cover, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
+  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, palAt, place0, setChar, setPals, palSays, clock, CHAT_MS, get me() { return { x: me.x, y: me.y, mode: me.mode, ex: me.ex }; }, get pals() { return pals.map(p => ({ uid: p.uid, name: p.name, live: !!p.live, mode: p.mode, ex: p.ex, x: p.x, y: p.y, shown: !!p.el })); }, tell, focus, fit, cover, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
 })();

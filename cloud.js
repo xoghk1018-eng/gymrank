@@ -144,6 +144,8 @@ if (!ready) {
       const CL = self.CommunityLogic;
       return F.setDoc(d('friends', CL.friendId(uid, other)), { uids: [uid, other].sort(), from: uid, ok: false, code: CL.normCode(code), at: F.serverTimestamp() });
     },
+    // 같은 체육관에 지금 둘 다 있을 때: 코드 없이 요청
+    askFriendHere: (uid, other, room) => F.setDoc(d('friends', self.CommunityLogic.friendId(uid, other)), { uids: [uid, other].sort(), from: uid, ok: false, room, at: F.serverTimestamp() }),
     acceptFriend: (uid, other) => F.updateDoc(d('friends', self.CommunityLogic.friendId(uid, other)), { ok: true }),
     dropFriend: (uid, other) => F.deleteDoc(d('friends', self.CommunityLogic.friendId(uid, other))), // 거절·요청 취소·친구 끊기
     // ---------- 그룹 ----------
