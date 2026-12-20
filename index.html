@@ -54,6 +54,10 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .sp-bar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
 .sp-bar i{display:block;height:100%;width:0;border-radius:6px;background:#fff}
 #spMsg{margin:4px 0 0;font-size:15px;opacity:.9}
+#spNews{width:100%;margin-top:14px;padding:14px 16px;box-sizing:border-box;border-radius:18px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);text-align:left}
+#spNews b{font-size:16px}
+#spNews ul{margin:8px 0 0;padding-left:18px;font-size:15px;line-height:1.6;word-break:keep-all}
+#spNews small{display:block;margin-top:8px;font-size:13px;opacity:.8;text-align:center}
 .sp-logo{position:absolute;top:calc(24px + env(safe-area-inset-top));font-family:"Black Han Sans",sans-serif;font-size:22px;letter-spacing:1px;opacity:.9}
 </style>
 <div id="splash" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -63,6 +67,7 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
     <b id="spPct">0%</b>
     <div class="sp-bar"><i id="spBar"></i></div>
     <p id="spMsg">운동 준비 중…</p>
+    <div id="spNews" role="status" hidden><b>✨ 업데이트됐어요</b><ul></ul><small>화면을 누르면 바로 시작해요</small></div>
   </div>
 </div>
 
@@ -146,6 +151,9 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .world .it.sel{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px var(--acc)) drop-shadow(0 7px 5px rgba(0,0,0,.3))}
 .world .it.mate{animation:mate 1.1s ease-in-out infinite alternate}
 @keyframes mate{from{filter:drop-shadow(0 0 2px #ffd34d) drop-shadow(0 7px 5px rgba(0,0,0,.3))}to{filter:drop-shadow(0 0 5px #ffd34d) drop-shadow(0 0 12px #ffb400)}}
+.stage,.world .it,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.world .it.lift{pointer-events:none;animation:none;filter:drop-shadow(0 22px 9px rgba(0,0,0,.35)) drop-shadow(0 0 5px #7dffa6)}
+.world .it.lift.bad{opacity:.75;filter:drop-shadow(0 22px 9px rgba(0,0,0,.35)) drop-shadow(0 0 5px #ff5d6c)}
 .world .it.fly{pointer-events:none;animation:fly .36s cubic-bezier(.5,0,.9,.6) forwards}
 @keyframes fly{40%{transform:translate(calc(var(--x)*.35),calc(var(--y)*.35 - 60px)) scale(1.05)}100%{transform:translate(var(--x),var(--y)) scale(.75);opacity:.6}}
 .world .it.up{animation:up .85s cubic-bezier(.3,1.5,.5,1) backwards}
@@ -159,6 +167,8 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .tile.grid{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 .tile.free{background:color-mix(in srgb,#3ddc6e 30%,transparent)}
 .tile.free:hover,.tile.free:focus-visible{background:color-mix(in srgb,#3ddc6e 60%,transparent)}
+.tile.aim,.tile.aim:hover{background:color-mix(in srgb,#3ddc6e 80%,transparent)}
+.tile.aim.bad,.tile.aim.bad:hover{background:color-mix(in srgb,#ff4d5e 70%,transparent)}
 .tile.mate{background:color-mix(in srgb,#ffc933 38%,transparent)}
 .tile.sel{background:color-mix(in srgb,var(--acc) 35%,transparent)}
 .tile.press{transform:none}
@@ -309,6 +319,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 
   <!-- 홈 -->
   <section class="screen" id="s-home" aria-label="홈">
+    <div class="card notice" id="notice" hidden><b>📢 공지</b><p id="noticeT"></p><button type="button" id="noticeX" aria-label="공지 닫기">✕</button></div>
     <div class="card hero">
       <div class="row1">
         <div class="plate" id="plate"></div>
@@ -446,6 +457,11 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <p class="hint" id="acctTxt"></p>
       <button class="ghost" id="acctBtn" type="button" style="width:100%;margin-top:10px"></button>
     </div>
+    <div class="card" id="admCard" hidden>
+      <h2>관리</h2>
+      <p class="hint">관리자 계정에만 보여요.</p>
+      <button class="go" id="admBtn" type="button" style="width:100%;margin-top:10px">🛠 관리 화면 열기</button>
+    </div>
     <p id="status">저장소 연결 중…</p>
   </section>
 </div>
@@ -540,6 +556,21 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 #askDlg::backdrop{background:rgba(20,40,110,.45);backdrop-filter:blur(4px)}
 #askDlg p{margin:0 0 16px;font-size:16px;line-height:1.5;white-space:pre-line}
 #askDlg .jbtns .ghost,#askDlg .jbtns .go{min-height:50px;font-size:16px}
+#admDlg textarea{width:100%;box-sizing:border-box;min-height:96px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--glass2);color:var(--ink);font:inherit;font-size:16px;resize:vertical}
+.ad-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px;text-align:center}
+.ad-sum div{padding:10px 4px;border-radius:16px;background:var(--glass2);border:1px solid var(--line)}
+.ad-sum b{display:block;font-size:22px}.ad-sum span{font-size:13px;color:var(--mute)}
+.ad-find{display:flex;gap:6px}.ad-find input{flex:1;min-width:0}
+#admDlg .gp-row{flex-direction:column;align-items:flex-start;gap:2px}#admDlg .gp-row b{flex:none;max-width:100%}
+.ad-me{flex:none;width:52px;text-align:center;color:var(--mute);font-size:14px}
+.ad-now{margin:10px 0;padding:12px;border-radius:14px;background:var(--glass2);white-space:pre-wrap;overflow-wrap:anywhere}
+.ad-reps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ad-reps li{padding:12px;border-radius:16px;background:var(--glass2);border:1px solid var(--line)}
+.ad-reps small{color:var(--mute)}.ad-reps p{margin:6px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ad-acts{display:flex;flex-wrap:wrap;gap:6px}
+.notice{position:relative;padding-right:56px}.notice p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.notice button{position:absolute;right:8px;top:8px;width:40px;height:40px;padding:0;margin:0;border:0;background:none;color:var(--mute);font-size:16px}
+.p-told{color:var(--mute);font-size:14px}.p-rep{color:var(--mute)}
 #insDlg{width:min(360px,calc(100% - 32px));border:1px solid var(--edge);border-radius:28px;padding:26px 20px 18px;color:var(--ink);background:linear-gradient(180deg,#e4edff,#f6f9ff);text-align:center}
 #insDlg::backdrop{background:rgba(20,40,110,.55);backdrop-filter:blur(6px)}
 #insDlg img{width:92px;height:92px;border-radius:24px;box-shadow:0 10px 24px rgba(40,70,180,.3)}
@@ -621,6 +652,16 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <p class="err" id="eAcc" role="alert"></p>
       <button class="linkbtn" type="button" id="jForgot" hidden>비밀번호를 잊었어요</button>
       <div class="jbtns"><button class="ghost" type="button" id="jAccClose" hidden>닫기</button><button class="go" type="button" id="jAccGo">가입하기</button></div>
+    </div>
+    <div id="jStep4" hidden>
+      <img class="emo" src="img/emoji-dumbbell.png" alt="">
+      <h2 id="jTitle4" tabindex="-1">이메일을 인증해 주세요</h2>
+      <p class="lead" id="jvTxt"></p>
+      <p class="vr-mail" id="jvMail" style="text-align:center"></p>
+      <p class="hint">메일 속 링크를 누르고 여기로 돌아오면 저절로 넘어가요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>
+      <p class="vr-msg" id="jvMsg" role="status"></p>
+      <div class="cm-btns"><button class="go" type="button" id="jvGo">인증했어요</button><button class="ghost" type="button" id="jvSend"></button></div>
+      <button class="linkbtn" type="button" id="jvOther" style="display:block;margin:12px auto 0">다른 이메일로 가입하기</button>
     </div>
     <div id="jStep1">
       <img class="emo" src="img/emoji-dumbbell.png" alt="">
@@ -873,6 +914,13 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
   <p class="err" id="gjErr" role="alert"></p>
   <div class="jbtns"><button class="ghost" type="button" data-close>취소</button><button class="go" type="button" id="gjGo">확인</button></div>
 </dialog>
+<dialog id="admDlg" class="cmDlg" aria-labelledby="adT">
+  <h2 id="adT">관리 화면</h2>
+  <div class="acctabs" id="adTabs" role="tablist"><button type="button" role="tab" data-ad="members">회원</button><button type="button" role="tab" data-ad="notice">공지</button><button type="button" role="tab" data-ad="reports">신고</button></div>
+  <p class="vr-msg" id="adMsg" role="status"></p>
+  <div id="adBody"></div>
+  <button class="ghost" type="button" data-close style="width:100%;margin-top:14px">닫기</button>
+</dialog>
 <dialog id="insDlg" aria-labelledby="insT">
   <img src="img/icon-192.png" alt="">
   <h2 id="insT"></h2>
@@ -889,7 +937,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261220-225603'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261220-233832'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -919,21 +967,23 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="gym-logic.js?v=20261220-225603"></script>
-<script src="gym-room.js?v=20261220-225603"></script>
-<script src="gym-life.js?v=20261220-225603"></script>
-<script src="gym-coach.js?v=20261220-225603"></script>
-<script src="gym-bgm.js?v=20261220-225603"></script>
-<script src="gym-world.js?v=20261220-225603"></script>
-<script src="profile-logic.js?v=20261220-225603"></script>
-<script src="community-logic.js?v=20261220-225603"></script>
-<script src="community-ui.js?v=20261220-225603"></script>
-<script src="photo-logic.js?v=20261220-225603"></script>
-<script src="settings-logic.js?v=20261220-225603"></script>
-<script src="photo-ui.js?v=20261220-225603"></script>
-<script src="firebase-config.js?v=20261220-225603"></script>
-<script type="module" src="char3d.js?v=20261220-225603"></script>
-<script type="module" src="cloud.js?v=20261220-225603"></script>
+<script src="gym-logic.js?v=20261220-233832"></script>
+<script src="gym-room.js?v=20261220-233832"></script>
+<script src="gym-life.js?v=20261220-233832"></script>
+<script src="gym-coach.js?v=20261220-233832"></script>
+<script src="gym-bgm.js?v=20261220-233832"></script>
+<script src="gym-world.js?v=20261220-233832"></script>
+<script src="profile-logic.js?v=20261220-233832"></script>
+<script src="community-logic.js?v=20261220-233832"></script>
+<script src="community-ui.js?v=20261220-233832"></script>
+<script src="photo-logic.js?v=20261220-233832"></script>
+<script src="settings-logic.js?v=20261220-233832"></script>
+<script src="admin-ui.js?v=20261220-233832"></script>
+<script src="news.js?v=20261220-233832"></script>
+<script src="photo-ui.js?v=20261220-233832"></script>
+<script src="firebase-config.js?v=20261220-233832"></script>
+<script type="module" src="char3d.js?v=20261220-233832"></script>
+<script type="module" src="cloud.js?v=20261220-233832"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -974,7 +1024,10 @@ function splash(done){
   $('spMsg').textContent=`${name} 하는 중…`;
   const urls=['floor','floor2','emoji-dumbbell','emoji-scale',`load-${ex}-${cur}`].map(n=>`img/${n}.png`).concat(G.inCat('chest').map(i=>`img/rot/${i.kind}-1-0.webp`));
   const total=urls.length+1;let got=0,shown=0;const t0=performance.now();
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,MIN=reduce?400:1800;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let MIN=reduce?400:1800;
+  // 새 버전을 처음 켰으면 바뀐 내용을 읽을 시간을 준다 (누르면 바로 시작)
+  const news=News.newsFor(localStorage.getItem('gymrank-news'),P.isSignedUp(S.prof)||Object.keys(S.logs).length>0);
+  if(news.length){$('spNews').hidden=false;$('spNews').querySelector('ul').innerHTML=news.map(t=>`<li>${esc(t)}</li>`).join('');MIN=3000+700*news.length;sp.addEventListener('click',()=>{MIN=1})}
   const tick=()=>{got++};
   for(const u of urls){const im=new Image();im.onload=im.onerror=tick;im.src=u}
   // 글꼴은 인터넷이 없으면 안 올 수 있어서 2.5초까지만 기다림
@@ -995,7 +1048,7 @@ function splash(done){
     shown+=(target-shown)*0.25+0.004;shown=Math.min(shown,target);
     const pct=Math.round(shown*100);
     $('spPct').textContent=pct+'%';$('spBar').style.width=pct+'%';sp.setAttribute('aria-valuenow',pct);
-    if(pct>=100){clearInterval(iv);sp.classList.add('out');setTimeout(()=>{sp.remove();v3&&v3.dispose();done()},380)}
+    if(pct>=100){clearInterval(iv);localStorage.setItem('gymrank-news',News.NEWS[0].id);sp.classList.add('out');setTimeout(()=>{sp.remove();v3&&v3.dispose();done()},380)}
   },30);
 }
 
@@ -1235,6 +1288,17 @@ function onTile(x,y){
   if(!it){GymWorld.walkTo(x,y);if(gm.mode!=='idle'){gm={mode:'idle'};render()}return}
   gm={mode:'sel',id:it.id};render();
 }
+// 기구를 꾹 누르면 들리고, 끌어다 놓으면 옮겨진다 (손가락 처리는 gym-world.js)
+const canLift=()=>!visit&&!co&&gm.mode!=='placing';
+function onLift(id){gm={mode:'moving',id};render();const it=S.gym.items.find(i=>i.id===id);gymMsg(`<span><b>${G.itemName(it)}</b> · 끌어서 초록 칸에 놓아 주세요.</span>`);try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}
+function onPut(id,to,moved){
+  const it=S.gym.items.find(i=>i.id===id);if(!it||visit)return;
+  if(to&&!moved){gm={mode:'sel',id};render();return} // 안 끌고 떼면 그냥 누른 것처럼 메뉴
+  gm={mode:'idle'};
+  const same=!to||(to[0]===it.x&&to[1]===it.y),g=!same&&G.move(S.gym,id,...to);
+  if(g){putGym(g);GymWorld.effect('drop',...to);FX.sound('drop');return}
+  render();if(!same)gymMsg(itemAt(...to)?'이미 기구가 있는 칸이라 제자리에 뒀어요.':'거기에는 놓을 수 없어서 제자리에 뒀어요.',true);
+}
 // 동전이 날아가는 효과 (from·to: 화면 좌표)
 const pillXY=()=>{const r=$('ptsPill').closest('.pill').getBoundingClientRect();return[r.left+16,r.top+r.height/2]};
 function coinFly(from,to,n=7){
@@ -1340,7 +1404,7 @@ document.addEventListener('click',e=>{
 // ---------- 처음 화면: (계정) → 이름 → 키·체중·체지방 ----------
 // 0단계(이메일 가입·로그인)는 서버 설정이 있고 로그인 안 했을 때만 보인다.
 let joinEdit=false,joinClosable=false,accTab='up',waitAcc=null,askedLater=false;
-function joinStep(n){for(const i of[0,1,2,3])$('jStep'+i).hidden=i!==n;$('jSteps').hidden=n===0;for(const i of[2,3])$('st'+i).classList.toggle('on',n>=i);$(['jEmail','jId','jH','jTitle3'][n]).focus();$('join').scrollTop=0}
+function joinStep(n){for(const i of[0,1,2,3,4])$('jStep'+i).hidden=i!==n;$('jSteps').hidden=n===0||n===4;for(const i of[2,3])$('st'+i).classList.toggle('on',n>=i);$(['jEmail','jId','jH','jTitle3','jTitle4'][n]).focus();$('join').scrollTop=0}
 // 루틴: rt = 1~7일차마다 고른 부위 목록('' = 아직 안 고름), rtNone = 루틴 없음 (규칙은 profile-logic.js)
 let rt=[],rtNone=false;
 function fillRoutine(){const r=P.normRoutine(S.prof?.routine);rtNone=r==='none';rt=Array.from({length:7},(_,i)=>Array.isArray(r)&&r[i]?r[i].split(','):['']);drawRoutine()}
@@ -1400,14 +1464,12 @@ function ensureJoin(loaded){
   const j=$('join'),signed=P.isSignedUp(S.prof);
   if(waitAcc){ // 가입·로그인 직후: 계정 기록을 받은 뒤 다음 단계를 정한다
     if(!me||!loaded)return;
-    waitAcc=null;$('jAccGo').disabled=false;$('eAcc').textContent='';
-    if(signed){j.close();render(true);return}
-    joinClosable=false;fillJoin();renderCode();
-    $('jTitle').textContent='이름을 알려 주세요';
-    joinStep(1);return;
+    const up=waitAcc==='up';waitAcc=null;$('jAccGo').disabled=false;$('eAcc').textContent='';
+    if(!me.verified&&(up||!signed))openVerify();else afterVerify();
+    return;
   }
   if(j.open)return;
-  if(!signed){if(self.Cloud?.ready&&!me)openAccount('up',false);else openJoin(false);return}
+  if(!signed){if(self.Cloud?.ready&&!me)openAccount('up',false);else if(me&&!me.verified)openVerify();else openJoin(false);return}
   // 예전부터 쓰던 기록이 있고 아직 계정이 없으면 한 번 묻는다
   if(self.Cloud?.ready&&!me&&!askedLater&&!localStorage.getItem('gymrank-later')){
     askedLater=true;
@@ -1416,6 +1478,42 @@ function ensureJoin(loaded){
     });
   }
 }
+// 가입 → 이메일 인증 → 이름. 링크를 누르기 전에는 다음으로 못 간다
+let vfTimer=0;
+const verifying=()=>$('join').open&&!$('jStep4').hidden;
+function openVerify(text=''){
+  if(!$('join').open)$('join').showModal();
+  joinStep(4);drawVerify(text);
+  clearInterval(vfTimer);vfTimer=setInterval(()=>{if(!verifying()){clearInterval(vfTimer);return}if(!document.hidden)checkMail().catch(()=>{})},5000);
+}
+function drawVerify(text=''){
+  if(!me)return;const sent=mailSent();
+  $('jvMail').textContent=me.email;$('jvMsg').textContent=text;$('jvGo').hidden=!sent;
+  $('jvTxt').textContent=sent?'확인 메일을 보냈어요.':'확인 메일을 받아 주세요.';$('jvSend').textContent=sent?'메일 다시 받기':'확인 메일 받기';
+}
+function afterVerify(){
+  clearInterval(vfTimer);
+  if(P.isSignedUp(S.prof)){$('join').close();render(true);return}
+  joinClosable=false;fillJoin();renderCode();$('jTitle').textContent='이름을 알려 주세요';
+  if(!$('join').open)$('join').showModal();joinStep(1);
+}
+$('jvSend').addEventListener('click',async()=>{
+  const b=$('jvSend');b.disabled=true;
+  try{await sendMail();drawVerify('메일을 보냈어요.')}catch(e){drawVerify(Cloud.errText(e))}
+  b.disabled=false;
+});
+$('jvGo').addEventListener('click',async()=>{
+  const b=$('jvGo');b.disabled=true;
+  try{if(!await checkMail())drawVerify('아직 인증되지 않았어요. 메일 속 링크를 먼저 눌러 주세요.')}catch(e){drawVerify(Cloud.errText(e))}
+  b.disabled=false;
+});
+// 이메일을 잘못 적었을 때: 인증 안 된 새 계정만 없애고, 이 기기의 기록은 그대로 둔 채 다시 가입
+$('jvOther').addEventListener('click',async()=>{
+  if(!me||!await ask(`${me.email} 대신 다른 이메일로 가입할까요?`,'다른 이메일로','취소'))return;
+  const uid=me.uid;if(meStop){meStop();meStop=null}
+  try{await Cloud.dropNew(uid)}catch(e){drawVerify(Cloud.errText(e));return}
+  localStorage.removeItem(OWNER);$('jEmail').value='';openAccount('up',false);
+});
 $('jTabUp').addEventListener('click',()=>setAccTab('up'));
 $('jTabIn').addEventListener('click',()=>setAccTab('in'));
 $('jAccClose').addEventListener('click',()=>$('join').close());
@@ -1428,7 +1526,7 @@ $('jAccGo').addEventListener('click',async()=>{
   try{
     waitAcc=accTab;
     await (accTab==='up'?Cloud.signUp(email,pw):Cloud.signIn(email,pw));
-    if(accTab==='up')sendMail().catch(()=>{}); // 못 보내면 커뮤니티 탭에서 다시 받을 수 있다
+    if(accTab==='up')sendMail().then(()=>drawVerify(),()=>{}); // 못 보내면 커뮤니티 탭에서 다시 받을 수 있다
     if(waitAcc)err.textContent='계정 기록을 불러오는 중…'; // 다음 단계는 계정 기록을 받으면(applyAccount) 정해진다
   }catch(e){waitAcc=null;b.disabled=false;err.classList.remove('ok');err.textContent=Cloud.errText(e)}
 });
@@ -1473,7 +1571,7 @@ function ask(text,okLabel='확인',noLabel='취소'){
 
 // ---------- 내 정보: 계정 칸 ----------
 function renderAcct(){
-  renderCode();
+  renderCode();$('admCard').hidden=!me?.admin;
   const ok=!!self.Cloud?.ready;$('acctCard').hidden=!ok;if(!ok)return;
   $('acctTxt').textContent=me?`로그인: ${me.email}${me.verified?' · 인증됨':' · 이메일 인증 전 (커뮤니티 탭에서 인증할 수 있어요)'}`:'계정을 만들면 어느 기기에서든 기록이 그대로 있고, 친구와 그룹을 만들 수 있어요.';
   $('acctBtn').textContent=me?'로그아웃':'계정 만들기 · 로그인';
@@ -1814,7 +1912,7 @@ function onLife(l,_,got,part){
   for(const[k,id,low]of[['hp','hudHp',GymLife.TIRED],['wt','hudWt',GymLife.THIRSTY]]){const v=Math.round(l[k]),r=$(id);if(r.dataset.v===''+v)continue;r.dataset.v=v;r.style.setProperty('--v',v/100);r.querySelector('b').textContent=v;r.classList.toggle('low',v<low)}
   if(Date.now()-lifeAt>2000){lifeAt=Date.now();saveLife();if(strNew)saveLocal()}
 }
-GymWorld.init($('stage'),{life:myLife,onLife,onDone:gearDone,isFull:dayFull});
+GymWorld.init($('stage'),{life:myLife,onLife,onDone:gearDone,isFull:dayFull,canLift,onLift,onPut});
 $('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-label="캐릭터 상태"><div id="hudHp">❤️ 체력<i></i><b></b></div><div id="hudWt">💧 수분<i></i><b></b></div><div id="hudStr">💪 근력<i></i><b></b></div><div id="hudDay">🔥 오늘<i></i><b></b></div></div>');
 onLife(myLife);showStr();
 $('stage').append($('coach')); // 트레이너는 체육관 화면 안에 나온다
@@ -1882,8 +1980,20 @@ async function checkMail(){
   if(me.verified)return true;
   const uid=me.uid,ok=await Cloud.checkVerified();
   if(!ok||me?.uid!==uid)return false;
-  me={...me,verified:true};renderAcct();CommunityUI.refresh();needCode(uid);return true;
+  me={...me,verified:true};renderAcct();CommunityUI.refresh();needCode(uid);roles(uid);if(verifying())afterVerify();return true;
 }
+// 관리자인지, 관리자가 막은 계정인지 (막는 일 자체는 서버 규칙이 한다)
+let banStop=null;
+function roles(uid){
+  if(banStop){banStop();banStop=null}
+  if(!uid)return;
+  Cloud.isAdmin(uid).then(ok=>{if(ok&&me?.uid===uid){me={...me,admin:true};renderAcct()}}).catch(()=>{});
+  banStop=Cloud.watchBan(uid,on=>{if(me?.uid!==uid||!!me.banned===on)return;me={...me,banned:on};CommunityUI.refresh()});
+}
+// 공지: 모든 사람의 홈 위. ✕를 누르면 그 공지는 이 기기에서 다시 안 보인다
+let notice=null;
+function drawNotice(){$('notice').hidden=!notice||localStorage.getItem('gymrank-notice')===String(notice.at);$('noticeT').textContent=notice?.text||''}
+$('noticeX').addEventListener('click',()=>{localStorage.setItem('gymrank-notice',String(notice.at));drawNotice()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!me.verified)checkMail().catch(()=>{})});
 $('pfCopy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(CL.showFriendCode(fcode));$('pfCopy').textContent='복사됨'}catch(e){$('pfCopy').textContent='길게 눌러 복사'}
@@ -1916,11 +2026,12 @@ function firstSync(uid,data){
 }
 function startCloud(){
   if(!Cloud.ready){mode='local';status();ensureJoin();return}
+  Cloud.watchNotice(n=>{notice=n;drawNotice()});
   let known=false; // 저장된 로그인 상태를 처음 알 때까지는 '연결 중'
   Cloud.onUser(u=>{
     if(meStop){meStop();meStop=null}
     if(me?.uid!==u?.uid){fcode='';fcBad=false}
-    me=u;mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();
+    me=u;roles(u?.verified?u.uid:null);mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();
     if(!known){known=true;ensureJoin()}
     if(!u)return;
     let first=true;
@@ -1939,8 +2050,9 @@ async function logout(){
   loadDay();render(true);openAccount('in',false);
 }
 CommunityUI.mount({$,esc,sound:k=>FX.sound(k),today,ask,openAccount:()=>openAccount('up',true),log:d=>S.logs[d],visit:visitGym,
-  me:()=>me?{uid:me.uid,email:me.email,card:myCard(),code:fcode,verified:me.verified}:null,
+  me:()=>me?{uid:me.uid,email:me.email,card:myCard(),code:fcode,verified:me.verified,banned:me.banned}:null,
   mailSent,sendMail,checkMail});
+AdminUI.mount({$,esc,ask,today,me:()=>me,rankName:r=>G.rankInfo(r).n,notice:()=>notice});
 setTimeout(()=>{if(mode==='connecting'){mode='local';status();ensureJoin()}},10000);
 if(self.Cloud)startCloud();else addEventListener('cloud-ready',startCloud,{once:true});
 }

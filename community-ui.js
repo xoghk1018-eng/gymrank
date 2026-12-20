@@ -88,12 +88,13 @@
     else if (k === 'csend') sendComment(pid);
     else if (k === 'cdel') delComment(pid, a.dataset.cid);
     else if (k === 'pdel') delPost(pid);
+    else if (k === 'rep') report(pid, a.dataset.cid || '');
   }
 
   // 로그인 상태에 맞춰 그룹 목록 듣기를 켜고 끈다
   function refresh() {
     if (!D) return;
-    const m = ready() ? D.me() : null, now = m && m.verified ? m.uid : null; // 이메일 인증 전에는 친구·그룹을 열지 않는다 (서버 규칙도 막음)
+    const m = ready() ? D.me() : null, now = m && m.verified && !m.banned ? m.uid : null; // 이메일 인증 전에는 친구·그룹을 열지 않는다 (서버 규칙도 막음)
     if (now !== uid) {
       if (stopGroups) { stopGroups(); stopGroups = null; }
       if (stopPals) { stopPals(); stopPals = null; }
@@ -144,6 +145,7 @@
     if (!visible()) return;
     const el = root(), esc = D.esc;
     if (!ready()) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티 준비 중</h2><p class="hint">곧 친구와 그룹을 만들 수 있어요. 지금은 혼자 쓰는 기능만 돼요.</p></div>`; return; }
+    if (!uid && D.me()?.banned) { el.innerHTML = `<div class="card cm-empty" id="banCard"><h2>커뮤니티를 쓸 수 없어요</h2><p class="hint">관리자가 이 계정의 친구·그룹 사용을 막았어요. 출석과 체육관은 그대로 쓸 수 있어요.</p></div>`; return; }
     if (!uid && D.me()) { renderVerify(el); return; }
     if (!uid) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티</h2><p class="hint">커뮤니티를 쓰려면 계정을 만들어 주세요. 친구와 그룹을 만들고 서로 출석을 응원할 수 있어요.</p><button class="go" type="button" data-cm="account">계정 만들기 · 로그인</button></div>`; return; }
     if (G) { renderGroup(); return; }
@@ -397,9 +399,9 @@
         const list = (p.cheers && p.cheers[k]) || [], on = !!me && list.includes(me.uid);
         return `<button type="button" class="p-cheer" data-cm="cheer" data-pid="${esc(p.pid)}" data-kind="${k}" aria-pressed="${on}" aria-label="${em} 응원 ${list.length}">${em} <span>${list.length}</span></button>`;
       }).join('') + `<button type="button" class="linkbtn p-cn" data-cm="toggle" data-pid="${esc(p.pid)}">댓글 ${p.n || 0}</button>`
-        + (me && p.author === me.uid ? `<button type="button" class="linkbtn p-del" data-cm="pdel" data-pid="${esc(p.pid)}">지우기</button>` : '');
+        + (me && p.author === me.uid ? `<button type="button" class="linkbtn p-del" data-cm="pdel" data-pid="${esc(p.pid)}">지우기</button>` : repBtn(p.pid, '', 'p-del'));
       n.querySelector('.p-cmts').hidden = !open;
-      if (open) n.querySelector('.p-list').innerHTML = (G.comments[p.pid] || []).map(c => `<li><b>${esc(nameOf(c.author))}</b> ${esc(c.text)}${me && c.author === me.uid ? ` <button type="button" class="linkbtn" data-cm="cdel" data-pid="${esc(p.pid)}" data-cid="${esc(c.cid)}">지우기</button>` : ''}</li>`).join('') || `<li class="hint">첫 댓글을 달아 보세요.</li>`;
+      if (open) n.querySelector('.p-list').innerHTML = (G.comments[p.pid] || []).map(c => `<li><b>${esc(nameOf(c.author))}</b> ${esc(c.text)}${me && c.author === me.uid ? ` <button type="button" class="linkbtn" data-cm="cdel" data-pid="${esc(p.pid)}" data-cid="${esc(c.cid)}">지우기</button>` : ' ' + repBtn(p.pid, c.cid, '')}</li>`).join('') || `<li class="hint">첫 댓글을 달아 보세요.</li>`;
     });
   }
 
@@ -444,6 +446,15 @@
   async function delComment(pid, cid) {
     if (!(await D.ask('이 댓글을 지울까요?', '지우기', '취소'))) return;
     try { await Cloud.deleteComment(G.gid, pid, cid); } catch (e) { const n = G && G.nodes.get(pid); if (n) n.querySelector('.p-err').textContent = Cloud.errText(e); }
+  }
+  const told = new Set(); // 이번에 신고한 글·댓글
+  const repBtn = (pid, cid, cls) => (told.has(pid + '/' + cid) ? `<span class="p-told ${cls}">신고함</span>` : `<button type="button" class="linkbtn p-rep ${cls}" data-cm="rep" data-pid="${D.esc(pid)}" data-cid="${D.esc(cid)}">신고</button>`);
+  async function report(pid, cid) {
+    const gid = G && G.gid, x = G && (cid ? (G.comments[pid] || []).find(c => c.cid === cid) : (G.posts || []).find(p => p.pid === pid));
+    if (!x || !(await D.ask(`이 ${cid ? '댓글' : '글'}을 신고할까요?\n관리자가 내용을 보고 지울 수 있어요. 누가 신고했는지는 글쓴이에게 알리지 않아요.`, '신고하기', '취소'))) return;
+    try { await Cloud.report(uid, { gid, pid, cid, author: x.author, text: x.text }); }
+    catch (e) { if (e.code !== 'reported') { D.ask(Cloud.errText(e), '확인', '닫기'); return; } }
+    told.add(pid + '/' + cid); if (G) renderFeed();
   }
   async function delPost(pid) {
     if (!(await D.ask('이 글을 지울까요?\n댓글도 같이 지워져요.', '지우기', '취소'))) return;

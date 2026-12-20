@@ -202,6 +202,9 @@
     return { ...gym, size: sizeOf(gym), items: gym.items.map(i => (i.id === id ? { ...i, x, y } : i)) };
   }
 
+  // 칸 (x,y)에서 화면으로 (dx,dy)만큼 끌었을 때의 칸. 단위는 칸 가로 길이, 아이소메트릭이라 세로는 절반
+  function tileNear(x, y, dx, dy) { const a = dx * 2, b = dy * 4; return [Math.round(x + (a + b) / 2), Math.round(y + (b - a) / 2)]; }
+
   // ---------- 배경·타일 ----------
   const owned = (gym, id) => (gym.own || []).find(o => o.id === id);
   const hasDecor = (gym, id) => !!decor(id) && (!decor(id).price || !!owned(gym, id));
@@ -298,7 +301,7 @@
   const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
   const nextRank = id => RANKS.find(t => t.id > id) || null;
 
-  const GymLogic = { giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  const GymLogic = { tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();

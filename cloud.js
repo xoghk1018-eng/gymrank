@@ -20,6 +20,7 @@ const ERR = {
   'group-full': '그룹이 가득 찼어요 (20명).',
   'already': '이미 들어간 그룹이에요.',
   'permission-denied': '이 그룹을 볼 수 없어요.',
+  'reported': '이미 신고된 글이에요. 관리자가 확인할 거예요.',
 };
 const errText = err => ERR[err && err.code] || '잠시 후 다시 해 주세요.';
 const fail = code => Object.assign(new Error(code), { code });
@@ -31,8 +32,8 @@ if (!ready) {
     ready: false, emu, errText,
     onUser(cb) { cb(null); return () => {}; },
     signUp: no, signIn: no, signOut: no, resetPw: no, putAll: no, saveMe: no, claimFriendCode: no,
-    sendVerify: no, checkVerified: no,
-    watchMe() { return () => {}; },
+    sendVerify: no, checkVerified: no, dropNew: no, isAdmin: no,
+    watchMe() { return () => {}; }, watchBan() { return () => {}; }, watchNotice() { return () => {}; },
     _net() {},
   };
 } else {
@@ -72,6 +73,15 @@ if (!ready) {
       if (!u.emailVerified) return false;
       await freshToken(u);
       return true;
+    },
+    // 이메일을 잘못 적은 새 계정을 없앤다 (이 기기 기록은 그대로). 못 지우면 로그아웃만 한다
+    async dropNew(uid) {
+      const u = auth.currentUser;
+      if (!u || u.uid !== uid || u.emailVerified) return F.signOut(auth);
+      try {
+        const b = F.writeBatch(fs); b.delete(d('users', uid)); b.delete(d('cards', uid)); await b.commit();
+        await F.deleteUser(u);
+      } catch (e) { await F.signOut(auth); }
     },
     resetPw: email => F.sendPasswordResetEmail(auth, String(email).trim()),
 
@@ -216,6 +226,49 @@ if (!ready) {
       const b = F.writeBatch(fs);
       b.delete(d('codes', s.data().code));
       b.delete(d('groups', gid));
+      return b.commit();
+    },
+    // ---------- 신고·공지·관리 (막는 일은 firestore.rules) ----------
+    report(uid, { gid, pid, cid, author, text }) {
+      return F.setDoc(d('reports', self.CommunityLogic.reportId(gid, pid, cid)), { gid, pid, cid: cid || '', author, text, by: uid, at: F.serverTimestamp() })
+        .catch(e => { throw e.code === 'permission-denied' ? fail('reported') : e; }); // 이미 있는 신고에 쓰면 '고치기'라서 막힌다
+    },
+    isAdmin: uid => F.getDoc(d('admins', uid)).then(s => s.exists()),
+    watchBan: (uid, cb) => F.onSnapshot(d('bans', uid), s => cb(s.exists()), () => {}),
+    watchNotice: cb => F.onSnapshot(d('notice', 'now'), s => { const n = s.data({ serverTimestamps: 'estimate' }); cb(n ? { text: n.text, at: n.at.toMillis() } : null); }, () => {}),
+    setNotice: text => F.setDoc(d('notice', 'now'), { text, at: F.serverTimestamp() }),
+    clearNotice: () => F.deleteDoc(d('notice', 'now')),
+    watchBans: (cb, onErr) => F.onSnapshot(F.query(F.collection(fs, 'bans'), F.limit(200)), s => cb(s.docs.map(x => ({ uid: x.id, name: x.data().name }))), onErr),
+    ban: (uid, name) => F.setDoc(d('bans', uid), { name: String(name || '').slice(0, 12), at: F.serverTimestamp() }),
+    unban: uid => F.deleteDoc(d('bans', uid)),
+    // 회원 50명씩: 출석 많은 순서, 이름을 적으면 그 글자로 시작하는 사람
+    async members(name, after) {
+      const c = F.collection(fs, 'cards');
+      const how = name ? [F.where('id', '>=', name), F.where('id', '<', name + '\uf8ff'), F.orderBy('id')] : [F.orderBy('count', 'desc')];
+      const s = await F.getDocs(F.query(c, ...how, ...(after ? [F.startAfter(after)] : []), F.limit(50)));
+      return { list: s.docs.map(x => ({ uid: x.id, card: x.data() })), next: s.docs.length === 50 ? s.docs[49] : null };
+    },
+    async memberCounts(today) {
+      const c = F.collection(fs, 'cards');
+      const [a, t] = await Promise.all([F.getCountFromServer(c), F.getCountFromServer(F.query(c, F.where('dates', 'array-contains', today)))]);
+      return { all: a.data().count, today: t.data().count };
+    },
+    watchReports: (cb, onErr) => F.onSnapshot(F.query(F.collection(fs, 'reports'), F.orderBy('at', 'desc'), F.limit(50)), s => cb(s.docs.map(x => ({ rid: x.id, ...x.data() }))), onErr),
+    dropReport: rid => F.deleteDoc(d('reports', rid)),
+    // 신고된 글(댓글까지) 또는 댓글 하나를 지우고 신고도 지운다
+    async removeReported({ rid, gid, pid, cid }) {
+      const post = ['groups', gid, 'posts', pid];
+      if (cid) {
+        const b = F.writeBatch(fs);
+        b.delete(d(...post, 'comments', cid)); b.update(d(...post), { n: F.increment(-1) }); b.delete(d('reports', rid));
+        return b.commit().catch(async e => { // 글이 그 사이에 지워졌으면 댓글 수는 고칠 곳이 없다
+          if (e.code !== 'not-found' && e.code !== 'permission-denied') throw e;
+          const c = F.writeBatch(fs); c.delete(d(...post, 'comments', cid)); c.delete(d('reports', rid)); await c.commit();
+        });
+      }
+      const refs = (await F.getDocs(F.collection(fs, ...post, 'comments'))).docs.map(x => x.ref);
+      for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(fs); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+      const b = F.writeBatch(fs); b.delete(d(...post)); b.delete(d('reports', rid));
       return b.commit();
     },
     // ---------- 그룹 화면 ----------

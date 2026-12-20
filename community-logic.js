@@ -3,7 +3,7 @@
 (function () {
   const P = typeof module !== 'undefined' && module.exports ? require('./profile-logic.js') : self.ProfileLogic;
 
-  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, recentDays: 60, feed: 30, pw: 8, friends: 100 };
+  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, notice: 200, recentDays: 60, feed: 30, pw: 8, friends: 100 };
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 뺌
   const CHEERS = [['muscle', '💪'], ['fire', '🔥'], ['clap', '👏']];
 
@@ -67,6 +67,13 @@
     const n = len(str(s));
     if (!n) return '댓글을 적어 주세요.';
     return n > LIMITS.comment ? `댓글은 ${LIMITS.comment}자까지 쓸 수 있어요.` : '';
+  }
+  // 신고 문서 이름: 글 하나에 하나 (firestore.rules 의 reports 와 같은 모양)
+  const reportId = (gid, pid, cid) => `${gid}_${pid}_${cid || 'post'}`;
+  function checkNotice(s) { // 규칙은 글자 수를 다르게 셀 수 있어 더 긴 쪽(length)으로 본다
+    const t = str(s);
+    if (!t) return '공지를 적어 주세요.';
+    return t.length > LIMITS.notice ? `공지는 ${LIMITS.notice}자까지 쓸 수 있어요.` : '';
   }
   function checkEmail(s) {
     const e = str(s);
@@ -162,7 +169,7 @@
   }
 
   const CommunityLogic = {
-    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment,
+    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice,
     checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;

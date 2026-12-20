@@ -13,7 +13,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
-  let st, world, room, meEl, shadowEl, sayEl, gym = { size: G.SIZE, items: [] }, rank = 0, view = {};
+  let st, world, room, meEl, shadowEl, sayEl, gym = { size: G.SIZE, items: [] }, rank = 0, view = {}, hooks = {};
   let life = L.full(), hold = false, onDone = null, onLife = null, isFull = () => false, want = null; // 체력·수분, 바뀔 때 알릴 곳, 쉬고 나서 할 운동(기구 id)
   const talk = { text: '', until: 0, next: 0 };      // 한마디
   let cam = { x: 0, y: 0, z: 1 }, fittedFor = 0, raf = 0, last = 0, active = false;
@@ -80,19 +80,72 @@
     clampCam(); applyCam();
   }
 
+  // ---------- 기구를 꾹 눌러 끌어 옮기기 ----------
+  const HOLD = 380;         // 이만큼(ms) 누르고 있으면 기구가 들림
+  const EDGE = 44;          // 방 화면 가장자리 이 안에 손가락이 오면 화면이 따라 움직임 (px)
+  let lift = null;          // {id, kind, x, y: 원래 칸, gx, gy: 잡은 곳(세계 좌표), fx, fy: 손가락, to: 지금 가리키는 칸, ok, moved}
+  const toWorld = (x, y) => [(x - cam.x) / cam.z, (y - cam.y) / cam.z];
+  function liftUp(id, fx, fy) {
+    const i = gym.items.find(t => t.id === id);
+    if (!i || !view.canLift || !view.canLift(id)) return false;
+    const [gx, gy] = toWorld(fx, fy);
+    if (me.mode === 'ex' && me.ex === id) { me.mode = 'idle'; me.ex = null; me.until = performance.now() + 2500; }
+    lift = { id, x: i.x, y: i.y, kind: i.kind, gx, gy, fx, fy, to: [i.x, i.y], ok: true, moved: false };
+    view.onLift(id); drawLift(); return true;
+  }
+  function drawLift() {
+    if (!lift) return;
+    const im = world.querySelector(`img.it[data-id="${lift.id}"]`); if (!im) { lift = null; return; }
+    const [wx, wy] = toWorld(lift.fx, lift.fy), dx = wx - lift.gx, dy = wy - lift.gy;
+    const to = G.tileNear(lift.x, lift.y, dx / W, dy / W);
+    lift.to = to; lift.ok = !!G.move(gym, lift.id, to[0], to[1]);
+    world.querySelectorAll('.tile.aim').forEach(t => t.classList.remove('aim', 'bad'));
+    const t = world.querySelector(`.tile[data-tile="${to[0]},${to[1]}"]`);
+    if (t) { t.classList.add('aim'); t.classList.toggle('bad', !lift.ok); }
+    im.classList.add('lift'); im.classList.toggle('bad', !lift.ok);
+    im.style.zIndex = 800; im.style.transform = `translate(${dx}px,${dy - 14}px) scale(1.08)`;
+  }
+  // 손가락이 가장자리에 있으면 화면을 그쪽으로 밀어 줌
+  function liftEdge(dt) {
+    if (!lift || !lift.moved) return;
+    const push = (p, size) => (p < EDGE ? 1 : p > size - EDGE ? -1 : 0) * 260 * dt;
+    const px = push(lift.fx, st.clientWidth), py = push(lift.fy, st.clientHeight);
+    if (!px && !py) return;
+    cam.x += px; cam.y += py; clampCam(); applyCam(); drawLift();
+  }
+  function putDown(cancel) { const l = lift; lift = null; if (l) view.onPut(l.id, cancel ? null : l.to, l.moved); }
+
   function bindPointers() {
     const pts = new Map();
-    let drag = null, pinch = null, eat = false;
+    let drag = null, pinch = null, eat = false, holdT = 0;
+    // 꾹 누를 때 휴대폰이 띄우는 '이미지 저장' 메뉴를 막음
+    st.addEventListener('contextmenu', e => { if (e.target.closest('.world')) e.preventDefault(); });
     const local = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     st.addEventListener('pointerdown', e => {
       if (e.target.closest('.gctl, .coach')) return;
       pts.set(e.pointerId, local(e));
-      if (pts.size === 1) drag = { id: e.pointerId, sx: local(e)[0], sy: local(e)[1], cx: cam.x, cy: cam.y, moved: false };
+      clearTimeout(holdT);
+      if (pts.size === 1) {
+        drag = { id: e.pointerId, sx: local(e)[0], sy: local(e)[1], cx: cam.x, cy: cam.y, moved: false };
+        const t = !e.button && e.target.closest('[data-tile]'), it = t && gym.items.find(i => `${i.x},${i.y}` === t.dataset.tile), d = drag;
+        if (it) holdT = setTimeout(() => {
+          if (drag !== d || d.moved || !liftUp(it.id, d.sx, d.sy)) return;
+          drag = null; eat = true;
+          try { st.setPointerCapture(e.pointerId); } catch (_) { }
+          document.querySelectorAll('button.press').forEach(b => b.classList.remove('press'));
+        }, HOLD);
+      } else if (lift) putDown(true); // 손가락을 하나 더 대면 제자리로
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cam.z }; drag = null; eat = true; }
     });
     st.addEventListener('pointermove', e => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, local(e));
+      if (lift) {
+        const [x, y] = local(e);
+        if (Math.hypot(x - lift.fx, y - lift.fy) > 7) lift.moved = true;
+        if (lift.moved) { lift.fx = x; lift.fy = y; drawLift(); }
+        return;
+      }
       if (pinch && pts.size === 2) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         zoomAt((pinch.z * d / pinch.d) / cam.z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return;
@@ -100,7 +153,7 @@
       if (drag && drag.id === e.pointerId) {
         const [x, y] = local(e);
         if (!drag.moved && Math.hypot(x - drag.sx, y - drag.sy) > 7) {
-          drag.moved = true; eat = true;
+          drag.moved = true; eat = true; clearTimeout(holdT);
           try { st.setPointerCapture(e.pointerId); } catch (_) { }
           document.querySelectorAll('button.press').forEach(b => b.classList.remove('press'));
         }
@@ -108,7 +161,8 @@
       }
     });
     const end = e => {
-      pts.delete(e.pointerId);
+      pts.delete(e.pointerId); clearTimeout(holdT);
+      if (lift) putDown(e.type === 'pointercancel');
       if (pts.size < 2) pinch = null;
       if (!pts.size) { drag = null; setTimeout(() => { eat = false; }, 0); }
     };
@@ -119,7 +173,7 @@
 
   // ---------- 그리기 ----------
   function init(el, o) {
-    st = el; view = o || {};
+    st = el; view = o || {}; hooks = { canLift: view.canLift, onLift: view.onLift, onPut: view.onPut };
     st.innerHTML = `<div class="world"></div>
       <div class="gctl"><button type="button" data-zoom="in" aria-label="크게 보기">＋</button><button type="button" data-zoom="out" aria-label="작게 보기">－</button><button type="button" data-zoom="fit" aria-label="방 전체 보기">⤢</button></div>`;
     world = st.querySelector('.world');
@@ -139,7 +193,7 @@
   function draw(g, rk, v) {
     const sizeChanged = G.sizeOf(g) !== G.sizeOf(gym);
     if (c3 && rk !== rank) c3.set({ rank: rk });
-    gym = g; rank = rk; view = v || {};
+    gym = g; rank = rk; view = { ...hooks, ...v };
     const n = G.sizeOf(gym), picking = view.picking;
     const mates = view.selId ? G.mates(gym, view.selId).map(i => i.id) : []; // 고른 기구와 합칠 수 있는 기구를 반짝이게
     let h = self.GymRoom.svg(n, G.decorOn(gym, 'bg'), G.decorOn(gym, 'floor'), true);
@@ -157,7 +211,7 @@
     }
     world.innerHTML = h;
     world.append(shadowEl, meEl, sayEl);
-    fixMe();
+    fixMe(); drawLift();
     if (st.clientWidth && (sizeChanged || fittedFor !== n)) fit();
     paint(performance.now());
   }
@@ -261,7 +315,7 @@
     if (n) { recover(n, now); return; }
     const wish = want && gym.items.find(i => i.id === want); want = null;
     if (wish && goTo(wish.x, wish.y, wish.id)) return;
-    const gear = gym.items.filter(i => G.isGear(i.kind));
+    const gear = gym.items.filter(i => G.isGear(i.kind) && !(lift && lift.id === i.id));
     if (gear.length && !isFull() && Math.random() < 0.5) { // 오늘 운동량을 다 했으면 스스로는 안 함
       const it = pick(gear);
       if (goTo(it.x, it.y, it.id)) return;
@@ -365,7 +419,7 @@
     if (!active) { raf = 0; return; }
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-    step(dt, t); paint(t);
+    step(dt, t); paint(t); liftEdge(dt);
   }
   function setActive(on) {
     active = on;

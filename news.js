@@ -1,0 +1,15 @@
+// 짐랭크 업데이트 소식: 새 버전을 처음 켤 때 로딩 화면에 한 번 보인다.
+// 올릴 때마다 맨 위에 한 덩어리를 더한다. id 는 날짜(같은 날 또 올리면 뒤에 b, c), 한 줄은 24자까지 쉬운 말로.
+(function () {
+  const NEWS = [
+    { id: '2026-12-20', items: ['기구를 꾹 눌러 끌면 옮겨져요', '가입할 때 이메일을 인증해요', '그룹의 나쁜 글을 신고할 수 있어요', '중요한 소식을 홈 위에서 알려 드려요'] },
+  ];
+  // seen: 마지막으로 본 소식 id, old: 전부터 쓰던 사람인지
+  function newsFor(seen, old, list = NEWS) {
+    if (!old) return [];
+    return (seen ? list.filter(n => n.id > seen) : list.slice(0, 1)).flatMap(n => n.items).slice(0, 4);
+  }
+  const News = { NEWS, newsFor };
+  if (typeof module !== 'undefined' && module.exports) module.exports = News;
+  else self.News = News;
+})();
