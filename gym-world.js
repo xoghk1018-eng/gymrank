@@ -6,6 +6,7 @@
   const W = 96;             // 칸 하나 가로(세계 좌표 px)
   const CH = 1.5 * W;       // 캐릭터 그림 크기 (384px 그림 = 칸 1.5개)
   const WALL = 1.7 * W;     // 벽 높이
+  const ZMIN = 0.25, ZMAX = 1.8; // 확대 범위 (가장 넓은 10×10 방도 휴대폰에 다 들어오게)
   const SPEED = 1.7;        // 걷는 속도 (칸/초)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const pos = (x, y) => [(x - y) * W / 2, (x + y) * W / 4];
@@ -85,25 +86,24 @@
   }
   function clampCam() {
     const b = bounds(), vw = st.clientWidth, vh = st.clientHeight;
-    cam.z = Math.min(1.8, Math.max(0.4, cam.z));
+    cam.z = Math.min(ZMAX, Math.max(ZMIN, cam.z));
     const cx = vw / 2, cy = vh / 2;
     cam.x = Math.min(cx - b.l * cam.z, Math.max(cx - b.r * cam.z, cam.x));
     cam.y = Math.min(cy - b.t * cam.z, Math.max(cy - b.b * cam.z, cam.y));
   }
   function applyCam() { world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; }
-  // whole: 방 전체가 보이게(⤢ 버튼). 아니면 조금 당겨서 크게 보고 끌어서 둘러봄
-  function fit(whole) {
+  // 방 전체가 보이게: 처음 열 때, 넓혔을 때, ⤢ 버튼
+  function fit() {
     const vw = st.clientWidth, vh = st.clientHeight;
     if (!vw) return;
     const b = bounds(), all = Math.min((vw - 16) / (b.r - b.l), (vh - 16) / (b.b - b.t));
-    cam.z = whole ? Math.max(0.4, Math.min(1.3, all)) : Math.max(0.8, Math.min(1.3, all * 1.35));
-    const [fx, fy] = whole ? [(b.l + b.r) / 2, (b.t + b.b) / 2] : pos(me.x, me.y);
-    cam.x = vw / 2 - fx * cam.z;
-    cam.y = vh / 2 - (whole ? fy : fy - 0.6 * W) * cam.z;
+    cam.z = Math.min(1.3, all);
+    cam.x = vw / 2 - (b.l + b.r) / 2 * cam.z;
+    cam.y = vh / 2 - (b.t + b.b) / 2 * cam.z;
     clampCam(); applyCam(); fittedFor = G.sizeOf(gym);
   }
   function zoomAt(f, sx, sy) {
-    const z = Math.min(1.8, Math.max(0.4, cam.z * f)), k = z / cam.z;
+    const z = Math.min(ZMAX, Math.max(ZMIN, cam.z * f)), k = z / cam.z;
     cam.x = sx - (sx - cam.x) * k; cam.y = sy - (sy - cam.y) * k; cam.z = z;
     clampCam(); applyCam();
   }
@@ -154,7 +154,7 @@
     st.querySelector('.gctl').addEventListener('click', e => {
       const b = e.target.closest('[data-zoom]'); if (!b) return;
       const vw = st.clientWidth, vh = st.clientHeight;
-      if (b.dataset.zoom === 'fit') fit(true); else zoomAt(b.dataset.zoom === 'in' ? 1.25 : 0.8, vw / 2, vh / 2);
+      if (b.dataset.zoom === 'fit') fit(); else zoomAt(b.dataset.zoom === 'in' ? 1.25 : 0.8, vw / 2, vh / 2);
     });
     meEl = document.createElement('div'); meEl.className = 'me';
     shadowEl = document.createElement('div'); shadowEl.className = 'me-sh';

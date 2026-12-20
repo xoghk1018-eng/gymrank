@@ -16,7 +16,6 @@ const ERR = {
   'auth/network-request-failed': '인터넷 연결을 확인해 주세요.',
   'unavailable': '인터넷 연결을 확인해 주세요.',
   'auth/too-many-requests': '잠시 후 다시 해 주세요.',
-  'name-taken': '이미 쓰는 아이디예요.',
   'no-code': '없는 코드예요.',
   'group-full': '그룹이 가득 찼어요 (20명).',
   'already': '이미 들어간 그룹이에요.',
@@ -31,7 +30,7 @@ if (!ready) {
   Cloud = {
     ready: false, emu, errText,
     onUser(cb) { cb(null); return () => {}; },
-    signUp: no, signIn: no, signOut: no, resetPw: no, claimName: no, getName: no, putAll: no, saveMe: no,
+    signUp: no, signIn: no, signOut: no, resetPw: no, putAll: no, saveMe: no,
     watchMe() { return () => {}; },
     _net() {},
   };
@@ -55,17 +54,6 @@ if (!ready) {
     signIn: (email, pw) => F.signInWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
     signOut: () => F.signOut(auth),
     resetPw: email => F.sendPasswordResetEmail(auth, String(email).trim()),
-
-    // 아이디는 모두 중에 하나뿐. 이미 남의 것이면 {code:'name-taken'}. 예전 아이디(oldId)는 내 것이면 지운다.
-    claimName: (uid, id, oldId) => F.runTransaction(fs, async t => {
-      const ref = d('names', id), oldRef = oldId && oldId !== id ? d('names', oldId) : null;
-      const s = await t.get(ref), os = oldRef ? await t.get(oldRef) : null; // 읽기를 먼저 다 하고 쓴다
-      if (s.exists() && s.data().uid !== uid) throw fail('name-taken');
-      if (!s.exists()) t.set(ref, { uid });
-      if (os && os.exists() && os.data().uid === uid) t.delete(oldRef);
-    }),
-    // 아이디 문서 하나 ({uid} 또는 아무도 안 맡았으면 null)
-    getName: id => F.getDoc(d('names', id)).then(s => (s.exists() ? s.data() : null)),
 
     // 내 계정 문서. 이 기기 저장소(캐시)에 아직 아무것도 없을 때의 '없음'은 서버 답을 기다린다.
     watchMe(uid, cb, onErr) {

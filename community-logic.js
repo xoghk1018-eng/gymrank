@@ -68,7 +68,7 @@
   // 📸 사진으로 인증한 날 (출석한 날만, 겹치지 않게)
   const shotDays = c => [...new Set(c.shots || [])].filter(d => (c.dates || []).includes(d));
 
-  // 이번 주(월~일) 출석 일수 → 연속 출석 → 아이디 순
+  // 이번 주(월~일) 출석 일수 → 연속 출석 → 이름 순
   function weekRank(cards, today) {
     const ws = weekStart(today);
     return cards
@@ -117,13 +117,15 @@
     return '';
   }
 
-  // 내 아이디가 정말 내 것인가: names/{아이디} 문서(없으면 null)의 주인이 나일 때만.
-  // 아이디를 맡는 중에 창을 닫거나 확인 없이 올라간 아이디를 다시 묻기 위해 쓴다.
-  const nameIsMine = (nameDoc, uid) => !!(uid && nameDoc && nameDoc.uid === uid);
+  // '2026-12-19' → '12월 19일 (토)'. 올해가 아니면 연도도 붙인다.
+  function dateText(date, today) {
+    const [y, m, d] = date.split('-').map(Number);
+    return `${date.slice(0, 4) === today.slice(0, 4) ? '' : y + '년 '}${m}월 ${d}일 (${'일월화수목금토'[new Date(y, m - 1, d).getDay()]})`;
+  }
 
   const CommunityLogic = {
     LIMITS, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, checkGroupName, checkPost, checkComment,
-    checkEmail, checkPassword, weekStart, streakOf, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, nameIsMine,
+    checkEmail, checkPassword, weekStart, streakOf, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;
   else self.CommunityLogic = CommunityLogic;

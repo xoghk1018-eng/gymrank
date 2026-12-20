@@ -1,10 +1,10 @@
 // 짐랭크 체육관 규칙. 브라우저(index.html)와 Node 테스트(tests/) 둘 다에서 쓴다.
-// 기구 값과 열리는 등급(tier: 0 헬린이, 1 초급자, 2 중급자 …)은 아래 ITEMS에서 고친다.
+// 기구 값과 열리는 등급(tier = 아래 RANKS의 id)은 아래 ITEMS에서 고친다.
 (function () {
   const ITEMS = [
     { kind: 'dumbbell', name: '덤벨 랙', price: 30, tier: 0 },
     { kind: 'treadmill', name: '러닝머신', price: 60, tier: 0 },
-    { kind: 'bench', name: '벤치프레스', price: 100, tier: 1 },
+    { kind: 'bench', name: '벤치프레스', price: 100, tier: 0 },
     { kind: 'squat', name: '스쿼트 랙', price: 150, tier: 2 },
   ];
   const SIZE = 6; // 처음 체육관 크기
@@ -116,7 +116,20 @@
   // 쿼터뷰에서 뒤(위쪽) 칸부터 그려야 앞 기구가 뒤 기구를 가린다.
   const drawOrder = items => items.slice().sort((a, b) => a.x + a.y - (b.x + b.y) || a.y - b.y);
 
-  const GymLogic = { ITEMS, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, freeTiles, path, drawOrder };
+  // ---------- 등급 ----------
+  // p 포인트, c 출석, r 3대÷체중을 모두 채우면 그 등급. id는 저장된 카드와 그림 파일(avatar-2.png 등)이 쓰는 번호라 바꾸지 않는다.
+  // 1번(초급자)은 2026-12-20에 헬린이로 합쳐서 비어 있다.
+  const RANKS = [
+    { id: 0, n: '헬린이', p: 0, c: 0, r: 0, col: '#2f9e44', fg: '#fff', kg: '10KG' },
+    { id: 2, n: '중급자', p: 600, c: 40, r: 3, col: '#1f4fd1', fg: '#fff', kg: '20KG' },
+    { id: 3, n: '상급자', p: 1500, c: 100, r: 4, col: '#d92b1b', fg: '#fff', kg: '25KG' },
+    { id: 4, n: '올라운더', p: 3000, c: 200, r: 5, col: '#1d1e22', fg: '#fff', kg: 'MAX' },
+  ];
+  const rankOf = (pts, count, ratio) => RANKS.filter(t => pts >= t.p && count >= t.c && ratio >= t.r).at(-1).id;
+  const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
+  const nextRank = id => RANKS.find(t => t.id > id) || null;
+
+  const GymLogic = { RANKS, rankOf, rankInfo, nextRank, ITEMS, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, freeTiles, path, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();

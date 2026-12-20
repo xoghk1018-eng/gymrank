@@ -1,13 +1,14 @@
-// 짐랭크 아이디·몸 정보 규칙. 브라우저(index.html)와 Node 테스트(tests/) 둘 다에서 쓴다.
-// 로그인은 아직 없다. 아이디는 이 기기에 저장되는 이름표다 (서버를 붙이는 3단계에서 겹침 검사).
+// 짐랭크 이름·몸 정보 규칙. 브라우저(index.html)와 Node 테스트(tests/) 둘 다에서 쓴다.
+// 로그인 아이디는 이메일이고, 이름은 남에게 보이는 이름표다(겹쳐도 됨). 저장 칸은 예전부터 쓰던 prof.id 그대로다.
 (function () {
   const RANGE = { h: [100, 250, '키는 100~250cm로 적어 주세요.'], bw: [20, 300, '체중은 20~300kg으로 적어 주세요.'], fat: [3, 60, '체지방은 3~60%로 적거나 모름을 눌러 주세요.'] };
 
-  function checkId(raw) {
-    const id = String(raw ?? '').trim();
-    if (!id) return '아이디를 적어 주세요.';
-    if (id.length < 2 || id.length > 12) return '아이디는 2~12자로 적어 주세요.';
-    if (!/^[가-힣A-Za-z0-9_]+$/.test(id)) return '아이디는 한글·영문·숫자·밑줄(_)만 쓸 수 있어요.';
+  const normName = raw => String(raw ?? '').trim().replace(/\s+/g, ' ');
+  function checkName(raw) {
+    const name = normName(raw);
+    if (!name) return '이름을 적어 주세요.';
+    if (name.length < 2 || name.length > 12) return '이름은 2~12자로 적어 주세요.';
+    if (!/^[가-힣A-Za-z0-9_ ]+$/.test(name)) return '이름은 한글·영문·숫자·밑줄(_)·띄어쓰기만 쓸 수 있어요.';
     return '';
   }
 
@@ -117,7 +118,7 @@
     return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
   }
 
-  const ProfileLogic = { checkId, checkBody, isSignedUp, merge, fatText, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
+  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();
