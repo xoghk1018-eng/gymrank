@@ -35,7 +35,89 @@
 
   const fatText = f => (f === 'unknown' ? '모름' : f + '%');
 
-  const ProfileLogic = { checkId, checkBody, isSignedUp, merge, fatText };
+  // ---------- 캐릭터 꾸미기 (2026-12-19) ----------
+  // 색은 '#rrggbb'. 목록 밖 색도 직접 고르기로 쓸 수 있다.
+  const opts = list => list.map(([id, name]) => ({ id, name }));
+  const LOOK = {
+    gender: opts([['male', '남자'], ['female', '여자']]),
+    skin: ['#f8dcc4', '#f0c39c', '#d9a066', '#b9784a', '#8d5532', '#5a3620'],
+    hair: opts([['short', '짧은 머리'], ['twoblock', '투블럭'], ['dandy', '가르마'], ['slick', '포마드'], ['buzz', '반삭'], ['spiky', '삐죽 머리'], ['perm', '곱슬 파마'],
+      ['bob', '단발'], ['long', '긴 생머리'], ['ponytail', '포니테일'], ['bun', '똥머리'], ['pigtails', '양갈래'], ['bald', '민머리']]),
+    hairColor: ['#2a211c', '#0e0e10', '#6b4226', '#a8743f', '#e2c27a', '#b7472a', '#c9c9cf', '#4c6ef5'],
+    outfit: opts([['tee-shorts', '반팔 + 반바지'], ['tank-shorts', '민소매 + 반바지'], ['tee-pants', '반팔 + 긴 바지'], ['hoodie-joggers', '후드티 + 조거']]),
+    top: ['#3b5bdb', '#f8f9fa', '#212529', '#e03131', '#2f9e44', '#f08c00', '#ae3ec9', '#66d9e8'],
+    bottom: ['#24272d', '#495057', '#1c3a6e', '#f8f9fa', '#7a5a3a', '#2b8a3e', '#c2255c', '#adb5bd'],
+    // 얼굴은 부위별로 고른다 (2026-12-19 사용자 "얼굴형도 여러 가지, 부위별로 + 랜덤 조합")
+    faceShape: opts([['oval', '달걀형'], ['round', '동글'], ['vline', '갸름'], ['square', '각진 턱'], ['chubby', '통통 볼']]),
+    eyes: opts([['round', '동그란 눈'], ['almond', '또렷한 눈'], ['smile', '웃는 눈'], ['sleepy', '졸린 눈'], ['sharp', '날카로운 눈'], ['dot', '점 눈'], ['none', '없음']]),
+    brows: opts([['soft', '부드러운'], ['straight', '일자'], ['thick', '진한'], ['angry', '올라간'], ['worried', '처진'], ['none', '없음']]),
+    nose: opts([['small', '작은 코'], ['round', '동그란 코'], ['high', '오똑한 코']]),
+    mouth: opts([['smile', '미소'], ['grin', '활짝'], ['flat', '무표정'], ['o', '놀란 입'], ['smirk', '씩'], ['cat', '고양이 입'], ['none', '없음']]),
+    glasses: opts([['none', '없음'], ['glasses', '뿔테 안경'], ['round', '동그란 안경'], ['sunglasses', '선글라스']]),
+  };
+  const CHOICE = ['gender', 'hair', 'outfit', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses'];
+  const DEFAULT_LOOK = {
+    gender: 'male', skin: '#f0c39c', hair: 'short', hairColor: '#2a211c', outfit: 'tee-shorts', top: '#3b5bdb', bottom: '#24272d',
+    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none',
+  };
+  // 예전 얼굴(face) 하나짜리 값 → 새 부위 (새 값이 없을 때만)
+  const OLD_FACE = {
+    none: { eyes: 'none', brows: 'none', mouth: 'none' },
+    smile: { eyes: 'round', brows: 'soft', mouth: 'smile' },
+    calm: { eyes: 'round', brows: 'straight', mouth: 'flat' },
+    cool: { eyes: 'round', brows: 'straight', mouth: 'smile', glasses: 'sunglasses' },
+  };
+  const isColor = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+
+  function normLook(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {}, out = {};
+    const base = { ...DEFAULT_LOOK, ...(OLD_FACE[r.face] || {}) };
+    for (const k of Object.keys(DEFAULT_LOOK)) {
+      const v = r[k];
+      if (CHOICE.includes(k)) out[k] = LOOK[k].some(o => o.id === v) ? v : base[k];
+      else out[k] = isColor(v) ? v.toLowerCase() : base[k];
+    }
+    return out;
+  }
+
+  // 랜덤 얼굴: 서로 어울리게 미리 맞춰 둔 조합 중 하나 (지금 얼굴은 빼고)
+  const FACE_PRESETS = [
+    ['oval', 'round', 'soft', 'small', 'smile', 'none'],       // 순둥
+    ['round', 'round', 'soft', 'round', 'grin', 'none'],       // 해맑음
+    ['vline', 'almond', 'straight', 'high', 'smirk', 'none'],  // 시크
+    ['square', 'sharp', 'thick', 'high', 'flat', 'none'],      // 강인
+    ['oval', 'smile', 'soft', 'small', 'grin', 'none'],        // 눈웃음
+    ['chubby', 'dot', 'soft', 'round', 'cat', 'none'],         // 귀요미
+    ['oval', 'sleepy', 'worried', 'small', 'o', 'none'],       // 졸림
+    ['vline', 'sharp', 'angry', 'high', 'smirk', 'sunglasses'], // 터프
+    ['round', 'almond', 'soft', 'small', 'smile', 'round'],    // 범생
+    ['square', 'round', 'straight', 'round', 'smile', 'glasses'], // 뿔테
+    ['oval', 'almond', 'thick', 'high', 'smile', 'none'],      // 또렷
+    ['chubby', 'smile', 'worried', 'round', 'grin', 'none'],   // 푸근
+  ].map(([faceShape, eyes, brows, nose, mouth, glasses]) => ({ faceShape, eyes, brows, nose, mouth, glasses }));
+  const FACE_KEYS = Object.keys(FACE_PRESETS[0]);
+  function randomFace(rand = Math.random, current) {
+    const same = f => current && FACE_KEYS.every(k => f[k] === current[k]);
+    const list = FACE_PRESETS.filter(f => !same(f));
+    return { ...list[Math.min(list.length - 1, Math.floor(rand() * list.length))] };
+  }
+
+  // 체형 (꾸미기에서는 못 바꾸고 내 정보를 따른다)
+  // tall: 키 (175cm = 1), wide: 체중/키²(BMI 22 = 1) 굵기,
+  // fat: 체지방 (18% = 0, 35% = 1, 모름이면 BMI로), muscle: 3대 합 ÷ 체중 (1.5배 = 0, 6배 = 1, 기록 없으면 0.2)
+  function bodyShape(prof) {
+    const h = prof && +prof.h, bw = prof && +prof.bw;
+    if (!(h > 0 && bw > 0)) return { tall: 1, wide: 1, fat: 0, muscle: 0.2 };
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), r3 = v => Math.round(v * 1000) / 1000;
+    const bmi = bw / (h / 100) ** 2;
+    const wide = bmi <= 22 ? 1 + (bmi - 22) * 0.0375 : 1 + (bmi - 22) * (0.4 / 13);
+    const f = +prof.fat, fat = f > 0 ? (f - 18) / 17 : (bmi - 22) / 16;
+    const lift = ['sq', 'bp', 'dl'].reduce((a, k) => a + (+prof[k] > 0 ? +prof[k] : 0), 0);
+    const muscle = lift > 0 ? (lift / bw - 1.5) / 4.5 : 0.2;
+    return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
+  }
+
+  const ProfileLogic = { checkId, checkBody, isSignedUp, merge, fatText, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

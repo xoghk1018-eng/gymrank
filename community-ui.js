@@ -1,0 +1,481 @@
+// 짐랭크 커뮤니티 화면 (아래 메뉴 '커뮤니티'). 서버 일은 모두 self.Cloud, 숫자 규칙은 self.CommunityLogic.
+// index.html 이 CommunityUI.mount(deps) 를 한 번 부르고, 탭을 열 때 show(), 떠날 때 hide(), 로그인 상태가 바뀌면 refresh() 를 부른다.
+(function () {
+  const CL = self.CommunityLogic;
+  const EMOJIS = ['💪', '🏃', '🔥', '🏋️', '⚡', '🥇', '🧘', '🚴'];
+  let D = null;            // mount 때 받은 것: {$, esc, sound, me, openAccount, today, ask, log}
+  let uid = null;          // 지금 보고 있는 계정
+  let groups = [];         // 내 그룹들
+  let gotGroups = false;   // 그룹 목록을 한 번이라도 받았는지
+  let stopGroups = null;
+  let cards = {};          // uid → 카드 (멤버들 얼굴·출석)
+  let cardsKey = '';
+  let notice = '';         // 그룹 목록 위에 잠깐 보이는 안내
+  let G = null;            // 보고 있는 그룹 화면 (아래 '그룹 화면')
+
+  const ready = () => !!(self.Cloud && self.Cloud.ready);
+  const root = () => D.$('cmMain');
+  const visible = () => !D.$('s-community').hidden;
+
+  function mount(deps) {
+    D = deps;
+    // 그룹 만들기 창
+    D.$('gnEmo').innerHTML = EMOJIS.map((e, i) => `<button type="button" data-emo="${e}" aria-pressed="${i === 0}" aria-label="이모지 ${e}">${e}</button>`).join('');
+    D.$('gnEmo').addEventListener('click', e => {
+      const b = e.target.closest('[data-emo]'); if (!b) return;
+      for (const x of D.$('gnEmo').children) x.setAttribute('aria-pressed', x === b);
+    });
+    D.$('gnGo').addEventListener('click', createGroup);
+    D.$('gnName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); createGroup(); } });
+    D.$('gnCopy').addEventListener('click', copyCode);
+    D.$('gnShare').addEventListener('click', shareCode);
+    // 들어가기 창
+    D.$('gjGo').addEventListener('click', joinStep);
+    D.$('gjCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); joinStep(); } });
+    D.$('gjCode').addEventListener('input', () => { joinPeek = null; D.$('gjPeek').hidden = true; D.$('gjGo').textContent = '확인'; D.$('gjErr').textContent = ''; });
+    // 글쓰기 창
+    D.$('pdGo').addEventListener('click', sendPost);
+    D.$('pdText').addEventListener('input', () => { D.$('pdCount').textContent = `${D.$('pdText').value.trim().length}/${CL.LIMITS.post}`; D.$('pdErr').textContent = ''; });
+    for (const id of ['grpNew', 'grpJoin', 'postDlg']) D.$(id).addEventListener('click', e => { if (e.target.closest('[data-close]')) D.$(id).close(); });
+    D.$('grpMore').addEventListener('click', onMore);
+    // 커뮤니티 화면 안의 버튼 (목록·그룹 화면)
+    D.$('s-community').addEventListener('click', onClick);
+    D.$('s-community').addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      if (e.target.matches('.p-form input')) { e.preventDefault(); sendComment(e.target.closest('[data-pid]').dataset.pid); }
+      else if (e.target.matches('.p-main')) { e.preventDefault(); toggleComments(e.target.dataset.pid); }
+    });
+    // 홈의 [그룹에 자랑하기]
+    D.$('brag').addEventListener('change', renderBrag);
+    D.$('bragGrps').addEventListener('click', e => {
+      const b = e.target.closest('[data-gid]'); if (!b) return;
+      bragOff.has(b.dataset.gid) ? bragOff.delete(b.dataset.gid) : bragOff.add(b.dataset.gid);
+      renderBrag();
+    });
+    addEventListener('char3d-ready', () => render());
+    refresh();
+  }
+
+  function onClick(e) {
+    const a = e.target.closest('[data-cm]');
+    if (!a) return;
+    const k = a.dataset.cm, pid = a.dataset.pid;
+    if (k === 'account') D.openAccount();
+    else if (k === 'new') openNew();
+    else if (k === 'join') openJoin();
+    else if (k === 'group') openGroup(a.dataset.gid);
+    else if (k === 'back') { closeGroup(); render(); scrollTo(0, 0); }
+    else if (k === 'invite' && G && G.group) showCode(G.group.name, G.group.code, true);
+    else if (k === 'more') openMore();
+    else if (k === 'member' && D.visit) D.visit(a.dataset.uid, cardOf(a.dataset.uid));
+    else if (k === 'write') openWrite();
+    else if (k === 'toggle') toggleComments(pid);
+    else if (k === 'cheer') doCheer(pid, a.dataset.kind);
+    else if (k === 'csend') sendComment(pid);
+    else if (k === 'cdel') delComment(pid, a.dataset.cid);
+    else if (k === 'pdel') delPost(pid);
+  }
+
+  // 로그인 상태에 맞춰 그룹 목록 듣기를 켜고 끈다
+  function refresh() {
+    if (!D) return;
+    const m = ready() ? D.me() : null, now = m ? m.uid : null;
+    if (now !== uid) {
+      if (stopGroups) { stopGroups(); stopGroups = null; }
+      closeGroup();
+      uid = now; groups = []; gotGroups = false; cards = {}; cardsKey = ''; bragOff.clear();
+      if (uid) {
+        stopGroups = Cloud.watchMyGroups(uid, list => {
+          groups = list.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); gotGroups = true;
+          loadCards(); render();
+        }, () => { gotGroups = true; render(); });
+      }
+    }
+    render();
+  }
+  function show() { refresh(); loadCards(true); if (G && !G.live) startGroup(); }
+  function hide() { stopGroup(); } // 그룹 화면은 열려 있을 때만 실시간으로 듣는다 (무료 사용량)
+
+  // 그룹 멤버들의 카드 (오늘 운동한 사람 수). 멤버가 바뀌었거나 탭을 다시 열면 새로 받는다.
+  async function loadCards(force) {
+    if (!uid || !groups.length) return;
+    const all = [...new Set(groups.flatMap(g => g.members || []))].sort(), key = all.join(',');
+    if (!force && key === cardsKey) return;
+    cardsKey = key;
+    try { Object.assign(cards, await Cloud.getCards(all)); render(); } catch (e) { /* 인터넷이 없으면 지난 숫자 그대로 */ }
+  }
+  // 빠진 카드나, 새 글보다 오래된 카드만 다시 받는다
+  const tried = new Set();
+  async function needCards(uids, posts) {
+    const m = D.me(), want = new Set();
+    for (const u of uids || []) if (u && (!m || u !== m.uid) && !cards[u] && !tried.has(u)) want.add(u);
+    for (const p of posts || []) {
+      const c = cards[p.author], k = p.author + '|' + p.date;
+      if (c && (!m || p.author !== m.uid) && !(c.dates || []).includes(p.date) && !tried.has(k)) { tried.add(k); want.add(p.author); }
+    }
+    for (const u of want) tried.add(u);
+    if (!want.size) return;
+    try { Object.assign(cards, await Cloud.getCards([...want])); render(); } catch (e) { /* 다음에 */ }
+  }
+  function cardOf(u) { const m = D.me(); return m && u === m.uid ? m.card : cards[u]; }
+  const nameOf = u => (cardOf(u) && cardOf(u).id) || '…';
+  function doneCount(g) { const t = D.today(); return (g.members || []).filter(u => (cardOf(u)?.dates || []).includes(t)).length; }
+
+  function render() {
+    if (!D) return;
+    renderBrag();
+    if (!visible()) return;
+    const el = root(), esc = D.esc;
+    if (!ready()) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티 준비 중</h2><p class="hint">곧 친구와 그룹을 만들 수 있어요. 지금은 혼자 쓰는 기능만 돼요.</p></div>`; return; }
+    if (!uid) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티</h2><p class="hint">커뮤니티를 쓰려면 계정을 만들어 주세요. 친구와 그룹을 만들고 서로 출석을 응원할 수 있어요.</p><button class="go" type="button" data-cm="account">계정 만들기 · 로그인</button></div>`; return; }
+    if (G) { renderGroup(); return; }
+    const list = !gotGroups ? `<p class="hint">불러오는 중…</p>`
+      : !groups.length ? `<p class="hint">아직 그룹이 없어요. 친구와 그룹을 만들어 보세요.</p>`
+      : `<ul class="grps">${groups.map(g => `<li><button type="button" class="grp" data-cm="group" data-gid="${esc(g.gid)}"><span class="ge">${esc(g.emoji)}</span><b>${esc(g.name)}</b><small>${(g.members || []).length}명 · 오늘 ${doneCount(g)}명 운동</small></button></li>`).join('')}</ul>`;
+    el.innerHTML = `${notice ? `<p class="cm-note" role="status">${esc(notice)}</p>` : ''}<div class="card"><h2>내 그룹</h2>${list}<div class="cm-btns"><button class="go" type="button" data-cm="new">+ 그룹 만들기</button><button class="ghost" type="button" data-cm="join">초대 코드로 들어가기</button></div></div>`;
+  }
+
+  // ---------- 그룹 만들기 ----------
+  let made = null; // {name, code}
+  function openNew() {
+    const p = CL.joinProblem(0, groups.length, false);
+    D.$('gnForm').hidden = false; D.$('gnDone').hidden = true;
+    D.$('gnName').value = ''; D.$('gnErr').textContent = p; D.$('gnGo').disabled = !!p;
+    for (const x of D.$('gnEmo').children) x.setAttribute('aria-pressed', x === D.$('gnEmo').firstElementChild);
+    D.$('grpNew').showModal(); D.$('gnName').focus();
+  }
+  async function createGroup() {
+    const name = D.$('gnName').value.trim(), err = D.$('gnErr'), b = D.$('gnGo');
+    const bad = CL.checkGroupName(name) || CL.joinProblem(0, groups.length, false);
+    err.textContent = bad; if (bad || b.disabled) return;
+    const emoji = D.$('gnEmo').querySelector('[aria-pressed=true]')?.dataset.emo || EMOJIS[0];
+    b.disabled = true; err.textContent = '만드는 중…';
+    try {
+      const r = await Cloud.createGroup(uid, { name, emoji });
+      D.sound('big'); showCode(name, r.code, false);
+    } catch (e) { err.textContent = Cloud.errText(e); } finally { b.disabled = false; }
+  }
+  // 초대 코드 보여 주기 (만든 직후, 그룹 화면의 [초대])
+  function showCode(name, code, open) {
+    made = { name, code };
+    D.$('gnForm').hidden = true; D.$('gnDone').hidden = false;
+    D.$('gnDoneTitle').textContent = open ? `${name} 초대 코드` : '그룹을 만들었어요';
+    D.$('gnCode').textContent = code; D.$('gnMsg').textContent = '';
+    D.$('gnShare').hidden = !navigator.share;
+    if (!D.$('grpNew').open) D.$('grpNew').showModal();
+  }
+  const shareText = () => `짐랭크 그룹 '${made.name}'에 들어와! 초대 코드: ${made.code} ${location.origin + location.pathname}`;
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(made.code); D.$('gnMsg').textContent = '코드를 복사했어요.'; }
+    catch (e) { D.$('gnMsg').textContent = '복사가 안 돼요. 코드를 길게 눌러 복사해 주세요.'; }
+  }
+  async function shareCode() { try { await navigator.share({ text: shareText() }); } catch (e) { /* 공유 창을 닫음 */ } }
+
+  // ---------- 초대 코드로 들어가기 ----------
+  let joinPeek = null;
+  function openJoin() {
+    joinPeek = null; D.$('gjCode').value = ''; D.$('gjErr').textContent = ''; D.$('gjPeek').hidden = true; D.$('gjGo').textContent = '확인'; D.$('gjGo').disabled = false;
+    D.$('grpJoin').showModal(); D.$('gjCode').focus();
+  }
+  async function joinStep() {
+    const err = D.$('gjErr'), b = D.$('gjGo'), code = CL.normCode(D.$('gjCode').value);
+    if (b.disabled) return;
+    if (!joinPeek) { // 1) 코드 확인 → 그룹 미리 보기
+      const bad = CL.checkCode(code); err.textContent = bad; if (bad) return;
+      b.disabled = true; err.textContent = '찾는 중…';
+      try {
+        const p = await Cloud.peekCode(code);
+        if (!p) { err.textContent = '없는 코드예요.'; return; }
+        const prob = CL.joinProblem(p.count, groups.length, groups.some(g => g.gid === p.gid));
+        D.$('gjPeek').textContent = `${p.emoji} ${p.name} · ${p.count}명`; D.$('gjPeek').hidden = false;
+        err.textContent = prob;
+        if (!prob) { joinPeek = { ...p, code }; b.textContent = '들어가기'; }
+      } catch (e) { err.textContent = Cloud.errText(e); } finally { b.disabled = false; }
+      return;
+    }
+    b.disabled = true; err.textContent = '들어가는 중…'; // 2) 들어가기
+    try {
+      const gid = await Cloud.joinGroup(uid, joinPeek.code);
+      D.sound('big'); D.$('grpJoin').close();
+      openGroup(gid);
+    } catch (e) { err.textContent = Cloud.errText(e); } finally { b.disabled = false; }
+  }
+
+  // ---------- 그룹 화면 ----------
+  // G = {gid, group, posts, live, stops, open:Set(pid), comments:{pid:[]}, cstops:{pid:fn}, nodes:Map(pid→article)}
+  function openGroup(gid) {
+    if (!gid) return;
+    closeGroup();
+    G = { gid, group: groups.find(g => g.gid === gid) || null, posts: null, live: false, stops: [], open: new Set(), comments: {}, cstops: {}, nodes: new Map(), fresh: false };
+    startGroup();
+    root().innerHTML = ''; render(); scrollTo(0, 0);
+  }
+  function startGroup() {
+    if (!G || G.live) return;
+    const gid = G.gid, mine = () => G && G.gid === gid;
+    G.stops.push(Cloud.watchGroup(gid, g => {
+      if (!mine()) return;
+      G.group = g;
+      if (!G.fresh) { G.fresh = true; Cloud.getCards(g.members || []).then(c => { Object.assign(cards, c); render(); }, () => {}); }
+      else needCards(g.members);
+      render();
+      if (D.$('grpMore').open) openMore(); // 메뉴가 열려 있으면 멤버·방장 바뀜을 바로 보여 준다
+    }, () => gone(gid)));
+    G.stops.push(Cloud.watchPosts(gid, ps => { if (!mine()) return; G.posts = ps; needCards(ps.map(p => p.author), ps); render(); }, () => gone(gid)));
+    for (const pid of G.open) watchC(pid);
+    G.live = true;
+  }
+  function stopGroup() {
+    if (!G) return;
+    G.stops.forEach(f => f()); G.stops = [];
+    Object.values(G.cstops).forEach(f => f()); G.cstops = {};
+    G.live = false;
+  }
+  function closeGroup() { stopGroup(); G = null; }
+  // 내보내졌거나 그룹이 지워짐: 목록으로 돌아가 안내
+  function gone(gid) {
+    if (!G || G.gid !== gid) return;
+    const was = G.group && G.group.name, bye = G.bye; // bye: 내가 나가기·지우기를 눌렀을 때의 안내
+    closeGroup();
+    for (const id of ['postDlg', 'grpNew', 'grpMore']) if (D.$(id).open) D.$(id).close();
+    notice = bye || (was ? `'${was}' 그룹에서 나왔어요.` : '이 그룹에서 나왔어요.');
+    setTimeout(() => { notice = ''; if (!G) render(); }, 6000);
+    root().innerHTML = ''; render();
+  }
+
+  function renderGroup() {
+    const el = root(), esc = D.esc, gid = G.gid, g = G.group;
+    if (!g) { el.innerHTML = `<div class="card"><button class="linkbtn" type="button" data-cm="back">‹ 내 그룹</button><p class="hint">불러오는 중…</p></div>`; return; }
+    if (el.querySelector('.gp')?.dataset.gp !== gid) {
+      el.innerHTML = `<div class="gp" data-gp="${esc(gid)}">
+<div class="card"><div class="gp-top"><button class="gp-back" type="button" data-cm="back" aria-label="내 그룹 목록으로">‹</button><span class="ge" id="gpEmo"></span><h2 id="gpName"></h2><button class="ghost gp-sm" type="button" data-cm="invite">초대</button><button class="ghost gp-sm" type="button" data-cm="more" id="gpMore" aria-label="그룹 메뉴">⋯</button></div>
+<p class="gp-today" id="gpToday"></p></div>
+<div class="card"><h3 class="gp-h">이번 주 출석 순위</h3><ol class="gp-rank" id="gpRank"></ol></div>
+<div class="card"><div class="gp-fh"><h3 class="gp-h">오운완</h3><button class="go gp-sm" type="button" data-cm="write">글쓰기</button></div><div class="gp-feed" id="gpFeed"></div></div>
+</div>`;
+      G.nodes = new Map();
+    }
+    D.$('gpEmo').textContent = g.emoji; D.$('gpName').textContent = g.name;
+    const t = D.today(), ms = (g.members || []).map(u => ({ uid: u, id: nameOf(u), dates: (cardOf(u) || {}).dates || [], shots: (cardOf(u) || {}).shots || [] }));
+    D.$('gpToday').innerHTML = `<b>오늘 운동</b> ` + CL.doneToday(ms, t).sort((a, b) => b.done - a.done)
+      .map(r => `<button type="button" class="gp-who${r.done ? ' on' : ''}" data-cm="member" data-uid="${esc(r.uid)}">${r.done ? '✓' : '·'}${esc(r.id)}${r.shot ? ' 📸' : ''}</button>`).join(' ');
+    D.$('gpRank').innerHTML = CL.weekRank(ms, t).map(r => `<li><button type="button" class="gp-row" data-cm="member" data-uid="${esc(r.uid)}">
+<span class="gp-n">${r.rank}</span><span class="gp-md">${r.rank === 1 && r.days ? '🥇' : ''}</span>${face(r.uid)}<b>${esc(r.id)}</b>${r.shots ? `<span class="gp-shot" aria-label="사진 인증 ${r.shots}일">📸${r.shots}</span>` : ''}<span class="gp-d">${r.days}일</span></button></li>`).join('');
+    renderFeed();
+  }
+
+  function renderFeed() {
+    const feed = D.$('gpFeed'), esc = D.esc, me = D.me();
+    if (!feed) return;
+    if (!G.posts) { feed.innerHTML = `<p class="hint">불러오는 중…</p>`; G.nodes.clear(); return; }
+    if (!G.posts.length) { feed.innerHTML = `<p class="hint">아직 글이 없어요. 오늘 운동을 자랑해 보세요.</p>`; G.nodes.clear(); return; }
+    feed.querySelector(':scope > .hint')?.remove();
+    const keep = new Set(G.posts.map(p => p.pid));
+    for (const [pid, n] of G.nodes) if (!keep.has(pid)) { n.remove(); G.nodes.delete(pid); if (G.cstops[pid]) { G.cstops[pid](); delete G.cstops[pid]; } G.open.delete(pid); }
+    G.posts.forEach((p, i) => {
+      let n = G.nodes.get(p.pid);
+      if (!n) { // 댓글 칸(입력 중인 글)은 한 번만 만들고, 나머지만 새로 그린다
+        n = document.createElement('article'); n.className = 'post'; n.dataset.pid = p.pid;
+        n.innerHTML = `<div class="p-main" role="button" tabindex="0" data-cm="toggle" data-pid="${esc(p.pid)}"></div><div class="p-bar"></div>
+<div class="p-cmts" hidden><ul class="p-list"></ul><div class="p-form" data-pid="${esc(p.pid)}"><input maxlength="${CL.LIMITS.comment}" placeholder="댓글 달기 (100자까지)" aria-label="댓글"><button class="go gp-sm" type="button" data-cm="csend" data-pid="${esc(p.pid)}">올리기</button></div><p class="err p-err" role="alert"></p></div>`;
+        G.nodes.set(p.pid, n);
+      }
+      if (feed.children[i] !== n) feed.insertBefore(n, feed.children[i] || null);
+      const open = G.open.has(p.pid);
+      n.querySelector('.p-main').setAttribute('aria-expanded', open);
+      n.querySelector('.p-main').innerHTML = `<div class="p-head">${face(p.author, 'sm')}<b>${esc(nameOf(p.author))}</b><small>${esc(whenOf(p.at))}${p.parts && p.parts.length ? ' · ' + esc(p.parts.join('·')) : ''}${p.shot === true ? ' · 📸 인증' : ''}</small></div>${p.text ? `<p class="p-text">${esc(p.text)}</p>` : ''}`;
+      n.querySelector('.p-bar').innerHTML = CL.CHEERS.map(([k, em]) => {
+        const list = (p.cheers && p.cheers[k]) || [], on = !!me && list.includes(me.uid);
+        return `<button type="button" class="p-cheer" data-cm="cheer" data-pid="${esc(p.pid)}" data-kind="${k}" aria-pressed="${on}" aria-label="${em} 응원 ${list.length}">${em} <span>${list.length}</span></button>`;
+      }).join('') + `<button type="button" class="linkbtn p-cn" data-cm="toggle" data-pid="${esc(p.pid)}">댓글 ${p.n || 0}</button>`
+        + (me && p.author === me.uid ? `<button type="button" class="linkbtn p-del" data-cm="pdel" data-pid="${esc(p.pid)}">지우기</button>` : '');
+      n.querySelector('.p-cmts').hidden = !open;
+      if (open) n.querySelector('.p-list').innerHTML = (G.comments[p.pid] || []).map(c => `<li><b>${esc(nameOf(c.author))}</b> ${esc(c.text)}${me && c.author === me.uid ? ` <button type="button" class="linkbtn" data-cm="cdel" data-pid="${esc(p.pid)}" data-cid="${esc(c.cid)}">지우기</button>` : ''}</li>`).join('') || `<li class="hint">첫 댓글을 달아 보세요.</li>`;
+    });
+  }
+
+  // 오늘이면 '오늘 19:20', 어제면 '어제 19:20', 그 전은 '12월 18일'
+  function whenOf(at) {
+    const t = at && at.toDate ? at.toDate() : new Date();
+    const p2 = x => String(x).padStart(2, '0'), day = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`, hm = `${p2(t.getHours())}:${p2(t.getMinutes())}`;
+    const today = D.today(), y = new Date(today + 'T12:00'); y.setDate(y.getDate() - 1);
+    const yday = `${y.getFullYear()}-${p2(y.getMonth() + 1)}-${p2(y.getDate())}`;
+    return day === today ? `오늘 ${hm}` : day === yday ? `어제 ${hm}` : `${t.getMonth() + 1}월 ${t.getDate()}일`;
+  }
+
+  function toggleComments(pid) {
+    if (!G || !pid) return;
+    if (G.open.has(pid)) { G.open.delete(pid); if (G.cstops[pid]) { G.cstops[pid](); delete G.cstops[pid]; } }
+    else { G.open.add(pid); watchC(pid); }
+    renderFeed();
+    if (G.open.has(pid)) G.nodes.get(pid)?.querySelector('.p-form input')?.focus({ preventScroll: true });
+  }
+  function watchC(pid) {
+    if (!G || G.cstops[pid]) return;
+    const gid = G.gid;
+    G.cstops[pid] = Cloud.watchComments(gid, pid, list => {
+      if (!G || G.gid !== gid) return;
+      G.comments[pid] = list; needCards(list.map(c => c.author)); renderFeed();
+    });
+  }
+  async function doCheer(pid, kind) {
+    const p = G && G.posts && G.posts.find(x => x.pid === pid), me = D.me();
+    if (!p || !me) return;
+    D.sound('tap');
+    const on = !((p.cheers && p.cheers[kind]) || []).includes(me.uid);
+    try { await Cloud.cheer(G.gid, pid, me.uid, kind, on); } catch (e) { /* 화면은 서버 값으로 돌아온다 */ }
+  }
+  async function sendComment(pid) {
+    const n = G && G.nodes.get(pid); if (!n) return;
+    const inp = n.querySelector('.p-form input'), err = n.querySelector('.p-err'), text = inp.value.trim();
+    const bad = CL.checkComment(text); err.textContent = bad; if (bad) return;
+    inp.value = ''; D.sound('tap');
+    try { await Cloud.addComment(G.gid, pid, uid, text); } catch (e) { inp.value = text; err.textContent = Cloud.errText(e); }
+  }
+  async function delComment(pid, cid) {
+    if (!(await D.ask('이 댓글을 지울까요?', '지우기', '취소'))) return;
+    try { await Cloud.deleteComment(G.gid, pid, cid); } catch (e) { const n = G && G.nodes.get(pid); if (n) n.querySelector('.p-err').textContent = Cloud.errText(e); }
+  }
+  async function delPost(pid) {
+    if (!(await D.ask('이 글을 지울까요?\n댓글도 같이 지워져요.', '지우기', '취소'))) return;
+    try { await Cloud.deletePost(G.gid, pid); } catch (e) { const n = G && G.nodes.get(pid); if (n) n.querySelector('.p-err').textContent = Cloud.errText(e); }
+  }
+
+  // ---------- [⋯] 그룹 메뉴: 누구나 나가기, 방장은 멤버 내보내기·그룹 지우기 ----------
+  function openMore() {
+    if (!G || !G.group) return;
+    const g = G.group, me = D.me(), owner = !!me && g.owner === me.uid, esc = D.esc;
+    const others = (g.members || []).filter(u => !me || u !== me.uid);
+    D.$('gmTitle').textContent = `${g.emoji} ${g.name}`;
+    D.$('gmBody').innerHTML = (owner
+      ? `<h3 class="gp-h">멤버 내보내기</h3>` + (others.length
+        ? `<ul class="gm-list">${others.map(u => `<li>${face(u, 'sm')}<b>${esc(nameOf(u))}</b><button class="ghost gp-sm" type="button" data-gm="kick" data-uid="${esc(u)}">내보내기</button></li>`).join('')}</ul>`
+        : `<p class="hint">아직 다른 멤버가 없어요.</p>`)
+      : `<p class="hint">방장: ${esc(nameOf(g.owner))}</p>`)
+      + `<div class="gm-btns"><button class="ghost" type="button" data-gm="leave">그룹 나가기</button>${owner ? `<button class="ghost gm-danger" type="button" data-gm="delete">그룹 지우기</button>` : ''}</div><p class="err" id="gmErr" role="alert"></p>`;
+    if (!D.$('grpMore').open) D.$('grpMore').showModal();
+  }
+  async function onMore(e) {
+    if (e.target.closest('[data-close]')) { D.$('grpMore').close(); return; }
+    const b = e.target.closest('[data-gm]');
+    if (!b || !G || !G.group) return;
+    const k = b.dataset.gm, gid = G.gid, g = G.group;
+    if (k === 'kick') {
+      const who = b.dataset.uid;
+      if (!(await D.ask(`${nameOf(who)}님을 그룹에서 내보낼까요?`, '내보내기', '취소'))) return;
+      try { await Cloud.kick(gid, who); if (D.$('grpMore').open) openMore(); } catch (er) { if (D.$('gmErr')) D.$('gmErr').textContent = Cloud.errText(er); }
+    } else if (k === 'leave') {
+      const last = (g.members || []).length <= 1;
+      if (!(await D.ask(last ? '그룹에서 나갈까요?\n마지막 멤버라서 그룹도 지워져요.' : '그룹에서 나갈까요?', '나가기', '취소'))) return;
+      bye(gid, `'${g.name}' 그룹에서 나왔어요.`, () => Cloud.leaveGroup(uid, gid));
+    } else if (k === 'delete') {
+      if (!(await D.ask('그룹을 지울까요? 글과 댓글도 모두 지워져요.', '지우기', '취소'))) return;
+      bye(gid, `'${g.name}' 그룹을 지웠어요.`, () => Cloud.deleteGroup(gid));
+    }
+  }
+  // 나가기·지우기: 끝나면(또는 그 전에 서버가 알려 오면) gone() 이 목록으로 돌려보낸다
+  async function bye(gid, msg, act) {
+    if (!G || G.gid !== gid) return;
+    G.bye = msg;
+    if (D.$('gmErr')) D.$('gmErr').textContent = '처리하는 중…';
+    try { await act(); if (G && G.gid === gid) gone(gid); }
+    catch (er) { if (G && G.gid === gid) { G.bye = null; if (D.$('gmErr')) D.$('gmErr').textContent = Cloud.errText(er); } }
+  }
+
+  // ---------- 글쓰기 (그룹 화면의 [글쓰기]) ----------
+  function openWrite() {
+    if (!G) return;
+    const log = D.log(D.today());
+    D.$('pdText').value = ''; D.$('pdCount').textContent = `0/${CL.LIMITS.post}`;
+    D.$('pdParts').textContent = log ? `오늘 운동: ${(log.parts || []).join('·') || '부위 없음'}` : '';
+    D.$('pdErr').textContent = log ? '' : '오늘 출석을 먼저 저장해 주세요.';
+    D.$('pdGo').disabled = !log; D.$('pdText').disabled = !log;
+    D.$('pdTitle').textContent = `${G.group ? G.group.name + '에 ' : ''}오운완 자랑`;
+    D.$('postDlg').showModal(); if (log) D.$('pdText').focus();
+  }
+  async function sendPost() {
+    const b = D.$('pdGo'), err = D.$('pdErr'), text = D.$('pdText').value.trim(), log = D.log(D.today());
+    if (b.disabled || !G) return;
+    if (!log) { err.textContent = '오늘 출석을 먼저 저장해 주세요.'; return; }
+    const bad = CL.checkPost(text); err.textContent = bad; if (bad) return;
+    b.disabled = true; err.textContent = '올리는 중…';
+    try { await Cloud.addPost(G.gid, uid, { date: log.date || D.today(), parts: log.parts || [], text, shot: !!log.shot }); D.sound('big'); D.$('postDlg').close(); }
+    catch (e) { err.textContent = Cloud.errText(e); } finally { b.disabled = false; }
+  }
+  // 여러 그룹에 같은 글 (홈의 자랑하기)
+  function postToGroups(gids, { date, parts, text, shot }) {
+    const bad = CL.checkPost(text);
+    if (bad) return Promise.reject(Object.assign(new Error(bad), { code: 'bad-post', msg: bad }));
+    return Promise.all(gids.map(g => Cloud.addPost(g, uid, { date, parts, text, shot })));
+  }
+
+  // ---------- 홈의 [그룹에 자랑하기] ----------
+  const bragOff = new Set(); // 고르지 않은 그룹 (기본은 모든 그룹)
+  function renderBrag() {
+    if (!D) return;
+    const row = D.$('bragRow'), on = ready() && !!uid && groups.length > 0;
+    row.hidden = !on; if (!on) return;
+    const ck = D.$('brag').checked;
+    D.$('bragText').hidden = !ck;
+    const gs = D.$('bragGrps'); gs.hidden = !ck || groups.length < 2;
+    gs.innerHTML = groups.map(g => `<button type="button" class="chip" data-gid="${D.esc(g.gid)}" aria-pressed="${!bragOff.has(g.gid)}">${D.esc(g.emoji)} ${D.esc(g.name)}</button>`).join('');
+  }
+  // 출석을 새로 저장한 뒤 index.html 이 부른다
+  async function brag({ date, parts, shot }) {
+    if (!D || D.$('bragRow').hidden || !D.$('brag').checked) return;
+    const gids = groups.map(g => g.gid).filter(g => !bragOff.has(g)), msg = D.$('bragMsg'), text = D.$('bragText').value.trim();
+    if (!gids.length) return;
+    msg.classList.remove('ok'); msg.textContent = '그룹에 올리는 중…';
+    try {
+      await postToGroups(gids, { date, parts, text, shot });
+      D.sound('big'); D.$('bragText').value = '';
+      msg.classList.add('ok'); msg.textContent = `그룹 ${gids.length}개에 자랑했어요.`;
+      setTimeout(() => { if (msg.classList.contains('ok')) msg.textContent = ''; }, 4000);
+    } catch (e) { msg.textContent = e.msg || Cloud.errText(e); }
+  }
+
+  // ---------- 얼굴 사진 ----------
+  // 카드의 캐릭터를 3D로 찍은 그림. 키 = JSON.stringify([look, shape, rank]), 이 기기에 30개까지 기억
+  const FACE_KEY = 'gymrank-faces', FACE_MAX = 30;
+  let faceMem = null;
+  const faceQ = [], faceCard = new Map();
+  let faceBusy = false;
+  const faceStore = () => { if (!faceMem) { try { faceMem = JSON.parse(localStorage.getItem(FACE_KEY)) || []; } catch (e) { faceMem = []; } } return faceMem; };
+  const faceKey = c => JSON.stringify([c.look, c.shape, c.rank]);
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  function faceOf(card) {
+    const fb = `img/avatar-${(card && card.rank) || 0}.png`;
+    if (!card || !card.look) return fb;
+    const k = faceKey(card), hit = faceStore().find(x => x[0] === k);
+    if (hit) return hit[1];
+    if (!self.Char3D) return fb;
+    if (!faceCard.has(k)) { faceCard.set(k, card); faceQ.push(k); pumpFaces(); }
+    return fb;
+  }
+  function pumpFaces() { // 한 번에 하나씩, 화면이 멈추지 않게
+    if (faceBusy || !faceQ.length) return;
+    faceBusy = true;
+    setTimeout(() => {
+      const k = faceQ.shift(), c = faceCard.get(k);
+      let url = null;
+      try { url = Char3D.snapshot({ look: self.ProfileLogic.normLook(c.look), rank: c.rank || 0, shape: c.shape }, 128); } catch (e) { /* 예전 그림 그대로 */ }
+      if (url) {
+        const st = faceStore(); st.push([k, url]);
+        while (st.length > FACE_MAX) st.shift();
+        try { localStorage.setItem(FACE_KEY, JSON.stringify(st)); } catch (e) { st.splice(0, st.length - 5); try { localStorage.setItem(FACE_KEY, JSON.stringify(st)); } catch (e2) { /* 기억은 못 해도 화면엔 보임 */ } }
+        const h = hash(k);
+        document.querySelectorAll(`img[data-fk="${h}"]`).forEach(i => { i.src = url; });
+      }
+      faceBusy = false; pumpFaces();
+    }, 30);
+  }
+  function face(u, cls) {
+    const c = cardOf(u), src = faceOf(c);
+    return `<img class="face${cls ? ' ' + cls : ''}" alt="" src="${D.esc(src)}"${c && c.look ? ` data-fk="${hash(faceKey(c))}"` : ''}>`;
+  }
+
+  self.CommunityUI = {
+    mount, show, hide, refresh, render, showCode, openGroup, postToGroups, brag, faceOf,
+    _state: () => ({ uid, groups, cards, G }), _D: () => D, _cardOf: cardOf,
+  };
+})();

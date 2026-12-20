@@ -1,0 +1,233 @@
+// 짐랭크 서버(Firebase) 연결. Firebase 호출은 모두 여기를 거친다. 다 되면 self.Cloud 를 만들고 'cloud-ready' 를 보낸다.
+// firebase-config.js 가 비어 있으면 ready=false: 앱은 지금처럼 이 기기에만 저장한다.
+// 주소가 127.0.0.1·localhost 이고 끝에 ?emu 가 붙으면 이 컴퓨터의 에뮬레이터(tools\emulators.ps1)에 붙는다 (시험용).
+const host = location.hostname;
+const emu = (host === '127.0.0.1' || host === 'localhost') && new URLSearchParams(location.search).has('emu');
+const config = emu ? { apiKey: 'demo-key', authDomain: 'demo-gymrank.firebaseapp.com', projectId: 'demo-gymrank' } : self.FIREBASE_CONFIG;
+const ready = !!(config && config.apiKey && config.projectId);
+
+const ERR = {
+  'auth/email-already-in-use': '이미 가입한 이메일이에요.',
+  'auth/invalid-credential': '이메일이나 비밀번호가 맞지 않아요.',
+  'auth/wrong-password': '이메일이나 비밀번호가 맞지 않아요.',
+  'auth/user-not-found': '이메일이나 비밀번호가 맞지 않아요.',
+  'auth/invalid-email': '이메일 주소를 확인해 주세요.',
+  'auth/weak-password': '비밀번호는 8자 이상으로 적어 주세요.',
+  'auth/network-request-failed': '인터넷 연결을 확인해 주세요.',
+  'unavailable': '인터넷 연결을 확인해 주세요.',
+  'auth/too-many-requests': '잠시 후 다시 해 주세요.',
+  'name-taken': '이미 쓰는 아이디예요.',
+  'no-code': '없는 코드예요.',
+  'group-full': '그룹이 가득 찼어요 (20명).',
+  'already': '이미 들어간 그룹이에요.',
+  'permission-denied': '이 그룹을 볼 수 없어요.',
+};
+const errText = err => ERR[err && err.code] || '잠시 후 다시 해 주세요.';
+const fail = code => Object.assign(new Error(code), { code });
+
+let Cloud;
+if (!ready) {
+  const no = () => Promise.reject(fail('not-ready'));
+  Cloud = {
+    ready: false, emu, errText,
+    onUser(cb) { cb(null); return () => {}; },
+    signUp: no, signIn: no, signOut: no, resetPw: no, claimName: no, getName: no, putAll: no, saveMe: no,
+    watchMe() { return () => {}; },
+    _net() {},
+  };
+} else {
+  const F = await import('./vendor/firebase-lite.js');
+  const app = F.initializeApp(config);
+  const auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
+  const fs = F.initializeFirestore(app, {
+    localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }),
+    ignoreUndefinedProperties: true,
+  });
+  // 에뮬레이터는 127.0.0.1 에만 열려 있으므로 localhost 로 연 화면도 127.0.0.1 로 붙는다
+  if (emu) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(fs, '127.0.0.1', 8080); }
+  const user = u => (u ? { uid: u.uid, email: u.email } : null);
+  const d = (...p) => F.doc(fs, ...p);
+
+  Cloud = {
+    ready: true, emu, errText,
+    onUser: cb => F.onAuthStateChanged(auth, u => cb(user(u))),
+    signUp: (email, pw) => F.createUserWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
+    signIn: (email, pw) => F.signInWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
+    signOut: () => F.signOut(auth),
+    resetPw: email => F.sendPasswordResetEmail(auth, String(email).trim()),
+
+    // 아이디는 모두 중에 하나뿐. 이미 남의 것이면 {code:'name-taken'}. 예전 아이디(oldId)는 내 것이면 지운다.
+    claimName: (uid, id, oldId) => F.runTransaction(fs, async t => {
+      const ref = d('names', id), oldRef = oldId && oldId !== id ? d('names', oldId) : null;
+      const s = await t.get(ref), os = oldRef ? await t.get(oldRef) : null; // 읽기를 먼저 다 하고 쓴다
+      if (s.exists() && s.data().uid !== uid) throw fail('name-taken');
+      if (!s.exists()) t.set(ref, { uid });
+      if (os && os.exists() && os.data().uid === uid) t.delete(oldRef);
+    }),
+    // 아이디 문서 하나 ({uid} 또는 아무도 안 맡았으면 null)
+    getName: id => F.getDoc(d('names', id)).then(s => (s.exists() ? s.data() : null)),
+
+    // 내 계정 문서. 이 기기 저장소(캐시)에 아직 아무것도 없을 때의 '없음'은 서버 답을 기다린다.
+    watchMe(uid, cb, onErr) {
+      return F.onSnapshot(d('users', uid), s => {
+        if (!s.exists() && s.metadata.fromCache) return;
+        cb(s.exists() ? s.data() : null);
+      }, e => onErr && onErr(e));
+    },
+    putAll(uid, S, card) {
+      const b = F.writeBatch(fs);
+      b.set(d('users', uid), { logs: S.logs || {}, prof: S.prof || {}, gym: S.gym || { items: [] } });
+      b.set(d('cards', uid), card);
+      return b.commit();
+    },
+    // patch.logs 의 날짜는 한 칸씩 고친다 (null 이면 지움). 카드도 같은 batch 로 같이 쓴다.
+    saveMe(uid, patch, card) {
+      const args = [];
+      for (const [date, log] of Object.entries(patch.logs || {})) args.push(new F.FieldPath('logs', date), log === null ? F.deleteField() : log);
+      if (patch.prof) args.push('prof', patch.prof);
+      if (patch.gym) args.push('gym', patch.gym);
+      const b = F.writeBatch(fs);
+      if (args.length) b.update(d('users', uid), ...args);
+      if (card) b.set(d('cards', uid), card);
+      return b.commit();
+    },
+    // ---------- 그룹 ----------
+    // 내가 멤버인 그룹들 (들어온 순서가 아니라 서버 순서) → cb([{gid,name,emoji,owner,members,code,at}])
+    watchMyGroups(uid, cb, onErr) {
+      const q = F.query(F.collection(fs, 'groups'), F.where('members', 'array-contains', uid));
+      return F.onSnapshot(q, s => cb(s.docs.map(x => ({ gid: x.id, ...x.data() }))), e => onErr && onErr(e));
+    },
+    // 그룹과 초대 코드를 한 번에 만든다. 코드가 이미 있으면 새 코드로 (최대 5번)
+    async createGroup(uid, { name, emoji }) {
+      const CL = self.CommunityLogic;
+      for (let i = 0; i < 5; i++) {
+        const code = CL.makeCode();
+        if ((await F.getDoc(d('codes', code))).exists()) continue;
+        const gref = F.doc(F.collection(fs, 'groups'));
+        const b = F.writeBatch(fs);
+        b.set(gref, { name: String(name).trim(), emoji, owner: uid, members: [uid], code, at: F.serverTimestamp() });
+        b.set(d('codes', code), { gid: gref.id, name: String(name).trim(), emoji, count: 1 });
+        try { await b.commit(); return { gid: gref.id, code }; } catch (e) { if (e.code !== 'permission-denied') throw e; }
+      }
+      throw fail('unavailable');
+    },
+    async peekCode(code) {
+      const s = await F.getDoc(d('codes', self.CommunityLogic.normCode(code)));
+      return s.exists() ? { gid: s.data().gid, name: s.data().name, emoji: s.data().emoji, count: s.data().count } : null;
+    },
+    // 초대 코드로 들어가기: 그룹 멤버에 나를 더하고 같은 batch 로 코드의 인원 +1 (규칙이 둘을 같이 확인)
+    async joinGroup(uid, code) {
+      const c = self.CommunityLogic.normCode(code), s = await F.getDoc(d('codes', c));
+      if (!s.exists()) throw fail('no-code');
+      const { gid, count } = s.data();
+      // 그룹 문서는 멤버만 읽을 수 있다: 읽히면 이미 들어간 그룹
+      const mine = await F.getDoc(d('groups', gid)).then(g => g.exists() && (g.data().members || []).includes(uid), () => false);
+      if (mine) throw fail('already');
+      if (count >= self.CommunityLogic.LIMITS.groupMax) throw fail('group-full');
+      const b = F.writeBatch(fs);
+      b.update(d('groups', gid), { members: F.arrayUnion(uid) });
+      b.update(d('codes', c), { count: F.increment(1) });
+      await b.commit();
+      return gid;
+    },
+    // ---------- 그룹 관리 ----------
+    // 나가기: 나를 빼고 코드 인원도 맞춘다. 방장이 나가면 남은 사람 중 먼저 들어온 사람이 방장. 마지막 사람이면 그룹을 지운다
+    async leaveGroup(uid, gid) {
+      const s = await F.getDoc(d('groups', gid));
+      if (!s.exists()) return;
+      const g = s.data(), members = g.members || [];
+      if (members.length <= 1) return Cloud.deleteGroup(gid);
+      const rest = members.filter(u => u !== uid), patch = { members: rest };
+      if (g.owner === uid) patch.owner = self.CommunityLogic.nextOwner(members, uid);
+      const b = F.writeBatch(fs);
+      b.update(d('groups', gid), patch);
+      b.update(d('codes', g.code), { count: rest.length });
+      return b.commit();
+    },
+    // 방장이 멤버 한 명을 내보낸다
+    async kick(gid, who) {
+      const s = await F.getDoc(d('groups', gid));
+      if (!s.exists()) return;
+      const g = s.data(), rest = (g.members || []).filter(u => u !== who);
+      const b = F.writeBatch(fs);
+      b.update(d('groups', gid), { members: rest });
+      b.update(d('codes', g.code), { count: rest.length });
+      return b.commit();
+    },
+    // 그룹 지우기 (방장): 글·댓글 → 초대 코드 → 그룹 순서로. 한 batch 는 400개까지 나눠서
+    async deleteGroup(gid) {
+      const s = await F.getDoc(d('groups', gid));
+      if (!s.exists()) return;
+      const refs = [];
+      for (const p of (await F.getDocs(F.collection(fs, 'groups', gid, 'posts'))).docs) {
+        for (const c of (await F.getDocs(F.collection(fs, 'groups', gid, 'posts', p.id, 'comments'))).docs) refs.push(c.ref);
+        refs.push(p.ref);
+      }
+      for (let i = 0; i < refs.length; i += 400) {
+        const b = F.writeBatch(fs);
+        refs.slice(i, i + 400).forEach(r => b.delete(r));
+        await b.commit();
+      }
+      const b = F.writeBatch(fs);
+      b.delete(d('codes', s.data().code));
+      b.delete(d('groups', gid));
+      return b.commit();
+    },
+    // ---------- 그룹 화면 ----------
+    // 그룹 문서가 없어지거나 못 읽게 되면(내보내짐·그룹 지움) gone()
+    watchGroup(gid, cb, gone) {
+      return F.onSnapshot(d('groups', gid), s => (s.exists() ? cb({ gid: s.id, ...s.data() }) : gone()), () => gone());
+    },
+    // 최근 글 30개. 아직 서버에 안 올라간 글의 시각은 이 기기 시각으로 어림한다
+    watchPosts(gid, cb, gone) {
+      const q = F.query(F.collection(fs, 'groups', gid, 'posts'), F.orderBy('at', 'desc'), F.limit(self.CommunityLogic.LIMITS.feed));
+      return F.onSnapshot(q, s => cb(s.docs.map(x => ({ pid: x.id, ...x.data({ serverTimestamps: 'estimate' }) }))), () => gone && gone());
+    },
+    addPost(gid, uid, { date, parts, text, shot }) {
+      return F.setDoc(F.doc(F.collection(fs, 'groups', gid, 'posts')), {
+        author: uid, date, parts: parts || [], text: String(text || '').trim(),
+        cheers: { muscle: [], fire: [], clap: [] }, n: 0, at: F.serverTimestamp(), ...(shot ? { shot: true } : {}),
+      });
+    },
+    // 댓글을 먼저 지우고 글을 지운다 (한 batch)
+    async deletePost(gid, pid) {
+      const cs = await F.getDocs(F.collection(fs, 'groups', gid, 'posts', pid, 'comments'));
+      const b = F.writeBatch(fs);
+      cs.docs.forEach(x => b.delete(x.ref));
+      b.delete(d('groups', gid, 'posts', pid));
+      return b.commit();
+    },
+    cheer(gid, pid, uid, kind, on) {
+      return F.updateDoc(d('groups', gid, 'posts', pid), { ['cheers.' + kind]: on ? F.arrayUnion(uid) : F.arrayRemove(uid) });
+    },
+    watchComments(gid, pid, cb) {
+      const q = F.query(F.collection(fs, 'groups', gid, 'posts', pid, 'comments'), F.orderBy('at'));
+      return F.onSnapshot(q, s => cb(s.docs.map(x => ({ cid: x.id, ...x.data({ serverTimestamps: 'estimate' }) }))), () => {});
+    },
+    addComment(gid, pid, uid, text) {
+      const b = F.writeBatch(fs);
+      b.set(F.doc(F.collection(fs, 'groups', gid, 'posts', pid, 'comments')), { author: uid, text: String(text).trim(), at: F.serverTimestamp() });
+      b.update(d('groups', gid, 'posts', pid), { n: F.increment(1) });
+      return b.commit();
+    },
+    deleteComment(gid, pid, cid) {
+      const b = F.writeBatch(fs);
+      b.delete(d('groups', gid, 'posts', pid, 'comments', cid));
+      b.update(d('groups', gid, 'posts', pid), { n: F.increment(-1) });
+      return b.commit();
+    },
+    // 카드 여러 장 (한 번에 30개씩 묻는다) → {uid: card}
+    async getCards(uids) {
+      const out = {}, list = [...new Set(uids)].filter(Boolean);
+      for (let i = 0; i < list.length; i += 30) {
+        const q = F.query(F.collection(fs, 'cards'), F.where(F.documentId(), 'in', list.slice(i, i + 30)));
+        for (const x of (await F.getDocs(q)).docs) out[x.id] = x.data();
+      }
+      return out;
+    },
+    // 오프라인 시험용 (에뮬레이터에서만)
+    _net: on => (emu ? (on ? F.enableNetwork(fs) : F.disableNetwork(fs)) : undefined),
+  };
+}
+self.Cloud = Cloud;
+self.dispatchEvent(new Event('cloud-ready'));

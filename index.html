@@ -49,8 +49,8 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 #splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(160deg,#4f86ff 0%,#2f5fe0 55%,#5b45d8 100%);color:#fff;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
 .sp-in{display:grid;justify-items:center;gap:6px;width:min(300px,80vw)}
-.sp-sprite{width:200px;height:200px;background-size:1600px 200px;background-repeat:no-repeat;animation:spr .9s steps(8) infinite;filter:drop-shadow(0 14px 16px rgba(10,20,80,.35))}
-@keyframes spr{to{background-position:-1600px 0}}
+.sp-sprite{width:200px;height:200px;background-size:1600px 200px;background-repeat:no-repeat;filter:drop-shadow(0 14px 16px rgba(10,20,80,.35))}
+.sp-sprite canvas{width:200px;height:200px;display:block}
 #spPct{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:44px;line-height:1;margin-top:4px}
 .sp-bar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
 .sp-bar i{display:block;height:100%;width:0;border-radius:6px;background:#fff}
@@ -122,14 +122,42 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .gymh h2{margin:0}
 .wallet{font-size:14px;color:var(--mute)}
 .wallet b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px;color:var(--ink)}
-.stage{position:relative;margin:8px auto 0;touch-action:manipulation}
-.stage img{position:absolute;pointer-events:none;user-select:none}
-.stage .it{filter:drop-shadow(0 6px 4px rgba(0,0,0,.25))}
-.tile{position:absolute;border:0;padding:0;background:transparent;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.tile:hover,.tile:focus-visible{background:color-mix(in srgb,var(--blue) 28%,transparent)}
-.tile.free{background:color-mix(in srgb,#2f9e44 22%,transparent)}
-.tile.free:hover,.tile.free:focus-visible{background:color-mix(in srgb,#2f9e44 55%,transparent)}
+.stage{position:relative;margin:10px -8px 0;height:min(64vh,560px);border-radius:22px;overflow:hidden;touch-action:none;cursor:grab;
+  background:radial-gradient(80% 60% at 50% 35%,#4d78e6 0,#2b3f8f 60%,#1b2559 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -30px 60px rgba(0,0,0,.25)}
+.stage:active{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world.grow{animation:grow .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes grow{from{scale:.86}}
+.world .room{position:absolute;pointer-events:none;overflow:visible}
+.world img{position:absolute;user-select:none;-webkit-user-drag:none}
+.world .it{filter:drop-shadow(0 7px 5px rgba(0,0,0,.3));cursor:pointer}
+.world .it.using{visibility:hidden}
+.world .it.sel{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 6px var(--acc)) drop-shadow(0 7px 5px rgba(0,0,0,.3))}
+.world .it.drop{animation:drop .55s cubic-bezier(.35,0,.5,1)}
+@keyframes drop{0%{transform:translateY(-90px) scale(.9);opacity:0}55%{transform:translateY(0) scale(1.08,.9);opacity:1}75%{transform:translateY(-12px) scale(.97,1.04)}100%{transform:none}}
+.world .it.spin{animation:spin .4s ease}
+@keyframes spin{0%{transform:scaleX(1)}45%{transform:scaleX(.05) translateY(-8px)}100%{transform:scaleX(1)}}
+.tile{position:absolute;border:0;padding:0;background:transparent;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transition:background .15s}
+.tile:hover,.tile:focus-visible{background:rgba(255,255,255,.16)}
+.tile.grid{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.tile.free{background:color-mix(in srgb,#3ddc6e 30%,transparent)}
+.tile.free:hover,.tile.free:focus-visible{background:color-mix(in srgb,#3ddc6e 60%,transparent)}
 .tile.sel{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.tile.press{transform:none}
+.me{position:absolute;pointer-events:none;background-repeat:no-repeat;image-rendering:auto}
+.me-sh{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.35),transparent)}
+.puff{position:absolute;width:0;height:0;pointer-events:none}
+.puff i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:rgba(245,240,230,.9);animation:puff .6s ease-out forwards}
+@keyframes puff{from{transform:translate(0,0) scale(calc(var(--s)*.4));opacity:.95}to{transform:translate(var(--x),var(--y)) scale(var(--s));opacity:0}}
+.gctl{position:absolute;right:10px;bottom:10px;display:grid;gap:6px;z-index:2}
+.gctl button{width:40px;height:40px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:20px;font-weight:700;line-height:1}
+.coin{position:fixed;z-index:60;width:22px;height:22px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff2b3,#f0b400 55%,#b57f00);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.pill.bump{animation:bump .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{50%{transform:scale(1.18)}}
+.shop li.expand{grid-column:1/-1;grid-template-columns:auto 1fr auto;justify-items:start;text-align:left;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 16%,var(--glass2)),color-mix(in srgb,var(--violet) 16%,var(--glass2)))}
+.shop li.expand .exi{font-size:34px;line-height:1}
+.shop li.expand div b{display:block}
+.shop li.expand button{width:auto;margin:0;padding:0 16px}
 .gmsg{min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--blue) 10%,transparent);font-size:14px}
 .gmsg:empty{display:none}
 .gmsg.warn{background:color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -156,22 +184,36 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .sum .big{font-size:28px}
 .ranks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .ranks li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border-radius:14px}
-.ranks li.me{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.ranks li.cur{background:color-mix(in srgb,var(--blue) 12%,transparent)}
 .dot{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 9px rgba(255,255,255,.35)}
 .ranks b{display:block}
 .ranks span{font-size:13px;color:var(--mute)}
 #status{font-size:13px;color:var(--mute);text-align:center;margin:4px 0 0}
 
 /* 아래 탭 */
-.tabbar{position:fixed;z-index:10;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(448px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);padding:6px;border-radius:26px;background:var(--glass2);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--edge);box-shadow:0 12px 36px light-dark(rgba(30,60,150,.22),rgba(0,0,0,.5))}
+.tabbar{position:fixed;z-index:10;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(448px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:26px;background:var(--glass2);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--edge);box-shadow:0 12px 36px light-dark(rgba(30,60,150,.22),rgba(0,0,0,.5))}
 .tab{display:grid;justify-items:center;gap:1px;min-height:54px;padding:6px 0 4px;border:0;border-radius:20px;background:transparent;color:var(--mute);font-size:12px;font-weight:700}
 .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current=page]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 6px 16px rgba(60,90,240,.35)}
+/* 누르는 느낌: 꾹 눌렸다가 통 튀어나옴 + 누른 자리에 터지는 고리·불꽃 */
+button{transition:transform .32s cubic-bezier(.3,1.9,.5,1),filter .2s,box-shadow .2s;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06s ease-out,filter .06s}
+.go.press,.shop button.press{transform:scale(.94) translateY(2px);box-shadow:0 3px 8px rgba(60,90,240,.3)}
+.tile.press{transform:none}
+.burst{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:50}
+.burst b{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid var(--blue);box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 20px rgba(110,90,255,.85),inset 0 0 12px rgba(123,92,255,.6);animation:ring .42s cubic-bezier(.2,.7,.3,1) forwards}
+.burst.big b{left:-44px;top:-44px;width:88px;height:88px;border-width:5px}
+.burst i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff;animation:spark .46s cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes ring{from{transform:scale(.15);opacity:1}to{transform:scale(1);opacity:0}}
+@keyframes spark{from{transform:translate(0,0) scale(1.2);opacity:1}to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.sfxBtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow);font-size:18px;line-height:1}
+.barR{display:flex;align-items:center;gap:8px}
+#join{overflow-x:hidden}
 </style>
 <div class="app">
   <header class="appbar">
     <div class="hello"><small>GYMRANK</small><b id="who">반가워요!</b></div>
-    <div class="pill" title="쓸 수 있는 포인트"><i></i><span id="ptsPill">0P</span></div>
+    <div class="barR"><button class="sfxBtn" id="sfxBtn" type="button" aria-label="효과음 끄기" aria-pressed="true">🔊</button><div class="pill" title="쓸 수 있는 포인트"><i></i><span id="ptsPill">0P</span></div></div>
   </header>
 
   <!-- 홈 -->
@@ -195,13 +237,21 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
     </div>
     <div class="card">
       <h2>오늘 운동 인증</h2>
+      <button class="ghost ph-btn" id="photoBtn" type="button">📸 헬스장 찍고 인증</button>
+      <p class="ph-ok" id="photoOk" role="status" hidden></p>
       <label for="cdate">날짜</label>
       <input type="date" id="cdate">
       <label>운동한 부위</label>
       <div class="chips" id="chips"></div>
       <label for="memo">메모 (선택)</label>
       <input id="memo" maxlength="80" placeholder="예: 벤치 60kg 5x5">
+      <div id="bragRow" class="brag" hidden>
+        <label class="brag-ck"><input type="checkbox" id="brag" checked> 그룹에 자랑하기</label>
+        <input id="bragText" maxlength="200" placeholder="한 줄 자랑 (선택, 200자까지)" aria-label="그룹에 올릴 한 줄">
+        <div class="chips" id="bragGrps" role="group" aria-label="자랑할 그룹" hidden></div>
+      </div>
       <button class="go" id="go" disabled>운동 완료 +10P</button>
+      <p class="err ok" id="bragMsg" role="status"></p>
       <div id="doneBox"></div>
       <p class="hint">기본 10P · 3일 연속부터 +5P · 7일 연속부터 +10P</p>
     </div>
@@ -210,6 +260,7 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
   <!-- 체육관 -->
   <section class="screen" id="s-gym" aria-label="체육관" hidden>
     <div class="card">
+      <div class="visit" id="visitBar" hidden><span id="visitTxt"></span><button class="ghost gp-sm" type="button" id="visitBack">돌아가기</button></div>
       <div class="gymh">
         <h2>내 체육관</h2>
         <span class="wallet">쓸 수 있는 포인트 <b id="wallet">0</b>P</span>
@@ -217,10 +268,10 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
       <div class="stage" id="stage"></div>
       <div class="gmsg" id="gmsg" role="status"></div>
     </div>
-    <div class="card">
+    <div class="card" id="shopCard">
       <h2>기구 상점</h2>
       <ul class="shop" id="shop"></ul>
-      <p class="hint">기구를 사도 등급용 누적 포인트는 줄지 않아요. 되팔면 산 값을 그대로 돌려받아요.</p>
+      <p class="hint">기구·넓히기를 사도 등급용 누적 포인트는 줄지 않아요. 기구는 되팔면 산 값을 그대로 돌려받아요(넓힌 체육관은 되돌릴 수 없어요).</p>
     </div>
   </section>
 
@@ -240,6 +291,11 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
     </div>
   </section>
 
+  <!-- 커뮤니티 (community-ui.js 가 그림) -->
+  <section class="screen" id="s-community" aria-label="커뮤니티" hidden>
+    <div id="cmMain"></div>
+  </section>
+
   <!-- 내 정보 -->
   <section class="screen" id="s-me" aria-label="내 정보" hidden>
     <div class="card">
@@ -252,7 +308,8 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
         <div><span>체중</span><b id="pfW">-</b></div>
         <div><span>체지방</span><b id="pfF">-</b></div>
       </div>
-      <button class="ghost" id="meBtn" style="width:100%;margin-top:12px">내 정보 고치기</button>
+      <button class="go" id="lookBtn" type="button" style="margin-top:14px">🎨 캐릭터 꾸미기</button>
+      <button class="ghost" id="meBtn" style="width:100%;margin-top:8px">내 정보 고치기</button>
       <button class="ghost" id="installBtn" style="width:100%;margin-top:8px" hidden>📲 홈 화면에 설치</button>
       <p class="hint" id="installHint" hidden></p>
     </div>
@@ -273,6 +330,11 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
       <ul class="ranks" id="ranks"></ul>
       <p class="hint">인바디 조건은 다음 단계에서 추가돼요.</p>
     </div>
+    <div class="card" id="acctCard" hidden>
+      <h2>계정</h2>
+      <p class="hint" id="acctTxt"></p>
+      <button class="ghost" id="acctBtn" type="button" style="width:100%;margin-top:10px"></button>
+    </div>
     <p id="status">저장소 연결 중…</p>
   </section>
 </div>
@@ -280,6 +342,7 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 <nav class="tabbar" aria-label="메뉴">
   <button class="tab" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>홈</button>
   <button class="tab" data-tab="gym"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/></svg>체육관</button>
+  <button class="tab" data-tab="community"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.6 14.6c2.3.3 3.8 2 4.4 4.9"/></svg>커뮤니티</button>
   <button class="tab" data-tab="log"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>기록</button>
   <button class="tab" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>내 정보</button>
 </nav>
@@ -306,10 +369,92 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .jbtns{display:flex;gap:8px;margin-top:10px}
 .jbtns .go{margin-top:0;flex:1}
 .jbtns .ghost{min-height:56px}
+#jSteps[hidden]{display:none}
+.acctabs{display:flex;gap:4px;padding:4px;margin:12px 0 2px;border-radius:16px;background:var(--glass2);border:1px solid var(--line)}
+.acctabs button{flex:1;min-height:42px;border:0;border-radius:12px;background:none;font-size:15px;font-weight:800;color:var(--mute)}
+.acctabs button[aria-selected=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff}
+.linkbtn{border:0;background:none;color:var(--blue);font-size:14px;font-weight:700;padding:4px 0;text-decoration:underline}
+.err.ok{color:var(--blue)}
+/* 가운데 확인 창 (ask) */
+#askDlg{width:min(360px,calc(100% - 32px));border:1px solid var(--edge);border-radius:24px;padding:22px 20px 18px;color:var(--ink);
+  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.97),rgba(214,228,255,.97)),linear-gradient(160deg,rgba(22,34,61,.98),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
+#askDlg::backdrop{background:rgba(20,40,110,.45);backdrop-filter:blur(4px)}
+#askDlg p{margin:0 0 16px;font-size:16px;line-height:1.5;white-space:pre-line}
+#askDlg .jbtns .ghost,#askDlg .jbtns .go{min-height:50px;font-size:16px}
 </style>
+<style>
+#lookDlg{width:min(460px,calc(100% - 16px));max-height:calc(100dvh - 16px);border:1px solid var(--edge);border-radius:28px;padding:0;color:var(--ink);overflow:hidden;
+  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.96),rgba(214,228,255,.96)),linear-gradient(160deg,rgba(22,34,61,.97),rgba(15,24,48,.97)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
+#lookDlg[open]{display:flex;flex-direction:column}
+#lookDlg::backdrop{background:linear-gradient(160deg,rgba(40,90,220,.6),rgba(70,50,200,.7));backdrop-filter:blur(6px)}
+.lk-head{padding:18px 20px 8px;text-align:center}
+.lk-head h2{font-size:23px;margin:0 0 4px}
+.lk-head .lead{margin:0;color:var(--mute);font-size:14px}
+.lk-head .steps{display:flex;gap:6px;margin-bottom:12px}
+.lk-head .steps[hidden]{display:none}
+.lk-head .steps i{height:6px;flex:1;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--violet))}
+.lk-stage{position:relative;margin:0 14px;border-radius:22px;height:min(38dvh,330px);flex:none;
+  background:radial-gradient(70% 60% at 50% 40%,#ffffff 0,#cfdcff 70%,#b7c8f5 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.lk-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;border-radius:22px}
+.lk-stage canvas:active{cursor:grabbing}
+.lk-views{position:absolute;left:6px;right:6px;bottom:8px;display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.lk-views.lk-tools{top:8px;bottom:auto;left:auto;right:8px}
+.lk-views button{min-height:34px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:#1b2b55;font-weight:700;font-size:13px}
+.lk-views button[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border-color:transparent}
+.lk-hint{position:absolute;top:16px;left:14px;text-align:left;font-size:12px;color:#4a5a85;pointer-events:none}
+.lk-opts{flex:1;min-height:0;overflow:auto;padding:10px 18px 4px}
+.lk-row{margin:8px 0 12px}
+.lk-sec{margin:16px 0 4px;font-size:13px;font-weight:800;color:var(--blue);letter-spacing:.02em}
+.lk-dice{width:100%;min-height:46px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 16px rgba(60,90,220,.28)}
+.lk-row h3{margin:0 0 7px;font-size:15px}
+.lk-row h3 small{font-weight:500;color:var(--mute);margin-left:6px}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sw{position:relative;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.9);padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.sw[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:2px}
+.sw.custom{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden;cursor:pointer}
+.sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.sw.custom b{font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+.chs{display:flex;flex-wrap:wrap;gap:8px}
+.chs button{min-height:40px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass2);font-weight:700;color:var(--ink)}
+.chs button[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border-color:transparent}
+.lk-body{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.lk-foot{padding:8px 18px calc(16px + env(safe-area-inset-bottom))}
+.lk-foot .jbtns{margin-top:0}
+</style>
+<dialog id="lookDlg" aria-labelledby="lkTitle">
+  <div class="lk-head">
+    <div class="steps" id="lkSteps" hidden><i></i><i></i><i></i></div>
+    <h2 id="lkTitle">캐릭터 꾸미기</h2>
+    <p class="lead" id="lkLead">끌어서 돌려 보세요. 몸은 내 정보(키·체중·체지방·3대)를 따라가요.</p>
+  </div>
+  <div class="lk-stage">
+    <canvas id="lkCv" aria-label="내 캐릭터 3D 미리보기. 끌어서 돌릴 수 있어요."></canvas>
+    <p class="lk-hint">👆 끌어서 돌리기</p>
+    <div class="lk-views" role="group" aria-label="보는 방향">
+      <button type="button" data-view="front">앞</button><button type="button" data-view="side">옆</button><button type="button" data-view="back">뒤</button><button type="button" data-view="top">위</button><button type="button" data-view="bottom">아래</button>
+    </div>
+    <div class="lk-views lk-tools" role="group" aria-label="보기 도구"><button type="button" data-view="zoom" aria-pressed="false">얼굴 크게</button><button type="button" data-view="play" aria-pressed="false">▶ 동작</button></div>
+  </div>
+  <div class="lk-opts" id="lkOpts"></div>
+  <div class="lk-foot"><div class="jbtns"><button class="ghost" type="button" id="lkCancel">취소</button><button class="go" type="button" id="lkSave">저장하기</button></div></div>
+</dialog>
 <dialog id="join" aria-labelledby="jTitle">
   <form method="dialog" id="jForm" novalidate>
-    <div class="steps"><i id="st1" class="on"></i><i id="st2"></i></div>
+    <div class="steps" id="jSteps"><i id="st1" class="on"></i><i id="st2"></i><i></i></div>
+    <div id="jStep0" hidden>
+      <img class="emo" src="img/emoji-dumbbell.png" alt="">
+      <h2>짐랭크에 오신 걸 환영해요</h2>
+      <p class="lead">계정이 있으면 어느 기기에서든 기록이 그대로 있고, 친구와 그룹을 만들 수 있어요.</p>
+      <div class="acctabs" role="tablist" aria-label="가입 또는 로그인"><button type="button" role="tab" id="jTabUp" aria-selected="true">이메일로 가입</button><button type="button" role="tab" id="jTabIn" aria-selected="false">로그인</button></div>
+      <label for="jEmail">이메일</label>
+      <input id="jEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: me@example.com">
+      <label for="jPw">비밀번호</label>
+      <input id="jPw" type="password" autocomplete="new-password" placeholder="8자 이상">
+      <div id="jPw2Row"><label for="jPw2">비밀번호 확인</label><input id="jPw2" type="password" autocomplete="new-password" placeholder="한 번 더"></div>
+      <p class="err" id="eAcc" role="alert"></p>
+      <button class="linkbtn" type="button" id="jForgot" hidden>비밀번호를 잊었어요</button>
+      <div class="jbtns"><button class="ghost" type="button" id="jAccClose" hidden>닫기</button><button class="go" type="button" id="jAccGo">가입하기</button></div>
+    </div>
     <div id="jStep1">
       <img class="emo" src="img/emoji-dumbbell.png" alt="">
       <h2 id="jTitle">짐랭크에 오신 걸 환영해요</h2>
@@ -337,9 +482,163 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
     </div>
   </form>
 </dialog>
+<style>
+/* hidden 은 언제나 숨김 (display 를 준 칸도) */
+[hidden]{display:none!important}
+/* 커뮤니티 */
+.cm-empty .go{margin-top:14px}
+.grps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.grp{width:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;padding:12px 14px;border:1px solid var(--edge);border-radius:18px;background:var(--glass2);text-align:left;color:var(--ink)}
+.grp .ge{grid-row:span 2;font-size:30px;line-height:1}
+.grp b{font-size:17px}
+.grp small{color:var(--mute);font-size:13px}
+.cm-btns{display:grid;gap:8px;margin-top:14px}
+.cm-btns .go{margin-top:0}
+.cmDlg{width:min(400px,calc(100% - 24px));border:1px solid var(--edge);border-radius:26px;padding:22px 20px 18px;color:var(--ink);
+  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.97),rgba(214,228,255,.97)),linear-gradient(160deg,rgba(22,34,61,.98),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
+.cmDlg::backdrop{background:rgba(20,40,110,.45);backdrop-filter:blur(4px)}
+.cmDlg h2{text-align:center;margin-bottom:4px}
+.cmDlg .lead{margin:0 0 6px;color:var(--mute);font-size:15px;text-align:center}
+.cmDlg .chs button{font-size:22px;min-width:48px}
+.cm-code{font:800 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;text-align:center;padding:14px 8px;border-radius:18px;background:var(--glass2);border:2px dashed var(--blue);margin:10px 0 8px;user-select:all}
+.cm-peek{margin:10px 0 0;padding:12px 14px;border-radius:16px;background:var(--glass2);border:1px solid var(--edge);font-size:18px;font-weight:800;text-align:center}
+#gjCode{text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.cm-note{margin:0;padding:12px 14px;border-radius:16px;background:var(--glass2);border:1px solid var(--edge);font-weight:700;text-align:center}
+/* 홈의 그룹에 자랑하기 */
+.brag{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:16px;background:var(--glass2);border:1px solid var(--line)}
+.brag-ck{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}
+.brag-ck input{width:22px;height:22px;margin:0;accent-color:var(--blue)}
+.brag .chip{min-height:38px;padding:0 12px;font-size:14px}
+#bragMsg:empty{display:none}
+/* 그룹 화면 */
+.gp{display:grid;gap:14px}
+.gp-top{display:flex;align-items:center;gap:8px}
+.gp-top h2{flex:1;margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-top .ge{font-size:28px;line-height:1}
+.gp-back{width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--glass2);font-size:22px;line-height:1;color:var(--ink)}
+.gp-sm{min-height:38px;padding:0 12px;font-size:14px;margin-top:0;width:auto}
+.gp-h{margin:0 0 10px;font-size:16px}
+.gp-today{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.gp-who{border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:4px 10px;font-size:14px;color:var(--mute);font-weight:700}
+.gp-who.on{color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));border-color:transparent}
+.gp-rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gp-row{width:100%;display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--edge);border-radius:14px;background:var(--glass2);color:var(--ink);text-align:left}
+.gp-n{width:18px;font-weight:800;color:var(--mute);text-align:center}
+.gp-md{width:22px;font-size:20px}
+.gp-row b{flex:1}
+.gp-d{font-weight:800}
+.face{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--glass);border:1px solid var(--edge)}
+.face.sm{width:32px;height:32px}
+.gp-fh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.gp-fh .gp-h{margin:0}
+.gp-feed{display:grid;gap:10px}
+.post{border:1px solid var(--edge);border-radius:18px;background:var(--glass2);padding:12px}
+.p-main{cursor:pointer}
+.p-head{display:flex;align-items:center;gap:8px}
+.p-head small{color:var(--mute);font-size:13px}
+.p-text{margin:8px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.p-bar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.p-cheer{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:15px;color:var(--ink)}
+.p-cheer span{font-weight:800}
+.p-cheer[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border-color:transparent}
+.p-cn{margin-left:auto}
+.p-cmts{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.p-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;font-size:15px;overflow-wrap:anywhere}
+.p-form{display:flex;gap:6px}
+.p-form input{flex:1;min-width:0}
+#pdText{width:100%;min-height:96px;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--glass2);color:var(--ink);resize:vertical}
+.pd-meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px}
+/* 📸 헬스장 사진 인증 */
+.ph-btn{width:100%;margin-top:12px;font-weight:800}
+.ph-ok{margin:12px 0 0;padding:12px 14px;border-radius:16px;font-weight:800;text-align:center;background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.ph-box{position:relative;aspect-ratio:1;width:min(100%,46vh);border-radius:22px;overflow:hidden;background:#0c1430;margin:10px auto 0}
+.ph-box video,.ph-box canvas{width:100%;height:100%;object-fit:cover;display:block}
+#photoDlg .jbtns{display:flex}
+#photoDlg .jbtns button{flex:1}
+#photoDlg[data-view=ok] #phClose{border:0;color:#fff;font-weight:800;font-size:17px;background:linear-gradient(135deg,var(--blue),var(--violet))}
+#phMsg{margin:12px 0 0;min-height:2.6em;font-weight:700;text-align:center}
+#photoDlg[data-view=ok] .ph-box{box-shadow:0 0 0 4px var(--blue)}
+#photoDlg[data-view=ok] #phMsg{font-size:20px}
+.gp-shot{font-size:14px;font-weight:700;color:var(--mute);white-space:nowrap}
+.cal .d.s{position:relative}
+.cal .d.s::after{content:'📸';position:absolute;right:-2px;bottom:-4px;font-size:12px;line-height:1}
+/* 그룹 메뉴 */
+.gm-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-height:40vh;overflow:auto}
+.gm-list li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:var(--glass2);border:1px solid var(--edge)}
+.gm-list b{flex:1}
+.gm-btns{display:grid;gap:8px}
+.gm-danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+/* 친구 체육관 구경 */
+.visit{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;padding:10px 12px;border-radius:16px;color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));font-weight:800}
+.visit span{flex:1;min-width:0}
+.visit .ghost{color:var(--ink)}
+#s-gym.visiting .gymh,#s-gym.visiting #gmsg,#s-gym.visiting #shopCard{display:none}
+</style>
+<dialog id="grpMore" class="cmDlg" aria-labelledby="gmTitle">
+  <h2 id="gmTitle">그룹 메뉴</h2>
+  <div id="gmBody"></div>
+  <button class="ghost" type="button" data-close style="width:100%;margin-top:10px">닫기</button>
+</dialog>
+<dialog id="photoDlg" class="cmDlg" aria-labelledby="phTitle" data-view="wait">
+  <h2 id="phTitle">헬스장 찍고 인증</h2>
+  <p class="lead">사진은 이 기기에서 확인만 하고 저장하지 않아요.</p>
+  <div class="ph-box"><video id="phVideo" playsinline muted></video><canvas id="phPic" hidden></canvas></div>
+  <p id="phMsg" role="status"></p>
+  <div class="jbtns"><button class="ghost" type="button" id="phClose">사진 없이 출석</button><button class="go" type="button" id="phShot" disabled>📸 찍기</button><button class="go" type="button" id="phAgain" hidden>다시 찍기</button></div>
+</dialog>
+<dialog id="postDlg" class="cmDlg" aria-labelledby="pdTitle">
+  <h2 id="pdTitle">오운완 자랑</h2>
+  <p class="lead" id="pdParts"></p>
+  <label for="pdText">한 줄 (비워도 돼요)</label>
+  <textarea id="pdText" placeholder="예: 벤치 5kg 올림!"></textarea>
+  <div class="pd-meta"><span>200자까지</span><span id="pdCount">0/200</span></div>
+  <p class="err" id="pdErr" role="alert"></p>
+  <div class="jbtns"><button class="ghost" type="button" data-close>취소</button><button class="go" type="button" id="pdGo">올리기</button></div>
+</dialog>
+<dialog id="grpNew" class="cmDlg" aria-labelledby="gnTitle">
+  <div id="gnForm">
+    <h2 id="gnTitle">그룹 만들기</h2>
+    <p class="lead">친구들과 출석을 겨루고 응원해요.</p>
+    <label for="gnName">그룹 이름 (2~16자)</label>
+    <input id="gnName" maxlength="16" autocomplete="off" placeholder="예: 헬스 3인방">
+    <label>이모지</label>
+    <div class="chs" id="gnEmo" role="group" aria-label="그룹 이모지"></div>
+    <p class="err" id="gnErr" role="alert"></p>
+    <div class="jbtns"><button class="ghost" type="button" data-close>취소</button><button class="go" type="button" id="gnGo">만들기</button></div>
+  </div>
+  <div id="gnDone" hidden>
+    <h2 id="gnDoneTitle">그룹을 만들었어요</h2>
+    <p class="lead">친구에게 이 초대 코드를 보내 주세요.</p>
+    <div class="cm-code" id="gnCode"></div>
+    <p class="err ok" id="gnMsg" role="status"></p>
+    <div class="jbtns"><button class="ghost" type="button" id="gnCopy" style="flex:1">코드 복사</button><button class="ghost" type="button" id="gnShare" style="flex:1">공유하기</button></div>
+    <button class="go" type="button" data-close>확인</button>
+  </div>
+</dialog>
+<dialog id="grpJoin" class="cmDlg" aria-labelledby="gjTitle">
+  <h2 id="gjTitle">초대 코드로 들어가기</h2>
+  <p class="lead">친구에게 받은 6자리 코드를 적어 주세요.</p>
+  <label for="gjCode">초대 코드</label>
+  <input id="gjCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: K7Q2MX">
+  <div class="cm-peek" id="gjPeek" hidden></div>
+  <p class="err" id="gjErr" role="alert"></p>
+  <div class="jbtns"><button class="ghost" type="button" data-close>취소</button><button class="go" type="button" id="gjGo">확인</button></div>
+</dialog>
+<dialog id="askDlg" aria-labelledby="askTxt">
+  <p id="askTxt"></p>
+  <div class="jbtns"><button class="ghost" type="button" id="askNo" autofocus>취소</button><button class="go" type="button" id="askYes">확인</button></div>
+</dialog>
 
 <script src="gym-logic.js"></script>
+<script src="gym-world.js"></script>
 <script src="profile-logic.js"></script>
+<script src="community-logic.js"></script>
+<script src="community-ui.js"></script>
+<script src="photo-logic.js"></script>
+<script src="photo-ui.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="char3d.js"></script>
+<script type="module" src="cloud.js"></script>
 <script>
 {
 const T=[
@@ -353,7 +652,9 @@ const KEY='gymrank-v1';
 const G=GymLogic,P=ProfileLogic;
 let S={logs:{},prof:{},gym:{items:[]}};
 try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.logs)S={logs:c.logs,prof:c.prof||{},gym:G.normalize(c.gym)}}catch(e){}
-let db=null,mode='connecting',sel=new Set();
+const CL=CommunityLogic;
+let mode='connecting',sel=new Set(),shotDay=''; // mode: connecting | local(서버 설정 없음) | device(로그인 안 함) | cloud(계정)
+let me=null; // 로그인한 계정 {uid,email}
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -390,12 +691,21 @@ function splash(done){
   Promise.race([document.fonts?.ready||Promise.resolve(),new Promise(r=>setTimeout(r,2500))]).then(tick,tick);
   setTimeout(()=>{got=total},4000); // 너무 오래 걸리면 그냥 들어감
   // 화면이 안 그려지는 때(뒤로 간 앱 등)에도 멈추지 않게 requestAnimationFrame 대신 setInterval
+  // 운동 동작은 로딩이 진행될수록 빨라짐: 처음 초당 5장 → 100%일 때 초당 22장
+  const fig=$('spSprite');let acc=0,last=performance.now(),v3=null;
+  // 3D 캐릭터가 준비되면 그림 줄 대신 내가 꾸민 캐릭터가 운동함
+  const go3d=()=>{if(v3||!sp.isConnected||!self.Char3D)return;try{const c=document.createElement('canvas');v3=Char3D.createView(c,'splash');v3.set(charOpts(cur));v3.size(200,200);fig.style.backgroundImage='none';fig.append(c);v3.pose(ex,0);v3.render()}catch(e){v3=null}};
+  if(self.Char3D)go3d();else addEventListener('char3d-ready',go3d,{once:true});
   const iv=setInterval(()=>{
+    const now=performance.now();
+    if(!reduce){acc+=(now-last)/1000*(5+17*shown);fig.style.backgroundPosition=`${-(Math.floor(acc)%8)*200}px 0`}
+    if(v3){v3.pose(ex,(acc/8)%1);v3.render()}
+    last=now;
     const real=got/total,time=Math.min(1,(performance.now()-t0)/MIN),target=Math.min(real,time);
     shown+=(target-shown)*0.25+0.004;shown=Math.min(shown,target);
     const pct=Math.round(shown*100);
     $('spPct').textContent=pct+'%';$('spBar').style.width=pct+'%';sp.setAttribute('aria-valuenow',pct);
-    if(pct>=100){clearInterval(iv);sp.classList.add('out');setTimeout(()=>{sp.remove();done()},380)}
+    if(pct>=100){clearInterval(iv);sp.classList.add('out');setTimeout(()=>{sp.remove();v3&&v3.dispose();done()},380)}
   },30);
 }
 
@@ -413,7 +723,8 @@ function renderTop(s){
   $('pfId').textContent=ok?me.id:'-';
   $('pfRank').textContent=`${t.n} · 누적 ${s.pts.toLocaleString()}P`;
   $('pfH').textContent=ok?me.h+'cm':'-';$('pfW').textContent=ok?me.bw+'kg':'-';$('pfF').textContent=ok?P.fatText(me.fat):'-';
-  $('pfPic').src=`img/avatar-${s.cur}.png`;
+  $('pfPic').src=avatar(s.cur);
+  if(!visit)GymWorld.setChar(charOpts(s.cur));
   $('ptsPill').textContent=G.wallet(s.pts,S.gym).toLocaleString()+'P';
   $('rsub').textContent=`누적 ${s.pts.toLocaleString()} 포인트 · 출석 ${s.count}회`;
   const nx=T[s.cur+1];
@@ -431,6 +742,9 @@ function renderNums(s){
 function renderCheck(s){
   const d=$('cdate').value||today(),log=S.logs[d];
   $('chips').innerHTML=PARTS.map(p=>`<button class="chip" data-part="${p}" aria-pressed="${sel.has(p)}">${p}</button>`).join('');
+  const now=d===today(),shot=!!log?.shot||(now&&shotDay===d); // 📸는 오늘 출석만 인증할 수 있다
+  $('photoBtn').hidden=!now||shot;$('photoOk').hidden=!shot;
+  $('photoOk').textContent=log?'📸 헬스장 인증됨':'📸 헬스장 인증됨 · 아래에서 운동을 저장하면 같이 남아요';
   const go=$('go');
   go.disabled=!sel.size;
   go.textContent=log?'이 날 기록 수정하기':(d===today()?'오늘 운동 완료 +10P':'이 날 운동 기록하기');
@@ -443,7 +757,7 @@ function renderCal(s){
   const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=today();
   let h=['일','월','화','수','목','금','토'].map(w=>`<div class="w">${w}</div>`).join('');
   for(let i=0;i<first;i++)h+='<div></div>';
-  for(let d=1;d<=n;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`;h+=`<div class="d${S.logs[k]?' x':''}${k===t?' t':''}">${d}</div>`}
+  for(let d=1;d<=n;d++){const k=`${y}-${pad(m+1)}-${pad(d)}`;h+=`<div class="d${S.logs[k]?' x':''}${S.logs[k]?.shot?' s':''}${k===t?' t':''}">${d}</div>`}
   $('cal').innerHTML=h;
 }
 
@@ -454,11 +768,11 @@ function renderLifts(s,fill){
 
 function renderHist(s){
   const ds2=s.dates.slice().reverse().slice(0,15);
-  $('hist').innerHTML=ds2.length?ds2.map(d=>{const l=S.logs[d];return `<li><div><b>${esc(d)}</b> · ${esc((l.parts||[]).join(', '))}</div><span class="pt">+${s.per[d]}P</span>${l.memo?`<div class="m">${esc(l.memo)}</div>`:''}<button class="ghost" style="grid-column:2" data-del="${esc(d)}">삭제</button></li>`}).join(''):'<li><div class="m">아직 기록이 없어요. 홈에서 오늘 운동을 인증해 보세요.</div></li>';
+  $('hist').innerHTML=ds2.length?ds2.map(d=>{const l=S.logs[d];return `<li><div><b>${esc(d)}</b> · ${esc((l.parts||[]).join(', '))}${l.shot?' · 📸':''}</div><span class="pt">+${s.per[d]}P</span>${l.memo?`<div class="m">${esc(l.memo)}</div>`:''}<button class="ghost" style="grid-column:2" data-del="${esc(d)}">삭제</button></li>`}).join(''):'<li><div class="m">아직 기록이 없어요. 홈에서 오늘 운동을 인증해 보세요.</div></li>';
 }
 
 function renderRanks(s){
-  $('ranks').innerHTML=T.map((t,i)=>`<li class="${i===s.cur?'me':''}"><span class="dot" style="background:${t.col}"></span><div><b>${t.n}${i===s.cur?' · 현재':''}</b><span>${i?`${t.p.toLocaleString()}P · 출석 ${t.c}회 · 3대 체중 ${t.r}배`:'시작 등급'}</span></div></li>`).join('');
+  $('ranks').innerHTML=T.map((t,i)=>`<li class="${i===s.cur?'cur':''}"><span class="dot" style="background:${t.col}"></span><div><b>${t.n}${i===s.cur?' · 현재':''}</b><span>${i?`${t.p.toLocaleString()}P · 출석 ${t.c}회 · 3대 체중 ${t.r}배`:'시작 등급'}</span></div></li>`).join('');
 }
 
 // ---------- 내 체육관 ----------
@@ -467,26 +781,33 @@ const itemAt=(x,y)=>S.gym.items.find(i=>i.x===x&&i.y===y);
 const newId=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function gymMsg(html,warn){const m=$('gmsg');m.innerHTML=html;m.classList.toggle('warn',!!warn)}
 
+// ---------- 친구 체육관 구경 (보기만: 가게·기구 메뉴는 숨기고 바닥·기구 누르기는 무시) ----------
+let visit=null; // 구경 중인 친구 카드
+function visitGym(uid,card){
+  if(me&&uid===me.uid){endVisit();showTab('gym',true);return}
+  if(!card)return;
+  visit=card;gm={mode:'idle'};
+  $('s-gym').classList.add('visiting');$('visitBar').hidden=false;
+  $('visitTxt').textContent=`${card.id||'친구'}님의 체육관 · ${(T[card.rank]||T[0]).n} · 총 ${card.count||0}일`;
+  GymWorld.setChar({look:P.normLook(card.look),shape:card.shape,rank:card.rank||0});
+  showTab('gym',true);
+}
+function endVisit(){
+  if(!visit)return;
+  visit=null;$('s-gym').classList.remove('visiting');$('visitBar').hidden=true;
+  const s=stats();GymWorld.setChar(charOpts(s.cur));renderGym(s);
+}
+$('visitBack').addEventListener('click',()=>{endVisit();showTab('community',true)});
 function renderGym(s){
+  if(visit){GymWorld.draw(G.normalize(visit.gym),visit.rank||0,{});return}
   const w=G.wallet(s.pts,S.gym);
   $('wallet').textContent=w.toLocaleString();
-  const st=$('stage');if(!st.clientWidth)return; // 체육관 탭이 안 보일 땐 그리지 않음
-  // 무대: 칸 너비 W, 6칸 마름모가 무대 가로를 채움
-  const W=st.clientWidth/G.SIZE,pos=(x,y)=>[(x-y)*W/2+3*W,(x+y)*W/4+W/4+W/2];
-  st.style.height=(3.5*W)+'px';
-  let h='';
-  for(let y=0;y<G.SIZE;y++)for(let x=0;x<G.SIZE;x++){const[cx,cy]=pos(x,y);h+=`<img src="img/${(x+y)%2?'floor2':'floor'}.png" alt="" style="left:${cx-W/2}px;top:${cy-.75*W}px;width:${W}px;height:${W}px">`}
-  for(const i of G.drawOrder(S.gym.items)){const[cx,cy]=pos(i.x,i.y);h+=`<img class="it" src="img/${i.kind}.png" alt="${esc(G.item(i.kind).name)}" style="left:${cx-W/2}px;top:${cy-.75*W}px;width:${W}px;height:${W}px">`}
-  const picking=gm.mode==='placing'||gm.mode==='moving';
-  for(let y=0;y<G.SIZE;y++)for(let x=0;x<G.SIZE;x++){
-    const[cx,cy]=pos(x,y),it=itemAt(x,y);
-    const cls=(picking&&!it?' free':'')+(gm.mode==='sel'&&it&&it.id===gm.id?' sel':'');
-    const label=it?`${G.item(it.kind).name} (${x+1},${y+1})`:`빈칸 (${x+1},${y+1})`;
-    h+=`<button class="tile${cls}" data-tile="${x},${y}" aria-label="${esc(label)}" style="left:${cx-W/2}px;top:${cy-W/4}px;width:${W}px;height:${W/2}px"></button>`;
-  }
-  st.innerHTML=h;
+  GymWorld.draw(S.gym,s.cur,{picking:gm.mode==='placing'||gm.mode==='moving',selId:gm.mode==='sel'?gm.id:null});
   // 상점
-  $('shop').innerHTML=G.ITEMS.map(it=>{
+  const n=G.sizeOf(S.gym),ne=G.nextExpand(S.gym),ce=G.canExpand(s.pts,S.gym);
+  const exCard=ne?`<li class="expand"><div class="exi">🏗️</div><div><b>체육관 넓히기</b><span class="price">${n}×${n} → ${ne.size}×${ne.size} · ${ne.price}P</span></div><button class="buy" data-expand ${ce.ok?'':'disabled'}>${ce.ok?'넓히기':'포인트 부족'}</button></li>`
+    :`<li class="expand"><div class="exi">🏆</div><div><b>체육관 최대 크기</b><span class="price">${n}×${n}</span></div></li>`;
+  $('shop').innerHTML=exCard+G.ITEMS.map(it=>{
     const c=G.canBuy(it.kind,s.pts,s.cur,S.gym),lock=c.why==='locked';
     const btn=lock?`<button class="buy" disabled>🔒 ${T[it.tier].n}부터</button>`:`<button class="buy" data-buy="${it.kind}" ${c.ok?'':'disabled'}>${c.ok?'사기':'포인트 부족'}</button>`;
     return `<li class="${lock?'lock':''}"><img src="img/${it.kind}.png" alt=""><b>${it.name}</b><span class="price">${it.price}P</span>${btn}</li>`;
@@ -494,9 +815,9 @@ function renderGym(s){
   // 안내
   if(gm.mode==='placing')gymMsg(`<span><b>${G.item(gm.kind).name}</b> · 놓을 빈칸을 골라 주세요.</span><button class="ghost" data-gym="cancel">취소</button>`);
   else if(gm.mode==='moving')gymMsg(`<span><b>${G.item(itemAt(...findXY(gm.id)).kind).name}</b> · 옮길 빈칸을 골라 주세요.</span><button class="ghost" data-gym="cancel">취소</button>`);
-  else if(gm.mode==='sel'){const it=S.gym.items.find(i=>i.id===gm.id),info=G.item(it.kind);gymMsg(`<span><b>${info.name}</b></span><button class="ghost" data-gym="move">옮기기</button><button class="ghost" data-gym="sell">되팔기 +${info.price}P</button><button class="ghost" data-gym="cancel">닫기</button>`)}
+  else if(gm.mode==='sel'){const it=S.gym.items.find(i=>i.id===gm.id),info=G.item(it.kind);gymMsg(`<span><b>${info.name}</b></span><button class="ghost" data-gym="work">🏋 여기서 운동</button><button class="ghost" data-gym="rotate">↻ 돌리기</button><button class="ghost" data-gym="move">옮기기</button><button class="ghost" data-gym="sell">되팔기 +${info.price}P</button><button class="ghost" data-gym="cancel">닫기</button>`)}
   else if(w<0)gymMsg('기록을 지워서 포인트가 모자라요. 운동을 더 기록하면 다시 살 수 있어요.',true);
-  else gymMsg(S.gym.items.length?'':'아래 상점에서 기구를 사서 체육관에 놓아 보세요.');
+  else gymMsg(S.gym.items.length?'':'아래 상점에서 기구를 사서 체육관에 놓아 보세요. 빈 바닥을 누르면 캐릭터가 걸어가요.');
 }
 function findXY(id){const i=S.gym.items.find(i=>i.id===id);return i?[i.x,i.y]:[-1,-1]}
 
@@ -505,20 +826,34 @@ function onTile(x,y){
   if(gm.mode==='placing'){
     const s=stats();if(!G.canBuy(gm.kind,s.pts,s.cur,S.gym).ok){gm={mode:'idle'};render();return}
     const g=G.place(S.gym,gm.kind,x,y,newId());if(!g){gymMsg('이미 기구가 있는 칸이에요. 빈칸을 골라 주세요.',true);return}
-    gm={mode:'idle'};putGym(g);return;
+    gm={mode:'idle'};putGym(g);GymWorld.effect('drop',x,y);FX.sound('drop');coinFly(pillXY(),GymWorld.screenOf(x,y));setTimeout(()=>FX.sound('coin'),120);return;
   }
   if(gm.mode==='moving'){
     if(it&&it.id===gm.id){gm={mode:'idle'};render();return}
     const g=G.move(S.gym,gm.id,x,y);if(!g){gymMsg('이미 기구가 있는 칸이에요. 빈칸을 골라 주세요.',true);return}
-    gm={mode:'idle'};putGym(g);return;
+    gm={mode:'idle'};putGym(g);GymWorld.effect('drop',x,y);FX.sound('drop');return;
   }
-  gm=it?{mode:'sel',id:it.id}:{mode:'idle'};render();
+  if(!it){GymWorld.walkTo(x,y);if(gm.mode!=='idle'){gm={mode:'idle'};render()}return}
+  gm={mode:'sel',id:it.id};render();
+}
+// 동전이 날아가는 효과 (from·to: 화면 좌표)
+const pillXY=()=>{const r=$('ptsPill').closest('.pill').getBoundingClientRect();return[r.left+16,r.top+r.height/2]};
+function coinFly(from,to,n=7){
+  const pill=$('ptsPill').closest('.pill');setTimeout(()=>{pill.classList.remove('bump');void pill.offsetWidth;pill.classList.add('bump')},to[1]<from[1]?600:0);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return;
+  const dx=to[0]-from[0],dy=to[1]-from[1];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('i');c.className='coin';c.style.left=(from[0]-11)+'px';c.style.top=(from[1]-11)+'px';document.body.append(c);
+    const sx=(Math.random()-.5)*70,sy=-40-Math.random()*50;
+    c.animate([{transform:'translate(0,0) scale(.5)',opacity:0},{transform:`translate(${dx*.25+sx}px,${dy*.25+sy}px) scale(1.15)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy}px) scale(.6)`,opacity:.85}],
+      {duration:620,delay:i*55,easing:'cubic-bezier(.3,.5,.4,1)',fill:'both'}).onfinish=()=>c.remove();
+  }
 }
 
 function render(fill){const s=stats();renderTop(s);renderNums(s);renderCheck(s);renderCal(s);renderLifts(s,fill);renderHist(s);renderGym(s);renderRanks(s)}
 
 // ---------- 아래 탭 ----------
-const TABS=['home','gym','log','me'];
+const TABS=['home','gym','community','log','me'];
 function showTab(name,push){
   if(!TABS.includes(name))name='home';
   for(const t of TABS)$('s-'+t).hidden=t!==name;
@@ -526,17 +861,31 @@ function showTab(name,push){
   if(push&&location.hash!=='#'+name)history.pushState(null,'','#'+name);
   scrollTo(0,0);
   if(name==='gym')renderGym(stats());
+  if(name!=='gym')endVisit();
+  if(name==='community')CommunityUI.show();else CommunityUI.hide();
+  GymWorld.setActive(name==='gym');
 }
 addEventListener('popstate',()=>showTab(location.hash.slice(1)));
 
 function status(msg){
-  $('status').textContent=msg||(mode==='cloud'?'저장: 클라우드 · 같은 계정으로 휴대폰과 컴퓨터에서 같은 기록을 볼 수 있어요.':mode==='local'?'저장: 이 기기 브라우저에만 저장 중이에요.':'저장소 연결 중…');
+  $('status').textContent=msg||(mode==='cloud'?`저장: 계정(${me.email}) · 어느 기기에서 로그인해도 같은 기록이에요.`:mode==='device'?'저장: 이 기기에만 저장 중이에요. 커뮤니티를 쓰려면 계정을 만들어 주세요.':mode==='local'?'저장: 이 기기 브라우저에만 저장 중이에요.':'저장소 연결 중…');
+  renderAcct();
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-async function putLog(l){S.logs[l.date]=l;saveLocal();render();if(db){try{await db.doc('logs/'+l.date).set(l)}catch(e){status('저장에 실패했어요. 잠시 후 다시 시도해 주세요.')}}}
-async function delLog(d){delete S.logs[d];saveLocal();render();if(db){try{await db.doc('logs/'+d).delete()}catch(e){status('삭제에 실패했어요. 잠시 후 다시 시도해 주세요.')}}}
-async function putGym(g){S.gym=g;saveLocal();render();if(db){try{await db.doc('gym/me').set(g)}catch(e){status('저장에 실패했어요. 잠시 후 다시 시도해 주세요.')}}}
-async function putProf(p){S.prof=p;saveLocal();render();if(db){try{await db.doc('profile/me').set(p)}catch(e){status('저장에 실패했어요. 잠시 후 다시 시도해 주세요.')}}}
+// 남에게 보이는 카드 (키·체중 같은 숫자는 안 들어감)
+function myCard(){const s=stats();return CL.toCard(S,{cur:s.cur,count:s.count,dates:s.dates},today())}
+// 계정에도 저장. 인터넷이 끊겨 있으면 기기에 두었다가 연결되면 Firebase가 올린다.
+function cloudSave(patch){if(me&&self.Cloud?.ready)Cloud.saveMe(me.uid,patch,myCard()).catch(()=>status('저장에 실패했어요. 잠시 후 다시 시도해 주세요.'))}
+function putLog(l){S.logs[l.date]=l;saveLocal();render();cloudSave({logs:{[l.date]:l}})}
+function delLog(d){delete S.logs[d];saveLocal();render();cloudSave({logs:{[d]:null}})}
+function putGym(g){S.gym=g;saveLocal();render();cloudSave({gym:g})}
+function putProf(p){S.prof=p;saveLocal();render();cloudSave({prof:p})}
+
+// 📸 헬스장 사진 인증: 통과하면 오늘 기록에 표시. 아직 출석 전이면 기억해 두었다가 저장할 때 붙인다.
+const PH=self.PhotoLogic;
+PhotoUI.mount({$,sound:k=>FX.sound(k)});
+$('photoBtn').addEventListener('click',()=>{const d=$('cdate').value;if(!PH.canShoot(d,today())){render();return}
+  PhotoUI.open(()=>{shotDay=d;const old=S.logs[d];if(old)putLog(PH.makeLog(old,old,d,Date.now()));else render()})});
 
 function loadDay(){const l=S.logs[$('cdate').value];sel=new Set(l?l.parts:[]);$('memo').value=l?.memo||''}
 
@@ -544,12 +893,14 @@ $('cdate').value=today();$('cdate').max=today();
 $('cdate').addEventListener('change',()=>{if(!$('cdate').value||$('cdate').value>today())$('cdate').value=today();loadDay();render()});
 $('prev').addEventListener('click',()=>{cal.setMonth(cal.getMonth()-1);render()});
 $('nextM').addEventListener('click',()=>{cal.setMonth(cal.getMonth()+1);render()});
-$('go').addEventListener('click',()=>{if(!sel.size)return;const d=$('cdate').value||today();const old=S.logs[d];putLog({date:d,parts:PARTS.filter(p=>sel.has(p)),memo:$('memo').value.trim(),at:old?.at||Date.now()})});
+$('go').addEventListener('click',()=>{if(!sel.size)return;const d=$('cdate').value||today();const old=S.logs[d],parts=PARTS.filter(p=>sel.has(p));const l=PH.makeLog(old,{date:d,parts,memo:$('memo').value.trim()},shotDay,Date.now());putLog(l);
+  if(!old)CommunityUI.brag({date:d,parts,shot:!!l.shot})}); // 새로 출석한 날만 그룹에 자랑 (고쳐 저장할 땐 다시 올리지 않음)
 $('saveL').addEventListener('click',()=>{const p={};for(const k of['sq','bp','dl','bw']){const v=parseFloat($(k).value);if(v>0)p[k]=v}putProf(P.merge(S.prof,p,['sq','bp','dl']));$('liftMsg').textContent='저장했어요.'});
 for(const k of['sq','bp','dl','bw'])$(k).addEventListener('input',()=>{const v=k=>parseFloat($(k).value)||0,t=v('sq')+v('bp')+v('dl');$('tot').textContent=t.toLocaleString();$('ratio').textContent=(v('bw')?t/v('bw'):0).toFixed(1)});
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');
   if(tb){showTab(tb.dataset.tab,true);return}
+  if(visit&&e.target.closest('[data-tile],[data-buy],[data-gym],[data-expand]'))return; // 친구 체육관은 보기만
   const tl=e.target.closest('[data-tile]');
   if(tl){const[x,y]=tl.dataset.tile.split(',').map(Number);onTile(x,y);return}
   const b=e.target.closest('[data-buy]');
@@ -558,43 +909,216 @@ document.addEventListener('click',e=>{
   if(ga){const a=ga.dataset.gym;
     if(a==='cancel')gm={mode:'idle'};
     else if(a==='move'&&gm.mode==='sel')gm={mode:'moving',id:gm.id};
-    else if(a==='sell'&&gm.mode==='sel'){const id=gm.id;gm={mode:'idle'};putGym(G.sell(S.gym,id));return}
+    else if(a==='sell'&&gm.mode==='sel'){const id=gm.id,[x,y]=findXY(id);gm={mode:'idle'};putGym(G.sell(S.gym,id));coinFly(GymWorld.screenOf(x,y),pillXY());FX.sound('coin');return}
+    else if(a==='rotate'&&gm.mode==='sel'){const[x,y]=findXY(gm.id);putGym(G.rotate(S.gym,gm.id));GymWorld.effect('spin',x,y);FX.sound('whoosh');return}
+    else if(a==='work'&&gm.mode==='sel'){const id=gm.id;gm={mode:'idle'};render();GymWorld.exercise(id);return}
     render();return}
+  const ex=e.target.closest('[data-expand]');
+  if(ex){const s=stats();if(!G.canExpand(s.pts,S.gym).ok)return;const from=ex.getBoundingClientRect();putGym(G.expand(S.gym));
+    $('stage').scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>{GymWorld.effect('grow');FX.sound('level')},250);coinFly([from.left+from.width/2,from.top],pillXY());return}
   const c=e.target.closest('[data-part]');
   if(c){const p=c.dataset.part;sel.has(p)?sel.delete(p):sel.add(p);renderCheck(stats());return}
   const d=e.target.closest('[data-del]');
   if(d){if(d.classList.contains('arm')){delLog(d.dataset.del);if(d.dataset.del===$('cdate').value){sel.clear();$('memo').value='';renderCheck(stats())}}else{d.classList.add('arm');d.textContent='정말 삭제할까요?';setTimeout(()=>{if(d.isConnected){d.classList.remove('arm');d.textContent=d.closest('.done')?'기록 취소':'삭제'}},4000)}}
 });
 
-// ---------- 처음 화면: 아이디 → 키·체중·체지방 ----------
-let joinEdit=false;
-function joinStep(n){$('jStep1').hidden=n!==1;$('jStep2').hidden=n!==2;$('st2').classList.toggle('on',n===2);(n===1?$('jId'):$('jH')).focus()}
+// ---------- 처음 화면: (계정) → 아이디 → 키·체중·체지방 ----------
+// 0단계(이메일 가입·로그인)는 서버 설정이 있고 로그인 안 했을 때만 보인다.
+let joinEdit=false,joinClosable=false,joinMig=false,accTab='up',waitAcc=null,askedLater=false;
+function joinStep(n){for(const i of[0,1,2])$('jStep'+i).hidden=i!==n;$('jSteps').hidden=n===0;$('st2').classList.toggle('on',n===2);(n===0?$('jEmail'):n===1?$('jId'):$('jH')).focus()}
 function setUnknown(on){$('jUnk').setAttribute('aria-pressed',on);$('jF').disabled=on;if(on){$('jF').value='';$('eF').textContent=''}}
-function openJoin(edit){
-  joinEdit=edit;const p=S.prof||{};
+function fillJoin(){
+  const p=S.prof||{};
   $('jId').value=p.id||'';$('jH').value=p.h??'';$('jW').value=p.bw??'';
   setUnknown(p.fat==='unknown');if(p.fat!=='unknown')$('jF').value=p.fat??'';
   for(const e of['eId','eHW','eF'])$(e).textContent='';
+}
+function openJoin(edit){
+  joinEdit=edit;joinClosable=edit;joinMig=false;fillJoin();
   $('jTitle').textContent=edit?'내 정보 고치기':'짐랭크에 오신 걸 환영해요';
   $('jClose').hidden=!edit;$('jDone').textContent=edit?'저장하기':'시작하기';
   if(!$('join').open)$('join').showModal();
   joinStep(1);
 }
-function ensureJoin(){if(!P.isSignedUp(S.prof)&&!$('join').open&&!$('splash'))openJoin(false)}
-$('jNext').addEventListener('click',()=>{const e=P.checkId($('jId').value);$('eId').textContent=e;if(e){$('jId').focus();return}$('jTitle2').textContent=`${$('jId').value.trim()}님, 몸 정보를 알려 주세요`;joinStep(2)});
+function setAccTab(t){
+  accTab=t;$('jTabUp').setAttribute('aria-selected',t==='up');$('jTabIn').setAttribute('aria-selected',t==='in');
+  $('jPw2Row').hidden=t!=='up';$('jForgot').hidden=t!=='in';$('jAccGo').textContent=t==='up'?'가입하기':'로그인';
+  $('jPw').autocomplete=t==='up'?'new-password':'current-password';$('eAcc').textContent='';$('eAcc').classList.remove('ok');
+}
+// 계정 만들기·로그인 창. closable이면 [닫기]로 나중에 할 수 있다(이미 이 기기에 기록이 있을 때).
+function openAccount(tab='up',closable=false){
+  joinEdit=false;joinClosable=closable;waitAcc=null;fillJoin();$('jPw').value=$('jPw2').value='';
+  $('jAccClose').hidden=!closable;$('jAccGo').disabled=false;$('jClose').hidden=true;$('jDone').textContent='시작하기';
+  $('jTitle').textContent='짐랭크에 오신 걸 환영해요';
+  if(!$('join').open)$('join').showModal();
+  setAccTab(tab);joinStep(0);
+}
+// loaded: 계정 기록을 막 받았을 때(applyAccount) true
+function ensureJoin(loaded){
+  if($('splash')||mode==='connecting')return;
+  const j=$('join'),signed=P.isSignedUp(S.prof);
+  if(waitAcc){ // 가입·로그인 직후: 계정 기록을 받은 뒤 다음 단계를 정한다
+    if(!me||!loaded)return;
+    const how=waitAcc;waitAcc=null;$('jAccGo').disabled=false;$('eAcc').textContent='';
+    if(how==='in'&&signed){j.close();render(true);return}
+    joinMig=how==='up'&&signed; // 예전부터 쓰던 기록을 계정으로 옮기는 중: 아이디만 확인
+    joinClosable=false;fillJoin();
+    $('jTitle').textContent=joinMig?'커뮤니티에서 쓸 아이디예요':'짐랭크에 오신 걸 환영해요';
+    joinStep(1);return;
+  }
+  if(j.open)return;
+  if(!signed){if(self.Cloud?.ready&&!me)openAccount('up',false);else openJoin(false);return}
+  // 예전부터 쓰던 기록이 있고 아직 계정이 없으면 한 번 묻는다
+  if(self.Cloud?.ready&&!me&&!askedLater&&!localStorage.getItem('gymrank-later')){
+    askedLater=true;
+    ask('커뮤니티를 쓰려면 계정을 만들어 주세요.\n지금 기록·체육관·캐릭터는 계정으로 그대로 옮겨져요.','계정 만들기','나중에').then(ok=>{
+      if(ok)openAccount('up',true);else localStorage.setItem('gymrank-later','1');
+    });
+  }
+}
+$('jTabUp').addEventListener('click',()=>setAccTab('up'));
+$('jTabIn').addEventListener('click',()=>setAccTab('in'));
+$('jAccClose').addEventListener('click',()=>$('join').close());
+for(const id of['jEmail','jPw','jPw2'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('jAccGo').click()}});
+$('jAccGo').addEventListener('click',async()=>{
+  const email=$('jEmail').value.trim(),pw=$('jPw').value,err=$('eAcc');err.classList.remove('ok');
+  const bad=CL.checkEmail(email)||CL.checkPassword(pw,accTab==='up'?$('jPw2').value:undefined);
+  err.textContent=bad;if(bad)return;
+  const b=$('jAccGo');b.disabled=true;err.textContent=accTab==='up'?'계정을 만드는 중…':'로그인하는 중…';err.classList.add('ok');
+  try{
+    waitAcc=accTab;
+    await (accTab==='up'?Cloud.signUp(email,pw):Cloud.signIn(email,pw));
+    if(waitAcc)err.textContent='계정 기록을 불러오는 중…'; // 다음 단계는 계정 기록을 받으면(applyAccount) 정해진다
+  }catch(e){waitAcc=null;b.disabled=false;err.classList.remove('ok');err.textContent=Cloud.errText(e)}
+});
+$('jForgot').addEventListener('click',async()=>{
+  const email=$('jEmail').value.trim(),err=$('eAcc'),bad=CL.checkEmail(email);
+  err.classList.remove('ok');if(bad){err.textContent=bad;$('jEmail').focus();return}
+  try{await Cloud.resetPw(email);err.classList.add('ok');err.textContent='재설정 메일을 보냈어요. 메일함을 확인해 주세요.'}
+  catch(e){err.textContent=Cloud.errText(e)}
+});
+$('jNext').addEventListener('click',async()=>{
+  const id=$('jId').value.trim(),e=P.checkId(id),b=$('jNext');$('eId').textContent=e;if(e){$('jId').focus();return}
+  // 계정이 있으면 아이디를 서버에서 맡아 둔다 (모든 사용자 중 하나뿐)
+  if(me&&(joinMig||id!==S.prof.id)){
+    b.disabled=true;
+    try{await Cloud.claimName(me.uid,id,S.prof.id)}catch(err){$('eId').textContent=Cloud.errText(err);$('jId').focus();return}
+    finally{b.disabled=false}
+    // 맡은 아이디는 바로 내 정보에 적는다: 다음 단계에서 닫거나 뒤로 가도 이름 주인과 내 아이디가 늘 같다
+    putProf(P.merge(S.prof,{id}));nameChecked=me.uid+'|'+id;
+  }
+  if(joinMig){joinMig=false;render(true);$('join').close();return}
+  $('jTitle2').textContent=`${id}님, 몸 정보를 알려 주세요`;joinStep(2);
+});
 $('jId').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('jNext').click()}});
 $('jBack').addEventListener('click',()=>joinStep(1));
 $('jClose').addEventListener('click',()=>$('join').close());
 $('jUnk').addEventListener('click',()=>setUnknown($('jUnk').getAttribute('aria-pressed')!=='true'));
-$('join').addEventListener('cancel',e=>{if(!joinEdit)e.preventDefault()});
+$('join').addEventListener('cancel',e=>{if(!joinClosable)e.preventDefault()});
 $('jForm').addEventListener('submit',e=>{
   e.preventDefault();
+  if($('jStep2').hidden)return;
   const r=P.checkBody({h:$('jH').value,bw:$('jW').value,fat:$('jUnk').getAttribute('aria-pressed')==='true'?'unknown':$('jF').value});
   $('eHW').textContent=r.errors.h||r.errors.bw||'';$('eF').textContent=r.errors.fat||'';
   if(!r.ok)return;
   putProf(P.merge(S.prof,{id:$('jId').value.trim(),...r.value}));render(true);$('join').close();
+  if(!joinEdit)openLook(true); // 가입 마지막 단계: 캐릭터 꾸미기 (건너뛰어도 됨)
+});
+
+// ---------- 가운데 확인 창: ask(글, 확인 버튼, 취소 버튼) → true/false. 기본 선택은 취소 ----------
+function ask(text,okLabel='확인',noLabel='취소'){
+  const d=$('askDlg');$('askTxt').textContent=text;$('askYes').textContent=okLabel;$('askNo').textContent=noLabel;
+  return new Promise(res=>{
+    const done=v=>{d.close();res(v)};
+    $('askYes').onclick=()=>done(true);$('askNo').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};
+    d.showModal();$('askNo').focus();
+  });
+}
+
+// ---------- 내 정보: 계정 칸 ----------
+function renderAcct(){
+  const ok=!!self.Cloud?.ready;$('acctCard').hidden=!ok;if(!ok)return;
+  $('acctTxt').textContent=me?`로그인: ${me.email}`:'계정을 만들면 어느 기기에서든 기록이 그대로 있고, 친구와 그룹을 만들 수 있어요.';
+  $('acctBtn').textContent=me?'로그아웃':'계정 만들기 · 로그인';
+}
+$('acctBtn').addEventListener('click',async()=>{
+  if(!me){openAccount('up',true);return}
+  if(await ask('로그아웃할까요?\n이 기기의 기록은 지워지고, 다시 로그인하면 그대로 돌아와요.','로그아웃'))logout();
 });
 $('meBtn').addEventListener('click',()=>openJoin(true));
+
+// ---------- 캐릭터 꾸미기 (char3d.js의 3D 캐릭터) ----------
+// 꾸민 모습·등급 색 손목 밴드·키와 체중으로 정한 체형을 한 번에
+function charOpts(rank){return{look:P.normLook(S.prof&&S.prof.look),rank,shape:P.bodyShape(S.prof)}}
+let avKey='',avUrl='';
+function avatar(rank){ // 내 정보 사진: 꾸민 캐릭터를 찍은 그림 (3D 준비 전엔 예전 그림)
+  if(!self.Char3D)return `img/avatar-${rank}.png`;
+  const o=charOpts(rank),k=JSON.stringify(o);
+  if(k!==avKey){try{avUrl=Char3D.snapshot(o);avKey=k}catch(e){return `img/avatar-${rank}.png`}}
+  return avUrl;
+}
+addEventListener('char3d-ready',()=>render());
+const LK_ROWS=[['#','몸'],['gender','성별','choice'],['skin','피부색','color'],['#','얼굴'],['dice'],['faceShape','얼굴형','choice'],['eyes','눈','choice'],['brows','눈썹','choice'],['nose','코','choice'],['mouth','입','choice'],['glasses','안경','choice'],
+  ['#','머리'],['hair','머리 모양','choice'],['hairColor','머리색','color'],['#','옷'],['outfit','옷 종류','choice'],['top','상의 색','color'],['bottom','하의 색','color']];
+const LK_FACE=['faceShape','eyes','brows','nose','mouth','glasses','hair','hairColor','skin','dice'],LK_BODY=['gender','outfit','top','bottom'];
+const LK_VIEWS={front:[0,.1],side:[Math.PI/2,.1],back:[Math.PI,.1],top:[null,1.5],bottom:[null,-1.5]};
+const PLAY=['walk','curl','squat','bench','deadlift'];
+let lk=null; // {draft, view, aim:{yaw,pitch}, play, raf}
+function lkOpts(){
+  const d=lk.draft,p=S.prof,lift=p?(+p.sq||0)+(+p.bp||0)+(+p.dl||0):0;
+  const body=p?`키 ${p.h}cm · 체중 ${p.bw}kg · 체지방 ${P.fatText(p.fat)}${lift?` · 3대 ${lift}kg`:''} 몸이에요. 바꾸려면 '내 정보 고치기'에서 고쳐요.`:'';
+  $('lkOpts').innerHTML=`<p class="lk-body">${esc(body)}</p>`+LK_ROWS.map(([k,name,type])=>{
+    if(k==='#')return `<h3 class="lk-sec">${name}</h3>`;
+    if(k==='dice')return `<div class="lk-row"><button type="button" class="lk-dice" data-lkdice>🎲 어울리는 얼굴 랜덤</button></div>`;
+    if(type==='choice')return `<div class="lk-row"><h3>${name}</h3><div class="chs">${P.LOOK[k].map(o=>`<button type="button" data-lk="${k}" data-v="${o.id}" aria-pressed="${d[k]===o.id}">${o.name}</button>`).join('')}</div></div>`;
+    const list=P.LOOK[k],own=!list.includes(d[k]);
+    return `<div class="lk-row"><h3>${name}${own?'<small>직접 고른 색</small>':''}</h3><div class="sws">${list.map(c=>`<button type="button" class="sw" style="background:${c}" data-lk="${k}" data-v="${c}" aria-pressed="${d[k]===c}" aria-label="${name} ${c}"></button>`).join('')}<label class="sw custom" aria-pressed="${own}" title="직접 고르기"${own?` style="background:${d[k]}"`:''}><input type="color" data-lkc="${k}" value="${d[k]}" aria-label="${name} 직접 고르기"><b>+</b></label></div></div>`;
+  }).join('');
+}
+function lkZoom(z){if(!lk)return;lk.aim.zoom=z;const b=document.querySelector('[data-view="zoom"]');b.setAttribute('aria-pressed',z==='face');b.textContent=z==='face'?'전신 보기':'얼굴 크게'}
+function lkSet(k,v){lk.draft={...lk.draft,[k]:v};lk.view.set({look:lk.draft});lkOpts();if(LK_FACE.includes(k))lkZoom('face');else if(LK_BODY.includes(k))lkZoom('full')}
+function openLook(first){
+  if(!self.Char3D){alert('3D 캐릭터를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}
+  const dlg=$('lookDlg'),cv=$('lkCv'),cur=stats().cur;
+  if(!lk){const v=Char3D.createView(cv,'orbit');lk={view:v,aim:{yaw:v.orbit.yaw,pitch:v.orbit.pitch,zoom:'full'},play:false,t0:0}}
+  lk.first=first;lk.draft={...charOpts(cur).look};lk.view.set({...charOpts(cur),look:lk.draft});
+  $('lkSteps').hidden=!first;$('lkTitle').textContent=first?'내 캐릭터를 꾸며 주세요':'캐릭터 꾸미기';
+  $('lkCancel').textContent=first?'건너뛰기':'취소';
+  lkOpts();lkZoom('full');if(!dlg.open)dlg.showModal();
+  requestAnimationFrame(()=>{lk.view.size(cv.clientWidth,cv.clientHeight);lkLoop()});
+}
+function lkLoop(){
+  if(!lk||!$('lookDlg').open){if(lk)lk.raf=0;return}
+  cancelAnimationFrame(lk.raf);lk.raf=requestAnimationFrame(lkLoop);
+  const o=lk.view.orbit,now=performance.now()/1000,red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!lk.drag){let dy=lk.aim.yaw-o.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));o.yaw+=dy*(red?1:.15);o.pitch+=(lk.aim.pitch-o.pitch)*(red?1:.15)}
+  const fr=lk.view.framing(lk.aim.zoom),kz=red?1:.12;o.dist+=(fr.dist-o.dist)*kz;o.target.z+=(fr.z-o.target.z)*kz;
+  if(lk.play){const i=Math.floor((now-lk.t0)/3)%PLAY.length,kind=PLAY[i];lk.view.pose(kind,((now-lk.t0)*(kind==='walk'?0.9:0.7))%1)}
+  else lk.view.pose('idle',red?0:(now*0.6)%1);
+  lk.view.render();
+}
+(()=>{const cv=$('lkCv');let px=0,py=0;
+  cv.addEventListener('pointerdown',e=>{if(!lk)return;lk.drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!lk||!lk.drag)return;const o=lk.view.orbit;o.yaw-=(e.clientX-px)*0.012;o.pitch=Math.max(-1.5,Math.min(1.5,o.pitch+(e.clientY-py)*0.012));px=e.clientX;py=e.clientY;lk.aim={...lk.aim,yaw:o.yaw,pitch:o.pitch}});
+  const up=()=>{if(lk)lk.drag=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  // 키보드: 화살표로 돌리기
+  cv.tabIndex=0;cv.addEventListener('keydown',e=>{if(!lk)return;const a=lk.aim,m={ArrowLeft:[.3,0],ArrowRight:[-.3,0],ArrowUp:[0,.3],ArrowDown:[0,-.3]}[e.key];if(!m)return;e.preventDefault();a.yaw+=m[0];a.pitch=Math.max(-1.5,Math.min(1.5,a.pitch+m[1]))});
+})();
+for(const box of document.querySelectorAll('.lk-views'))box.addEventListener('click',e=>{
+  const b=e.target.closest('[data-view]');if(!b||!lk)return;const k=b.dataset.view;
+  if(k==='play'){lk.play=!lk.play;lk.t0=performance.now()/1000;b.setAttribute('aria-pressed',lk.play);b.textContent=lk.play?'■ 멈춤':'▶ 동작';if(lk.play)lkZoom('full');return}
+  if(k==='zoom'){lkZoom(lk.aim.zoom==='face'?'full':'face');return}
+  const[y,p]=LK_VIEWS[k];lk.aim={...lk.aim,yaw:y===null?lk.view.orbit.yaw:y,pitch:p};
+});
+$('lkOpts').addEventListener('click',e=>{
+  if(e.target.closest('[data-lkdice]')){lk.draft={...lk.draft,...P.randomFace(Math.random,lk.draft)};lk.view.set({look:lk.draft});lkOpts();lkZoom('face');return}
+  const b=e.target.closest('[data-lk]');if(b)lkSet(b.dataset.lk,b.dataset.v)});
+$('lkOpts').addEventListener('input',e=>{const i=e.target.closest('[data-lkc]');if(!i)return;lk.draft={...lk.draft,[i.dataset.lkc]:i.value.toLowerCase()};lk.view.set({look:lk.draft})});
+$('lkOpts').addEventListener('change',e=>{if(e.target.closest('[data-lkc]'))lkOpts()});
+$('lkSave').addEventListener('click',()=>{putProf(P.merge(S.prof,{look:P.normLook(lk.draft)}));$('lookDlg').close();render()});
+$('lkCancel').addEventListener('click',()=>$('lookDlg').close());
+$('lookBtn').addEventListener('click',()=>openLook(false));
+addEventListener('resize',()=>{if(lk&&$('lookDlg').open){const cv=$('lkCv');lk.view.size(cv.clientWidth,cv.clientHeight)}});
 
 // ---------- 홈 화면 설치 (인터넷 주소로 열었을 때만 됨) ----------
 let installEvt=null;
@@ -603,27 +1127,150 @@ $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;install
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){$('installHint').hidden=false;$('installHint').textContent='아이폰: Safari 아래 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 설치돼요.'}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-loadDay();render(true);status();
+// ---------- 누르는 느낌: 눌림 + 터지는 효과 + 효과음 + 진동 ----------
+const FX=(()=>{
+  let ac=null,on=localStorage.getItem('gymrank-sfx')!=='off';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  function ctx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A()}if(ac.state==='suspended')ac.resume();return ac}
+  // 소리 파일 없이 직접 만드는 '뽁 · 말랑 버블' 소리 (2026-12-19 사용자가 sound-lab.html 보기 중에 고름)
+  // 음: f0 → f1 로 미끄러지는 사인 등, 잡음: 거른 잡음. o = 내보낼 곳
+  function osc(a,o,type,f0,f1,t,len,vol,att=.004,glide=.8){const s=a.createOscillator(),g=a.createGain();s.type=type;s.frequency.setValueAtTime(f0,t);if(f1)s.frequency.exponentialRampToValueAtTime(f1,t+len*glide);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+len);s.connect(g).connect(o);s.start(t);s.stop(t+len+.03);return s}
+  function nz(a,o,t,len,vol,ftype,f0,f1,q,att=.002){const n=Math.floor(a.sampleRate*(len+.02)),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;f.type=ftype;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+len);f.Q.value=q;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+len);src.connect(f).connect(g).connect(o);src.start(t);src.stop(t+len+.03)}
+  // 뽁: 아래에서 위로 튀는 음 + 아주 짧은 톡
+  const pop=(a,o,t,f,v)=>{osc(a,o,'sine',f*.55,f*1.7,t,.075,v,.002,.55);nz(a,o,t,.005,v*.2,'bandpass',2200,0,1.2,.0008)};
+  const SND={
+    tap:(a,o,t)=>pop(a,o,t,620,.5),
+    tab:(a,o,t)=>pop(a,o,t,860,.4),
+    big:(a,o,t)=>{pop(a,o,t,480,.55);pop(a,o,t+.07,780,.45)},
+    coin:(a,o,t)=>{osc(a,o,'sine',1150,1750,t,.08,.28,.002,.6);osc(a,o,'sine',1750,2500,t+.075,.22,.24,.002,.4)},
+    drop:(a,o,t)=>{const s=osc(a,o,'sine',260,110,t,.38,.7,.002,.9),l=a.createOscillator(),lg=a.createGain();l.frequency.value=17;lg.gain.value=28;l.connect(lg).connect(s.frequency);l.start(t);l.stop(t+.42);
+      nz(a,o,t,.08,.3,'lowpass',700,0,.7)},
+    whoosh:(a,o,t)=>{nz(a,o,t,.28,.32,'bandpass',300,1800,.9,.07);pop(a,o,t+.25,900,.32)},
+    level:(a,o,t)=>{[520,660,780,1040].forEach((f,i)=>pop(a,o,t+i*.08,f,.38));osc(a,o,'sine',2093,2637,t+.34,.4,.12,.01,.3)},
+  };
+  // 소리마다 크기 맞춤: 예전 '통통' 소리와 귀에 같은 크기로 들리게 잰 값 (sound-lab.html 에서 잼, 가장 큰 순간 -0.9dB)
+  const GAIN={tap:1.09,tab:1.35,big:1.62,coin:.37,drop:1.18,whoosh:.46,level:2.36};
+  function sound(kind){
+    if(!on)return;const a=ctx();if(!a)return;
+    const k=SND[kind]?kind:'tap',g=a.createGain();g.gain.value=GAIN[k];g.connect(a.destination);SND[k](a,g,a.currentTime+.005);
+  }
+  function burst(x,y,big,host){
+    if(reduce.matches)return;
+    const el=document.createElement('div');el.className='burst'+(big?' big':'');
+    if(host!==document.body){const r=host.getBoundingClientRect();x-=r.left;y-=r.top;el.style.position='absolute'}
+    el.style.transform=`translate(${x}px,${y}px)`;
+    let h='<b></b>';const n=big?10:7,R=big?62:42,cs=['#2f6ff0','#7b5cff','#ffc41f','#ff4d7d'];
+    for(let i=0;i<n;i++){const an=i/n*Math.PI*2+Math.random()*.5,r=R*(.7+Math.random()*.4);
+      h+=`<i style="--x:${Math.cos(an)*r}px;--y:${Math.sin(an)*r}px;--c:${cs[i%cs.length]}"></i>`}
+    el.innerHTML=h;host.appendChild(el);setTimeout(()=>el.remove(),520);
+  }
+  function kind(b){return b.matches('.go,[data-buy],#jDone,#saveL,#lkSave')?'big':b.matches('[data-tab]')?'tab':'tap'}
+  function hit(b,x,y){
+    const k=kind(b);sound(k);
+    if(navigator.vibrate)try{navigator.vibrate(k==='big'?25:12)}catch(e){}
+    burst(x,y,k==='big',b.closest('dialog[open]')||document.body);
+  }
+  let touch=null;
+  const up=()=>document.querySelectorAll('button.press').forEach(b=>b.classList.remove('press'));
+  addEventListener('pointerdown',e=>{
+    if(e.button>0)return;const b=e.target.closest('button');if(!b||b.disabled)return;
+    b.classList.add('press');
+    // 손가락이면 화면을 쓸어 넘기다 닿은 것일 수 있어서, 소리·불꽃은 실제로 눌렸을 때(click) 냄
+    if(e.pointerType==='touch'){touch={b,x:e.clientX,y:e.clientY};return}
+    touch=null;hit(b,e.clientX,e.clientY);
+  },true);
+  for(const t of['pointerup','pointercancel','dragstart','blur'])addEventListener(t,up,true);
+  // 키보드(Enter·Space)로 누를 때도 같은 느낌
+  addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(touch&&touch.b===b){hit(b,touch.x,touch.y);touch=null;return}
+    if(e.detail!==0)return;
+    const r=b.getBoundingClientRect();b.classList.add('press');setTimeout(()=>b.classList.remove('press'),90);hit(b,r.left+r.width/2,r.top+r.height/2)},true);
+  function show(){const b=$('sfxBtn');b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'효과음 끄기':'효과음 켜기')}
+  $('sfxBtn').addEventListener('click',()=>{on=!on;localStorage.setItem('gymrank-sfx',on?'on':'off');show();if(on)sound('tap')});
+  show();
+  return{sound};
+})();
+
+GymWorld.init($('stage'));
+loadDay();render(true);status();GymWorld.place0();
 showTab(location.hash.slice(1));
 splash(ensureJoin);
-new ResizeObserver(()=>renderGym(stats())).observe($('stage').parentElement);
+new ResizeObserver(()=>GymWorld.resize()).observe($('stage'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&gm.mode!=='idle'){gm={mode:'idle'};render()}});
 
-(async()=>{
-  const timer=setTimeout(()=>{if(mode==='connecting'){mode='local';status()}},10000);
-  try{db=window.claude?.use?await window.claude.use('db'):null}catch(e){db=null}
-  if(!db){clearTimeout(timer);mode='local';status();return}
-  db.collection('logs').onSnapshot(snap=>{
-    clearTimeout(timer);
-    if(snap.metadata?.fromCache&&!snap.docs.length)return;
-    const o={};snap.docs.forEach(x=>{const v=x.data();if(v&&v.date)o[v.date]={...v,parts:[...(v.parts||[])]}});
-    S.logs=o;mode='cloud';saveLocal();
-    if(!document.activeElement||document.activeElement.id!=='memo')loadDay();
-    render();status();
-  },()=>{mode='local';status()});
-  db.doc('gym/me').onSnapshot(snap=>{if(snap.exists){S.gym=G.normalize(snap.data());saveLocal();render()}},()=>{});
-  db.doc('profile/me').onSnapshot(snap=>{if(snap.exists){S.prof={...snap.data()};saveLocal();render(true);ensureJoin()}},()=>{});
-})();
+// ---------- 계정 (Firebase, cloud.js) ----------
+// 이 기기 기록의 주인(uid). 로그인 전부터 쓰던 기록이면 비어 있다.
+const OWNER='gymrank-uid';
+let meStop=null;
+function applyAccount(data){
+  const profWas=JSON.stringify(S.prof);
+  S={logs:data.logs||{},prof:data.prof||{},gym:G.normalize(data.gym)};saveLocal();
+  if(!document.activeElement||document.activeElement.id!=='memo')loadDay();
+  render(JSON.stringify(S.prof)!==profWas);ensureJoin(true);checkName();
+}
+// 계정의 아이디가 정말 내 것인지 확인한다. 아이디를 고르다 창을 닫았거나(앱 끄기·새로 고침),
+// 확인 없이 올라간 아이디(예전 기록 옮기기)면: 아무도 안 쓰면 그대로 맡고, 남이 쓰면 아이디를 다시 고르게 한다.
+let nameChecked='';
+async function checkName(){
+  if(!me||waitAcc||$('join').open||!P.isSignedUp(S.prof))return;
+  const uid=me.uid,id=S.prof.id,key=uid+'|'+id;
+  if(nameChecked===key)return;nameChecked=key;
+  let doc;
+  try{
+    doc=await Cloud.getName(id);
+    if(!doc){await Cloud.claimName(uid,id,null);return}
+  }catch(e){if(e.code!=='name-taken'){nameChecked='';return}doc={}} // 인터넷이 없으면 다음에 다시
+  if(CL.nameIsMine(doc,uid)||!me||me.uid!==uid||S.prof.id!==id||$('join').open)return;
+  joinMig=true;joinEdit=false;joinClosable=false;fillJoin();
+  $('jTitle').textContent='커뮤니티에서 쓸 아이디예요';$('jClose').hidden=true;
+  $('join').showModal();joinStep(1);$('eId').textContent='이미 쓰는 아이디예요. 다른 아이디를 골라 주세요.';
+}
+// 처음 받은 계정 문서와 이 기기 기록을 맞춘다
+function firstSync(uid,data){
+  const owner=localStorage.getItem(OWNER);
+  if(!data){Cloud.putAll(uid,S,myCard()).catch(()=>status('계정에 올리지 못했어요. 잠시 후 다시 시도해 주세요.'));localStorage.setItem(OWNER,uid);return}
+  if(owner!==uid&&(Object.keys(S.logs).length||S.prof.id)){
+    try{localStorage.setItem('gymrank-v1-backup',JSON.stringify(S))}catch(e){}
+    if(!owner){ // 로그인 전 기록: 날짜로 합치고(같은 날은 계정 쪽), 몸 정보·체육관·캐릭터는 계정 쪽
+      const remote=data.logs||{},add={},keepMine=!(data.prof&&data.prof.id); // 계정에 몸 정보가 없으면 이 기기 것을 올림
+      for(const d in S.logs)if(!(d in remote))add[d]=S.logs[d];
+      data={...data,logs:CL.mergeLogs(S.logs,remote),prof:keepMine?S.prof:data.prof};
+      localStorage.setItem(OWNER,uid);applyAccount(data);
+      Cloud.saveMe(uid,{logs:add,...(keepMine?{prof:data.prof}:{})},myCard()).catch(()=>{});
+      return;
+    }
+  }
+  localStorage.setItem(OWNER,uid);applyAccount(data);
+}
+function startCloud(){
+  if(!Cloud.ready){mode='local';status();ensureJoin();return}
+  let known=false; // 저장된 로그인 상태를 처음 알 때까지는 '연결 중'
+  Cloud.onUser(u=>{
+    if(meStop){meStop();meStop=null}
+    me=u;mode=u?'cloud':'device';status();CommunityUI.refresh();
+    if(!known){known=true;ensureJoin()}
+    if(!u)return;
+    let first=true;
+    meStop=Cloud.watchMe(u.uid,data=>{
+      if(first){first=false;firstSync(u.uid,data);return}
+      if(data)applyAccount(data);
+    },()=>status('계정 기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'));
+  });
+}
+// 로그아웃: 이 기기의 기록을 지우고(계정에는 그대로 있음) 가입·로그인 창을 연다
+async function logout(){
+  try{await Cloud.signOut()}catch(e){status(Cloud.errText(e));return}
+  S={logs:{},prof:{},gym:G.normalize(null)};shotDay='';
+  localStorage.removeItem(KEY);localStorage.removeItem(OWNER);
+  loadDay();render(true);openAccount('in',false);
+}
+CommunityUI.mount({$,esc,sound:k=>FX.sound(k),today,ask,openAccount:()=>openAccount('up',true),log:d=>S.logs[d],visit:visitGym,
+  me:()=>me?{uid:me.uid,email:me.email,card:myCard()}:null});
+setTimeout(()=>{if(mode==='connecting'){mode='local';status();ensureJoin()}},10000);
+if(self.Cloud)startCloud();else addEventListener('cloud-ready',startCloud,{once:true});
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
