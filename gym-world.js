@@ -74,6 +74,26 @@
     cam.y = vh / 2 - (b.t + b.b) / 2 * cam.z;
     clampCam(); applyCam(); fittedFor = G.sizeOf(gym);
   }
+  // 기구 메뉴가 화면 아래 inset(px)만큼 가릴 때, 고른 기구가 보이게 화면을 조금 밀었다가 id 없이 부르면 되돌린다
+  let peeked = null, glideT = 0;
+  function glide() {
+    world.classList.add('glide'); clearTimeout(glideT); glideT = setTimeout(() => world.classList.remove('glide'), 280); applyCam();
+  }
+  function peek(id, inset) {
+    const i = id && gym.items.find(t => t.id === id);
+    if (!i) {
+      if (lift) return; // 들고 있는 동안은 화면을 그대로 두고, 놓은 뒤에 되돌림
+      const p = peeked; peeked = null;
+      if (p && cam.x === p.nx && cam.y === p.ny && cam.z === p.z) { cam.x = p.x; cam.y = p.y; glide(); } // 그새 손으로 옮겼으면 그대로 둠
+      return;
+    }
+    if (!st.clientWidth) return;
+    const [wx, wy] = pos(i.x, i.y), half = W / 2 * cam.z + 10, sx = cam.x + wx * cam.z, low = cam.y + (wy + W / 4) * cam.z;
+    const dx = Math.max(0, half - sx) - Math.max(0, sx + half - st.clientWidth), dy = Math.min(0, st.clientHeight - inset - 8 - low);
+    if (!dx && !dy) return;
+    const from = peeked && cam.x === peeked.nx && cam.y === peeked.ny && cam.z === peeked.z ? peeked : { x: cam.x, y: cam.y, z: cam.z };
+    cam.x += dx; cam.y += dy; peeked = { x: from.x, y: from.y, z: cam.z, nx: cam.x, ny: cam.y }; glide();
+  }
   function zoomAt(f, sx, sy) {
     const z = Math.min(ZMAX, Math.max(ZMIN, cam.z * f)), k = z / cam.z;
     cam.x = sx - (sx - cam.x) * k; cam.y = sy - (sy - cam.y) * k; cam.z = z;
@@ -122,7 +142,7 @@
     st.addEventListener('contextmenu', e => { if (e.target.closest('.world')) e.preventDefault(); });
     const local = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     st.addEventListener('pointerdown', e => {
-      if (e.target.closest('.gctl, .coach')) return;
+      if (e.target.closest('.gctl, .coach, .gearm')) return;
       pts.set(e.pointerId, local(e));
       clearTimeout(holdT);
       if (pts.size === 1) {
@@ -485,5 +505,5 @@
     return [r.left + cam.x + wx * cam.z, r.top + cam.y + wy * cam.z];
   }
 
-  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, tell, focus, fit, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
+  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, tell, focus, fit, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
 })();
