@@ -68,6 +68,8 @@
     if (!a) return;
     const k = a.dataset.cm, pid = a.dataset.pid;
     if (k === 'account') D.openAccount();
+    else if (k === 'vsend') sendMail(a);
+    else if (k === 'vcheck') checkMail(a);
     else if (k === 'new') openNew();
     else if (k === 'join') openJoin();
     else if (k === 'fadd') openAdd();
@@ -91,7 +93,7 @@
   // 로그인 상태에 맞춰 그룹 목록 듣기를 켜고 끈다
   function refresh() {
     if (!D) return;
-    const m = ready() ? D.me() : null, now = m ? m.uid : null;
+    const m = ready() ? D.me() : null, now = m && m.verified ? m.uid : null; // 이메일 인증 전에는 친구·그룹을 열지 않는다 (서버 규칙도 막음)
     if (now !== uid) {
       if (stopGroups) { stopGroups(); stopGroups = null; }
       if (stopPals) { stopPals(); stopPals = null; }
@@ -142,12 +144,34 @@
     if (!visible()) return;
     const el = root(), esc = D.esc;
     if (!ready()) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티 준비 중</h2><p class="hint">곧 친구와 그룹을 만들 수 있어요. 지금은 혼자 쓰는 기능만 돼요.</p></div>`; return; }
+    if (!uid && D.me()) { renderVerify(el); return; }
     if (!uid) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티</h2><p class="hint">커뮤니티를 쓰려면 계정을 만들어 주세요. 친구와 그룹을 만들고 서로 출석을 응원할 수 있어요.</p><button class="go" type="button" data-cm="account">계정 만들기 · 로그인</button></div>`; return; }
     if (G) { renderGroup(); return; }
     const list = !gotGroups ? `<p class="hint">불러오는 중…</p>`
       : !groups.length ? `<p class="hint">아직 그룹이 없어요. 친구와 그룹을 만들어 보세요.</p>`
       : `<ul class="grps">${groups.map(g => `<li><button type="button" class="grp" data-cm="group" data-gid="${esc(g.gid)}"><span class="ge">${esc(g.emoji)}</span><b>${esc(g.name)}</b><small>${(g.members || []).length}명 · 오늘 ${doneCount(g)}명 운동</small></button></li>`).join('')}</ul>`;
     el.innerHTML = `${notice ? `<p class="cm-note" role="status">${esc(notice)}</p>` : ''}<div class="card"><h2>내 그룹</h2>${list}<div class="cm-btns"><button class="go" type="button" data-cm="new">+ 그룹 만들기</button><button class="ghost" type="button" data-cm="join">초대 코드로 들어가기</button></div></div>${palsHtml()}`;
+  }
+
+  // ---------- 이메일 인증 ----------
+  let vmsg = '';
+  function renderVerify(el) {
+    const esc = D.esc, sent = D.mailSent();
+    el.innerHTML = `<div class="card cm-empty" id="vrCard"><h2>이메일을 인증해 주세요</h2><p class="hint">${sent ? '확인 메일을 보냈어요. 메일 속 링크를 누르고 돌아오면 친구와 그룹이 열려요.' : '확인 메일을 받아 링크를 누르면 친구와 그룹이 열려요.'}</p>
+      <p class="vr-mail">${esc(D.me().email)}</p>
+      <p class="hint">출석과 체육관은 인증하지 않아도 쓸 수 있어요.${sent ? ' 메일이 안 보이면 스팸함도 확인해 주세요.' : ''}</p>
+      <p class="vr-msg" role="status">${esc(vmsg)}</p>
+      <div class="cm-btns">${sent ? '<button class="go" type="button" data-cm="vcheck">인증했어요</button><button class="ghost" type="button" data-cm="vsend">메일 다시 받기</button>' : '<button class="go" type="button" data-cm="vsend">확인 메일 받기</button>'}</div></div>`;
+  }
+  async function sendMail(b) {
+    b.disabled = true; vmsg = '';
+    try { await D.sendMail(); vmsg = '메일을 보냈어요.'; } catch (e) { vmsg = Cloud.errText(e); }
+    render();
+  }
+  async function checkMail(b) {
+    b.disabled = true; vmsg = '';
+    try { if (await D.checkMail()) { D.sound('big'); return; } vmsg = '아직 인증되지 않았어요. 메일 속 링크를 먼저 눌러 주세요.'; } catch (e) { vmsg = Cloud.errText(e); }
+    render();
   }
 
   // ---------- 친구 ----------

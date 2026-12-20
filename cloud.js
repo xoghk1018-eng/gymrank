@@ -31,6 +31,7 @@ if (!ready) {
     ready: false, emu, errText,
     onUser(cb) { cb(null); return () => {}; },
     signUp: no, signIn: no, signOut: no, resetPw: no, putAll: no, saveMe: no, claimFriendCode: no,
+    sendVerify: no, checkVerified: no,
     watchMe() { return () => {}; },
     _net() {},
   };
@@ -44,15 +45,34 @@ if (!ready) {
   });
   // 에뮬레이터는 127.0.0.1 에만 열려 있으므로 localhost 로 연 화면도 127.0.0.1 로 붙는다
   if (emu) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(fs, '127.0.0.1', 8080); }
-  const user = u => (u ? { uid: u.uid, email: u.email } : null);
+  auth.languageCode = 'ko'; // 확인 메일·비밀번호 재설정 메일을 한국어로
+  const user = u => (u ? { uid: u.uid, email: u.email, verified: !!u.emailVerified } : null);
+  // 서버 규칙은 출입증(토큰) 속의 인증 표시를 본다. 메일 링크를 누른 뒤에도 예전 출입증이 남아 있으면 새로 받는다
+  const freshToken = async u => { if (!(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true); };
   const d = (...p) => F.doc(fs, ...p);
 
   Cloud = {
     ready: true, emu, errText,
-    onUser: cb => F.onAuthStateChanged(auth, u => cb(user(u))),
+    onUser(cb) {
+      return F.onAuthStateChanged(auth, async u => {
+        if (u && u.emailVerified) await Promise.race([freshToken(u).catch(() => {}), new Promise(r => setTimeout(r, 3000))]); // 인터넷이 없어도 앱은 열린다
+        if (auth.currentUser === u) cb(user(u));
+      });
+    },
     signUp: (email, pw) => F.createUserWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
     signIn: (email, pw) => F.signInWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
     signOut: () => F.signOut(auth),
+    // 이메일 주인인지 확인하는 메일. 링크를 누르면 인증되고, [계속]을 누르면 앱으로 돌아온다
+    sendVerify: () => F.sendEmailVerification(auth.currentUser, { url: location.origin + location.pathname }),
+    // 링크를 눌렀는지 서버에 묻는다 → true/false
+    async checkVerified() {
+      const u = auth.currentUser;
+      if (!u) return false;
+      await u.reload();
+      if (!u.emailVerified) return false;
+      await freshToken(u);
+      return true;
+    },
     resetPw: email => F.sendPasswordResetEmail(auth, String(email).trim()),
 
     // 내 계정 문서. 이 기기 저장소(캐시)에 아직 아무것도 없을 때의 '없음'은 서버 답을 기다린다.
