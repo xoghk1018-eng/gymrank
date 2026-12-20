@@ -417,8 +417,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       </div>
       <button class="go" id="lookBtn" type="button" style="margin-top:14px">🎨 캐릭터 꾸미기</button>
       <button class="ghost" id="meBtn" style="width:100%;margin-top:8px">내 정보 고치기</button>
-      <button class="ghost" id="installBtn" style="width:100%;margin-top:8px" hidden>📲 홈 화면에 설치</button>
-      <p class="hint" id="installHint" hidden></p>
+      <button class="ghost" id="installBtn" style="width:100%;margin-top:8px" hidden>📲 앱으로 설치하기</button>
     </div>
     <div class="card">
       <h2>내 운동 루틴</h2>
@@ -541,6 +540,14 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 #askDlg::backdrop{background:rgba(20,40,110,.45);backdrop-filter:blur(4px)}
 #askDlg p{margin:0 0 16px;font-size:16px;line-height:1.5;white-space:pre-line}
 #askDlg .jbtns .ghost,#askDlg .jbtns .go{min-height:50px;font-size:16px}
+#insDlg{width:min(360px,calc(100% - 32px));border:1px solid var(--edge);border-radius:28px;padding:26px 20px 18px;color:var(--ink);background:linear-gradient(180deg,#e4edff,#f6f9ff);text-align:center}
+#insDlg::backdrop{background:rgba(20,40,110,.55);backdrop-filter:blur(6px)}
+#insDlg img{width:92px;height:92px;border-radius:24px;box-shadow:0 10px 24px rgba(40,70,180,.3)}
+#insDlg h2{margin:16px 0 6px}
+#insDlg p{margin:0;font-size:15px;line-height:1.55;color:var(--mute)}
+#insDlg ol{margin:14px 0 0;padding:14px 14px 14px 34px;border-radius:18px;background:#fff;text-align:left;font-size:15px;font-weight:700;line-height:1.7}
+#insDlg .go,#insDlg .ghost{width:100%;margin-top:14px}
+#insDlg .ghost{margin-top:8px}
 </style>
 <style>
 #lookDlg{width:min(460px,calc(100% - 16px));max-height:calc(100dvh - 16px);border:1px solid var(--edge);border-radius:28px;padding:0;color:var(--ink);overflow:hidden;
@@ -866,6 +873,14 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
   <p class="err" id="gjErr" role="alert"></p>
   <div class="jbtns"><button class="ghost" type="button" data-close>취소</button><button class="go" type="button" id="gjGo">확인</button></div>
 </dialog>
+<dialog id="insDlg" aria-labelledby="insT">
+  <img src="img/icon-192.png" alt="">
+  <h2 id="insT"></h2>
+  <p id="insP"></p>
+  <ol id="insL" hidden></ol>
+  <button class="go" type="button" id="insGo"></button>
+  <button class="ghost" type="button" id="insNo">나중에</button>
+</dialog>
 <dialog id="askDlg" aria-labelledby="askTxt">
   <p id="askTxt"></p>
   <div class="jbtns"><button class="ghost" type="button" id="askNo" autofocus>취소</button><button class="go" type="button" id="askYes">확인</button></div>
@@ -874,7 +889,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261220-223919'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261220-225603'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -904,21 +919,21 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="gym-logic.js?v=20261220-223919"></script>
-<script src="gym-room.js?v=20261220-223919"></script>
-<script src="gym-life.js?v=20261220-223919"></script>
-<script src="gym-coach.js?v=20261220-223919"></script>
-<script src="gym-bgm.js?v=20261220-223919"></script>
-<script src="gym-world.js?v=20261220-223919"></script>
-<script src="profile-logic.js?v=20261220-223919"></script>
-<script src="community-logic.js?v=20261220-223919"></script>
-<script src="community-ui.js?v=20261220-223919"></script>
-<script src="photo-logic.js?v=20261220-223919"></script>
-<script src="settings-logic.js?v=20261220-223919"></script>
-<script src="photo-ui.js?v=20261220-223919"></script>
-<script src="firebase-config.js?v=20261220-223919"></script>
-<script type="module" src="char3d.js?v=20261220-223919"></script>
-<script type="module" src="cloud.js?v=20261220-223919"></script>
+<script src="gym-logic.js?v=20261220-225603"></script>
+<script src="gym-room.js?v=20261220-225603"></script>
+<script src="gym-life.js?v=20261220-225603"></script>
+<script src="gym-coach.js?v=20261220-225603"></script>
+<script src="gym-bgm.js?v=20261220-225603"></script>
+<script src="gym-world.js?v=20261220-225603"></script>
+<script src="profile-logic.js?v=20261220-225603"></script>
+<script src="community-logic.js?v=20261220-225603"></script>
+<script src="community-ui.js?v=20261220-225603"></script>
+<script src="photo-logic.js?v=20261220-225603"></script>
+<script src="settings-logic.js?v=20261220-225603"></script>
+<script src="photo-ui.js?v=20261220-225603"></script>
+<script src="firebase-config.js?v=20261220-225603"></script>
+<script type="module" src="char3d.js?v=20261220-225603"></script>
+<script type="module" src="cloud.js?v=20261220-225603"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1381,6 +1396,7 @@ function openAccount(tab='up',closable=false){
 // loaded: 계정 기록을 막 받았을 때(applyAccount) true
 function ensureJoin(loaded){
   if($('splash')||mode==='connecting')return;
+  if(!waitAcc&&askInstallOnce())return; // 휴대폰 브라우저로 열었으면 앱 설치를 먼저 안내
   const j=$('join'),signed=P.isSignedUp(S.prof);
   if(waitAcc){ // 가입·로그인 직후: 계정 기록을 받은 뒤 다음 단계를 정한다
     if(!me||!loaded)return;
@@ -1542,10 +1558,50 @@ $('lookBtn').addEventListener('click',()=>openLook(false));
 addEventListener('resize',()=>{if(lk&&$('lookDlg').open){const cv=$('lkCv');lk.view.size(cv.clientWidth,cv.clientHeight)}});
 
 // ---------- 홈 화면 설치 (인터넷 주소로 열었을 때만 됨) ----------
-let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('installBtn').hidden=false});
-$('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('installBtn').hidden=true});
-if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){$('installHint').hidden=false;$('installHint').textContent='아이폰: Safari 아래 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 설치돼요.'}
+const INS={ // 모양은 settings-logic.js 의 installKind. [제목, 설명, 순서, 단추]
+  prompt:['짐랭크를 앱으로 쓰세요','주소창 없이 홈 화면 아이콘으로 바로 열려요. 무료이고 지금 기록도 그대로예요.',null,'앱으로 설치하기'],
+  menu:['짐랭크를 앱으로 쓰세요','홈 화면 아이콘으로 바로 열려요.',['오른쪽 위 ⋮ 메뉴를 눌러요','[홈 화면에 추가]를 눌러요','[설치]를 눌러요'],'알겠어요'],
+  samsung:['짐랭크를 앱으로 쓰세요','홈 화면 아이콘으로 바로 열려요.',['오른쪽 아래 ☰ 메뉴를 눌러요','[현재 페이지 추가]를 눌러요','[홈 화면]을 눌러요'],'알겠어요'],
+  ios:['짐랭크를 앱으로 쓰세요','홈 화면 아이콘으로 바로 열려요.',['Safari의 공유 버튼을 눌러요','[홈 화면에 추가]를 눌러요','[추가]를 눌러요'],'알겠어요'],
+  inapp:['크롬에서 열어 주세요','지금 화면에서는 앱을 설치할 수 없어요. 크롬에서 열면 설치할 수 있어요.',null,'크롬으로 열기'],
+  iosapp:['Safari에서 열어 주세요','지금 화면에서는 앱을 설치할 수 없어요. 주소를 복사해서 Safari에 붙여 넣어 주세요.',null,'주소 복사'],
+  have:['이미 설치돼 있어요','홈 화면이나 앱 목록에서 짐랭크 아이콘을 눌러 열어 주세요.',null,'알겠어요'],
+  done:['설치하고 있어요','잠시 뒤 홈 화면이나 앱 목록에 짐랭크 아이콘이 생겨요. 이제 그 아이콘으로 열어 주세요.',null,'알겠어요'],
+};
+let installEvt=null,insHave=false,insDone=false,insKind='';
+const insNow=()=>insDone?'done':SettingsLogic.installKind({ua:navigator.userAgent,standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,prompt:!!installEvt,installed:insHave});
+function drawInstall(){
+  const k=insNow();$('installBtn').hidden=k==='app'||k==='done'||(k==='pc'&&!installEvt);
+  insKind=k==='pc'?'prompt':k;const t=INS[insKind];if(!t)return;
+  $('insT').textContent=t[0];$('insP').textContent=t[1];$('insL').hidden=!t[2];$('insL').innerHTML=(t[2]||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  $('insGo').textContent=t[3];$('insNo').hidden=t[3]==='알겠어요';
+}
+function openInstall(){drawInstall();if(!$('insDlg').open)$('insDlg').showModal()}
+// 켤 때 한 번: 안내를 띄웠으면 true (닫으면 가입 창으로 이어진다)
+let insAsked=false;
+function askInstallOnce(){
+  if($('insDlg').open)return true;
+  if(insAsked)return false;insAsked=true;
+  if(!SettingsLogic.askInstall(insNow(),localStorage.getItem('gymrank-install-later'),Date.now()))return false;
+  openInstall();return true;
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;drawInstall()});
+addEventListener('appinstalled',()=>{insDone=true;installEvt=null;drawInstall()});
+navigator.getInstalledRelatedApps?.().then(l=>{if(l.length){insHave=true;drawInstall()}}).catch(()=>{});
+$('installBtn').addEventListener('click',openInstall);
+$('insNo').addEventListener('click',()=>$('insDlg').close());
+$('insDlg').addEventListener('close',()=>{localStorage.setItem('gymrank-install-later',String(Date.now()));ensureJoin()});
+$('insGo').addEventListener('click',async()=>{
+  if(insKind==='prompt'&&installEvt){
+    const e=installEvt;installEvt=null;e.prompt(); // 설치 창은 한 번만 띄울 수 있다
+    if((await e.userChoice).outcome==='accepted'){insDone=true;drawInstall()}else $('insDlg').close();
+    return;
+  }
+  if(insKind==='inapp'){location.href=`intent://${location.host+location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;return}
+  if(insKind==='iosapp'){try{await navigator.clipboard.writeText(location.origin+location.pathname);$('insGo').textContent='복사했어요'}catch(e){$('insP').textContent=location.origin+location.pathname}return}
+  $('insDlg').close();
+});
+drawInstall();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- 누르는 느낌: 눌림 + 터지는 효과 + 효과음 + 진동 ----------

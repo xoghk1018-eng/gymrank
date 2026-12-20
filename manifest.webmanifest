@@ -9,6 +9,9 @@
   "orientation": "portrait",
   "background_color": "#2f5fe0",
   "theme_color": "#2f6ff0",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://xoghk1018-eng.github.io/gymrank/manifest.webmanifest" }
+  ],
   "icons": [
     { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
