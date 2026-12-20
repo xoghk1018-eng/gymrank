@@ -3,7 +3,7 @@
 (function () {
   const P = typeof module !== 'undefined' && module.exports ? require('./profile-logic.js') : self.ProfileLogic;
 
-  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, recentDays: 60, feed: 30, pw: 8 };
+  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, recentDays: 60, feed: 30, pw: 8, friends: 100 };
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 뺌
   const CHEERS = [['muscle', '💪'], ['fire', '🔥'], ['clap', '👏']];
 
@@ -20,6 +20,40 @@
     const c = normCode(s);
     if (c.length !== 6) return '초대 코드는 6자리예요.';
     if (![...c].every(ch => CODE_CHARS.includes(ch))) return '초대 코드에 없는 글자가 있어요.';
+    return '';
+  }
+
+  // ---------- 친구 코드·친구 ----------
+  // 친구 코드는 가입할 때 저절로 생기는 8자리 (그룹 초대 코드 6자리와 헷갈리지 않게). 겹침은 서버(friendCodes)가 막는다
+  function makeFriendCode(rand = Math.random) {
+    let c = '';
+    for (let i = 0; i < 8; i++) c += CODE_CHARS[Math.min(CODE_CHARS.length - 1, Math.floor(rand() * CODE_CHARS.length))];
+    return c;
+  }
+  const showFriendCode = c => (c ? c.slice(0, 4) + '-' + c.slice(4) : '');
+  function checkFriendCode(s) {
+    const c = normCode(s);
+    if (c.length !== 8) return '친구 코드는 8자리예요.';
+    if (![...c].every(ch => CODE_CHARS.includes(ch))) return '친구 코드에 없는 글자가 있어요.';
+    return '';
+  }
+  // 두 사람 사이의 문서는 하나: 누가 먼저 요청해도 이름이 같다
+  const friendId = (a, b) => [a, b].sort().join('_');
+  // list: [{uids:[a,b], from, ok}] → 친구 / 받은 요청 / 보낸 요청 (상대 uid)
+  function friendSplit(list, me) {
+    const out = { friends: [], got: [], sent: [] };
+    for (const f of list || []) {
+      const other = f.uids.find(u => u !== me);
+      (f.ok ? out.friends : f.from === me ? out.sent : out.got).push(other);
+    }
+    return out;
+  }
+  function friendProblem(list, me, other) {
+    if (me === other) return '내 코드예요. 친구의 코드를 적어 주세요.';
+    const s = friendSplit(list, me);
+    if (s.friends.includes(other)) return '이미 친구예요.';
+    if (s.sent.includes(other)) return '이미 요청을 보냈어요. 친구가 수락하면 돼요.';
+    if (s.friends.length >= LIMITS.friends) return `친구는 ${LIMITS.friends}명까지 추가할 수 있어요.`;
     return '';
   }
 
@@ -64,6 +98,9 @@
     for (let i = ds2.length - 1; i > 0 && days(ds2[i - 1], ds2[i]) === 1; i--) run++;
     return run;
   }
+
+  // '최근 기록' 목록에 보일 날: 오늘까지 14일, 새 날짜부터 (예전 기록은 지우지 않고 달력에 남음)
+  const lastTwoWeeks = (dates, today) => (dates || []).filter(d => days(d, today) < 14).sort().reverse();
 
   // 📸 사진으로 인증한 날 (출석한 날만, 겹치지 않게)
   const shotDays = c => [...new Set(c.shots || [])].filter(d => (c.dates || []).includes(d));
@@ -124,8 +161,8 @@
   }
 
   const CommunityLogic = {
-    LIMITS, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, checkGroupName, checkPost, checkComment,
-    checkEmail, checkPassword, weekStart, streakOf, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
+    LIMITS, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment,
+    checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;
   else self.CommunityLogic = CommunityLogic;

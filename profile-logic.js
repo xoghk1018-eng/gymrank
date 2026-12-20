@@ -36,6 +36,20 @@
 
   const fatText = f => (f === 'unknown' ? '모름' : f + '%');
 
+  // ---------- 운동 루틴 ----------
+  // prof.routine = 'none'(루틴 없음) 또는 1~7일차 글자 7개(['등,팔', '가슴', '쉬는날', ...], 안 적은 날은 ''). 배열 속 배열은 Firebase가 못 받아서 쉼표로 묶음
+  const ROUTINE = ['등', '가슴', '하체', '팔', '복근', '쉬는날'], REST_DAY = '쉬는날';
+  function normRoutine(raw) {
+    if (raw === 'none') return 'none';
+    if (!Array.isArray(raw)) return null;
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const parts = [...new Set(String(raw[i] ?? '').split(','))].filter(p => ROUTINE.includes(p));
+      return parts.includes(REST_DAY) ? REST_DAY : parts.join(',');
+    });
+    return days.some(Boolean) ? days : null;
+  }
+  const checkRoutine = raw => (normRoutine(raw) ? '' : "루틴을 하루라도 고르거나 '루틴 없음'을 눌러 주세요.");
+
   // ---------- 캐릭터 꾸미기 (2026-12-19) ----------
   // 색은 '#rrggbb'. 목록 밖 색도 직접 고르기로 쓸 수 있다.
   const opts = list => list.map(([id, name]) => ({ id, name }));
@@ -118,7 +132,7 @@
     return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
   }
 
-  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
+  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

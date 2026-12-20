@@ -8,6 +8,9 @@
   let groups = [];         // 내 그룹들
   let gotGroups = false;   // 그룹 목록을 한 번이라도 받았는지
   let stopGroups = null;
+  let pals = [];           // 친구 문서들 [{uids, from, ok}] (받은 요청·보낸 요청 포함)
+  let gotPals = false;
+  let stopPals = null;
   let cards = {};          // uid → 카드 (멤버들 얼굴·출석)
   let cardsKey = '';
   let notice = '';         // 그룹 목록 위에 잠깐 보이는 안내
@@ -36,7 +39,11 @@
     // 글쓰기 창
     D.$('pdGo').addEventListener('click', sendPost);
     D.$('pdText').addEventListener('input', () => { D.$('pdCount').textContent = `${D.$('pdText').value.trim().length}/${CL.LIMITS.post}`; D.$('pdErr').textContent = ''; });
-    for (const id of ['grpNew', 'grpJoin', 'postDlg']) D.$(id).addEventListener('click', e => { if (e.target.closest('[data-close]')) D.$(id).close(); });
+    // 친구 추가 창
+    D.$('faGo').addEventListener('click', addStep);
+    D.$('faCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } });
+    D.$('faCode').addEventListener('input', () => { addPeek = null; D.$('faPeek').hidden = true; D.$('faGo').textContent = '확인'; D.$('faErr').textContent = ''; });
+    for (const id of ['grpNew', 'grpJoin', 'postDlg', 'frAdd']) D.$(id).addEventListener('click', e => { if (e.target.closest('[data-close]')) D.$(id).close(); });
     D.$('grpMore').addEventListener('click', onMore);
     // 커뮤니티 화면 안의 버튼 (목록·그룹 화면)
     D.$('s-community').addEventListener('click', onClick);
@@ -63,6 +70,11 @@
     if (k === 'account') D.openAccount();
     else if (k === 'new') openNew();
     else if (k === 'join') openJoin();
+    else if (k === 'fadd') openAdd();
+    else if (k === 'fcopy') copyMine(a);
+    else if (k === 'fyes') answer(a, true);
+    else if (k === 'fno') answer(a, false);
+    else if (k === 'fdrop') dropPal(a.dataset.uid, a.dataset.sent === '1');
     else if (k === 'group') openGroup(a.dataset.gid);
     else if (k === 'back') { closeGroup(); render(); scrollTo(0, 0); }
     else if (k === 'invite' && G && G.group) showCode(G.group.name, G.group.code, true);
@@ -82,13 +94,16 @@
     const m = ready() ? D.me() : null, now = m ? m.uid : null;
     if (now !== uid) {
       if (stopGroups) { stopGroups(); stopGroups = null; }
+      if (stopPals) { stopPals(); stopPals = null; }
       closeGroup();
+      pals = []; gotPals = false; badge();
       uid = now; groups = []; gotGroups = false; cards = {}; cardsKey = ''; bragOff.clear();
       if (uid) {
         stopGroups = Cloud.watchMyGroups(uid, list => {
           groups = list.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); gotGroups = true;
           loadCards(); render();
         }, () => { gotGroups = true; render(); });
+        stopPals = Cloud.watchFriends(uid, list => { pals = list; gotPals = true; badge(); loadCards(); render(); }, () => { gotPals = true; render(); });
       }
     }
     render();
@@ -98,8 +113,8 @@
 
   // 그룹 멤버들의 카드 (오늘 운동한 사람 수). 멤버가 바뀌었거나 탭을 다시 열면 새로 받는다.
   async function loadCards(force) {
-    if (!uid || !groups.length) return;
-    const all = [...new Set(groups.flatMap(g => g.members || []))].sort(), key = all.join(',');
+    if (!uid || (!groups.length && !pals.length)) return;
+    const all = [...new Set([...groups.flatMap(g => g.members || []), ...pals.flatMap(f => f.uids)])].sort(), key = all.join(',');
     if (!force && key === cardsKey) return;
     cardsKey = key;
     try { Object.assign(cards, await Cloud.getCards(all)); render(); } catch (e) { /* 인터넷이 없으면 지난 숫자 그대로 */ }
@@ -132,7 +147,77 @@
     const list = !gotGroups ? `<p class="hint">불러오는 중…</p>`
       : !groups.length ? `<p class="hint">아직 그룹이 없어요. 친구와 그룹을 만들어 보세요.</p>`
       : `<ul class="grps">${groups.map(g => `<li><button type="button" class="grp" data-cm="group" data-gid="${esc(g.gid)}"><span class="ge">${esc(g.emoji)}</span><b>${esc(g.name)}</b><small>${(g.members || []).length}명 · 오늘 ${doneCount(g)}명 운동</small></button></li>`).join('')}</ul>`;
-    el.innerHTML = `${notice ? `<p class="cm-note" role="status">${esc(notice)}</p>` : ''}<div class="card"><h2>내 그룹</h2>${list}<div class="cm-btns"><button class="go" type="button" data-cm="new">+ 그룹 만들기</button><button class="ghost" type="button" data-cm="join">초대 코드로 들어가기</button></div></div>`;
+    el.innerHTML = `${notice ? `<p class="cm-note" role="status">${esc(notice)}</p>` : ''}<div class="card"><h2>내 그룹</h2>${list}<div class="cm-btns"><button class="go" type="button" data-cm="new">+ 그룹 만들기</button><button class="ghost" type="button" data-cm="join">초대 코드로 들어가기</button></div></div>${palsHtml()}`;
+  }
+
+  // ---------- 친구 ----------
+  // 아래 메뉴 '커뮤니티'에 받은 친구 요청 수
+  function badge() {
+    const n = uid ? CL.friendSplit(pals, uid).got.length : 0, t = document.querySelector('.tab[data-tab="community"]');
+    if (!t) return;
+    if (n) { t.dataset.n = n > 9 ? '9+' : n; t.setAttribute('aria-label', `커뮤니티, 친구 요청 ${n}개`); }
+    else { delete t.dataset.n; t.removeAttribute('aria-label'); }
+  }
+  function palsHtml() {
+    const esc = D.esc, t = D.today(), s = CL.friendSplit(pals, uid), code = CL.showFriendCode(D.me()?.code);
+    const byName = l => [...l].sort((a, b) => (nameOf(a) < nameOf(b) ? -1 : 1));
+    const got = byName(s.got).map(u => `<li class="fr-ask">${face(u, 'sm')}<b>${esc(nameOf(u))}</b><button class="go gp-sm" type="button" data-cm="fyes" data-uid="${esc(u)}">수락</button><button class="ghost gp-sm" type="button" data-cm="fno" data-uid="${esc(u)}">거절</button></li>`).join('');
+    const on = byName(s.friends).map(u => `<li><button type="button" class="gp-row" data-cm="member" data-uid="${esc(u)}">${face(u)}<b>${esc(nameOf(u))}</b><small>${(cardOf(u)?.dates || []).includes(t) ? '✓ 오늘 운동' : '오늘은 아직'}</small></button><button class="fr-x" type="button" data-cm="fdrop" data-uid="${esc(u)}" aria-label="${esc(nameOf(u))} 친구 끊기">✕</button></li>`).join('');
+    const sent = byName(s.sent).map(u => `<li><div class="gp-row">${face(u, 'sm')}<b>${esc(nameOf(u))}</b><small>수락 기다리는 중</small></div><button class="fr-x" type="button" data-cm="fdrop" data-sent="1" data-uid="${esc(u)}" aria-label="${esc(nameOf(u))}에게 보낸 요청 취소">✕</button></li>`).join('');
+    return `<div class="card" id="frCard"><h2>친구${s.friends.length ? ` ${s.friends.length}명` : ''}</h2>
+      <div class="fc-row"><span>내 코드</span><b class="${code ? 'on' : ''}">${code || '만드는 중…'}</b>${code ? '<button class="ghost gp-sm" type="button" data-cm="fcopy">복사</button>' : ''}</div>
+      ${got ? `<p class="fr-sub">친구 요청이 왔어요</p><ul class="fr-list">${got}</ul>` : ''}
+      ${!gotPals ? '<p class="hint">불러오는 중…</p>' : on ? `<ul class="fr-list">${on}</ul>` : got || sent ? '' : '<p class="hint">아직 친구가 없어요. 내 코드를 알려 주거나 친구 코드를 적어 보세요.</p>'}
+      ${sent ? `<p class="fr-sub">보낸 요청</p><ul class="fr-list">${sent}</ul>` : ''}
+      <div class="cm-btns"><button class="go" type="button" data-cm="fadd">+ 친구 추가</button></div></div>`;
+  }
+  const palErr = e => (e && e.code === 'permission-denied' ? '지금은 할 수 없어요. 화면을 새로 열고 다시 해 주세요.' : Cloud.errText(e));
+  async function copyMine(b) {
+    try { await navigator.clipboard.writeText(CL.showFriendCode(D.me().code)); b.textContent = '복사됨'; } catch (e) { b.textContent = '길게 눌러 복사'; }
+    setTimeout(() => { b.textContent = '복사'; }, 1800);
+  }
+  let addPeek = null; // {uid, code}
+  function openAdd() {
+    addPeek = null; D.$('faCode').value = ''; D.$('faErr').textContent = ''; D.$('faPeek').hidden = true; D.$('faGo').textContent = '확인'; D.$('faGo').disabled = false;
+    D.$('frAdd').showModal(); D.$('faCode').focus();
+  }
+  async function addStep() {
+    const err = D.$('faErr'), b = D.$('faGo'), code = CL.normCode(D.$('faCode').value);
+    if (b.disabled) return;
+    if (!addPeek) { // 1) 코드 확인 → 누구인지 보여 주기
+      const bad = CL.checkFriendCode(code); err.textContent = bad; if (bad) return;
+      b.disabled = true; err.textContent = '찾는 중…';
+      try {
+        const p = await Cloud.findFriend(code);
+        if (CL.normCode(D.$('faCode').value) !== code) { err.textContent = ''; return; } // 찾는 사이에 코드를 고침
+        if (!p) { err.textContent = '없는 코드예요.'; return; }
+        if (p.card) cards[p.uid] = p.card;
+        err.textContent = CL.friendProblem(pals, uid, p.uid);
+        if (p.uid !== uid) { D.$('faPeek').textContent = (p.card && p.card.id) || '이름을 아직 안 적은 친구'; D.$('faPeek').hidden = false; }
+        if (!err.textContent) { addPeek = { uid: p.uid, code }; b.textContent = CL.friendSplit(pals, uid).got.includes(p.uid) ? '수락하기' : '친구 요청 보내기'; }
+      } catch (e) { err.textContent = palErr(e); } finally { b.disabled = false; }
+      return;
+    }
+    b.disabled = true; err.textContent = '보내는 중…'; // 2) 요청 (상대가 먼저 보냈으면 바로 수락)
+    const to = addPeek;
+    try {
+      if (CL.friendSplit(pals, uid).got.includes(to.uid)) await Cloud.acceptFriend(uid, to.uid);
+      else await Cloud.askFriend(uid, to.uid, to.code);
+      D.sound('big'); D.$('frAdd').close();
+    } catch (e) { err.textContent = palErr(e); } finally { b.disabled = false; }
+  }
+  async function answer(b, yes) {
+    const other = b.dataset.uid;
+    if (yes && CL.friendSplit(pals, uid).friends.length >= CL.LIMITS.friends) { notice = `친구는 ${CL.LIMITS.friends}명까지 추가할 수 있어요.`; render(); return; }
+    b.disabled = true; notice = '';
+    try { await (yes ? Cloud.acceptFriend(uid, other) : Cloud.dropFriend(uid, other)); if (yes) D.sound('big'); }
+    catch (e) { notice = palErr(e); render(); }
+  }
+  async function dropPal(other, sent) {
+    const ok = await D.ask(sent ? `${nameOf(other)}님에게 보낸 친구 요청을 취소할까요?` : `${nameOf(other)}님과 친구를 끊을까요?`, sent ? '요청 취소' : '친구 끊기', '그대로 두기');
+    if (!ok) return;
+    notice = '';
+    try { await Cloud.dropFriend(uid, other); } catch (e) { notice = palErr(e); render(); }
   }
 
   // ---------- 그룹 만들기 ----------

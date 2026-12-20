@@ -173,7 +173,7 @@ class Mascot {
       skin: mat('#f0c39c', 0.55), skinDark: mat('#c98f6a', 0.65),
       top: cloth('#3b5bdb'), bottom: cloth('#24272d'),
       hair: mat('#2a211c', 0.48, 0, { side: DoubleSide }), brow: mat('#2a211c', 0.75),
-      shoe: mat('#f7f7f9', 0.45), sole: mat('#c9ced8', 0.7), band: mat(RANKS[0], 0.4), string: mat('#f4f4f4', 0.6),
+      shoe: mat('#f7f7f9', 0.45), sole: mat('#c9ced8', 0.7), cupWater: mat('#4fb4ff', 0.2), band: mat(RANKS[0], 0.4), string: mat('#f4f4f4', 0.6),
       sclera: phys('#f8f6f2', 0.3, { clearcoat: 1, clearcoatRoughness: 0.08 }),
       iris: phys('#4a2c1f', 0.3, { clearcoat: 1, clearcoatRoughness: 0.05 }), pupil: phys('#0b0b0d', 0.2, { clearcoat: 1 }),
       shine: new MeshBasicMaterial({ color: 0xffffff }), lash: mat('#1d1614', 0.6),
@@ -181,7 +181,8 @@ class Mascot {
       frame: mat('#1e1c22', 0.3), gold: mat('#caa24a', 0.28, 0.9),
       lens: phys('#dfe9ff', 0.05, { transparent: true, opacity: 0.16, depthWrite: false }),
       shades: phys('#0d0f14', 0.08, { metalness: 0.4, clearcoat: 1, transparent: true, opacity: 0.94 }),
-      dark: mat('#2b2d31', 0.4), chrome: mat('#d3d6db', 0.22, 1), pad: mat('#d92b1b', 0.5),
+      plate: mat('#2b2d31', 0.4), plate2: mat('#2b2d31', 0.4), bar: mat('#d3d6db', 0.22, 1), // 손에 드는 바벨·덤벨 (gear가 단계 색으로 바꿈)
+      panel: mat('#1f4fd1', 0.4), dark: mat('#2b2d31', 0.4), chrome: mat('#d3d6db', 0.22, 1), pad: mat('#d92b1b', 0.5),
     };
     this.shape = { tall: 1, wide: 1, fat: 0, muscle: 0.2 };
     this.shx = 0.3;
@@ -241,21 +242,52 @@ class Mascot {
   props() {
     const M = this.M, P = this.P = {};
     const bar = P.barbell = new Group(); this.root.add(bar);
-    cylX(0.04, 2.9, M.chrome, [0, 0, 0], bar);
-    for (const sx of [-1, 1]) { cylX(0.42, 0.14, M.dark, [sx * 1.25, 0, 0], bar); cylX(0.3, 0.1, M.dark, [sx * 1.1, 0, 0], bar); cylX(0.07, 0.06, M.chrome, [sx * 1.0, 0, 0], bar); }
+    cylX(0.04, 2.9, M.bar, [0, 0, 0], bar);
+    for (const sx of [-1, 1]) { cylX(0.42, 0.14, M.plate, [sx * 1.25, 0, 0], bar); cylX(0.3, 0.1, M.plate2, [sx * 1.1, 0, 0], bar); cylX(0.07, 0.06, M.chrome, [sx * 1.0, 0, 0], bar); }
     P.dbs = [0, 1].map(() => {
       const g = new Group(); this.root.add(g);
-      cylX(0.035, 0.42, M.chrome, [0, 0, 0], g);
-      for (const sx of [-1, 1]) cylX(0.14, 0.1, M.dark, [sx * 0.17, 0, 0], g, G.hexX);
+      cylX(0.035, 0.42, M.bar, [0, 0, 0], g);
+      for (const sx of [-1, 1]) cylX(0.14, 0.1, M.plate, [sx * 0.17, 0, 0], g, G.hexX);
       return g;
     });
     const b = P.bench = new Group(); this.root.add(b);
     box([0.62, 2.2, 0.14], M.pad, [0, 0.15, 0.48], b);
     for (const y of [-0.7, 1.0]) { box([0.12, 0.12, 0.42], M.dark, [0, y, 0.21], b); box([0.6, 0.12, 0.06], M.dark, [0, y, 0.03], b); }
     for (const sx of [-1, 1]) box([0.08, 0.08, 1.5], M.dark, [sx * 0.72, 0.55, 0.75], b);
+    // 체육관 기구에서 손발과 같이 움직이는 부품 (make_tiers.py 의 @moves 부분. 기구 그림은 -nobar 로 바뀜)
+    const rod = (r, m, p) => mesh(G.cylC, m, [0, 0, 0], [r, r, 1], p);
+    const mk = P.mach = {}, grp = k => { mk[k] = new Group(); this.root.add(mk[k]); return mk[k]; };
+    for (const k of ['chestpress', 'shoulder']) {
+      const g = grp(k);
+      P[k] = [-1, 1].map(() => ({ a: rod(0.036, M.panel, g), b: rod(0.036, M.panel, g), grip: rod(0.034, M.dark, g), disc: k === 'shoulder' ? cylX(0.2, 0.07, M.plate, [0, 0, 0], g) : null }));
+    }
+    const lat = grp('latpull');
+    P.lat = { cable: rod(0.011, M.chrome, lat), bar: cylX(0.03, 1.13, M.bar, [0, 0, 0], lat), ends: [0, 1].map(() => rod(0.033, M.dark, lat)) };
+    const row = grp('rower');
+    P.row = { seat: box([0.36, 0.33, 0.09], M.pad, [0, 0, 0], row), bar: cylX(0.028, 0.62, M.bar, [0, 0, 0], row), cable: rod(0.011, M.chrome, row) };
+    const sled = P.sled = new Group(); grp('legpress').add(sled);
+    box([0.76, 0.09, 0.65], M.panel, [0, 0, 0], sled).rotation.x = -35 * Math.PI / 180;
+    cylX(0.03, 1.46, M.bar, [0, -0.05, 0.04], sled);
+    for (const sx of [-1, 1]) { cylX(0.236, 0.07, M.plate, [sx * 0.6, -0.05, 0.04], sled); cylX(0.164, 0.07, M.plate2, [sx * 0.67, -0.05, 0.04], sled); }
+    const bk = grp('bike');
+    P.bike = [-1, 1].map(() => ({ arm: rod(0.024, M.chrome, bk), pedal: box([0.16, 0.13, 0.045], M.dark, [0, 0, 0], bk) }));
+    const cup = P.cup = new Group(); this.root.add(cup); // 물컵
+    mesh(G.cylC, M.sole, [0, 0, 0], [0.075, 0.075, 0.17], cup); mesh(G.cylC, M.cupWater, [0, 0, 0.083], [0.062, 0.062, 0.01], cup);
     const pu = P.pullup = new Group(); this.root.add(pu);
     cylX(0.05, 2.4, M.chrome, [0, 0, 3.3], pu);
     for (const sx of [-1, 1]) box([0.1, 0.1, 3.4], M.dark, [sx * 1.2, 0, 1.65], pu);
+  }
+
+  // 손에 드는 바벨·덤벨을 기구 단계(1~5)에 맞춘다: 원판, 안쪽 원판, 봉, 봉 금속, 빛남
+  gear(lv, kind) {
+    if (lv + kind === this.gearKey) return;
+    this.gearKey = lv + kind;
+    let [p, p2, b, metal, glow, panel, pad] = GEAR[lv - 1] || GEAR[2]; const M = this.M;
+    if (lv === 3 && PLATES[kind]) { p = PLATES[kind]; p2 = '#f0b400'; } // 스틸은 기구마다 원판 색이 다름
+    M.panel.color.set(panel); M.pad.color.set(pad);
+    M.plate.color.set(p); M.plate2.color.set(p2); M.bar.color.set(b);
+    M.bar.metalness = metal; M.bar.roughness = metal ? 0.22 : 0.7;
+    for (const [m, c] of [[M.plate, p], [M.plate2, p2]]) { m.emissive.set(c); m.emissiveIntensity = glow; }
   }
 
   // look: ProfileLogic.normLook 값, rank: 0~4, shape: ProfileLogic.bodyShape 값 {tall, wide, fat, muscle}
@@ -651,13 +683,22 @@ class Mascot {
     P.barbell.visible = ['bench', 'deadlift', 'squat'].includes(kind);
     P.dbs.forEach(d => (d.visible = kind === 'curl'));
     P.bench.visible = frames && kind === 'bench';
-    P.pullup.visible = frames && kind === 'pullup';
+    P.pullup.visible = frames && kind === 'pullup'; P.cup.visible = kind === 'drink';
+    for (const k in P.mach) P.mach[k].visible = k === kind;
     const s = (1 - Math.cos(2 * Math.PI * t)) / 2;
     const fx = 0.13 + 0.07 * w, hx = this.shx + 0.07 + 0.05 * f; // 발 벌림, 늘어뜨린 손 (엉덩이 바깥)
     const feet = (x = fx) => [[-x, 0, 0.08], [x, 0, 0.08]];
     if (kind === 'idle') {
       const bz = STAND + Math.sin(2 * Math.PI * t) * 0.012;
       this.pose(V(0, 0, bz), 0, [[-hx, 0.02, bz - 0.6], [hx, 0.02, bz - 0.6]], feet(), [0, 1, 0], [0, -1, 0], Math.sin(2 * Math.PI * t) * 0.02);
+    } else if (kind === 'rest') { // 무릎 짚고 숨 고르기
+      const puff = Math.sin(2 * Math.PI * t), p = (38 - 3 * puff) * deg, bz = STAND - 0.17 + puff * 0.015, fw = 0.22 + 0.06 * w;
+      this.pose(V(0, 0.02, bz), p, [[-0.25, -0.32, 0.72], [0.25, -0.32, 0.72]], feet(fw), [1, 0.5, 0.2], [0.2, -1, 0], -0.1 + 0.06 * puff);
+    } else if (kind === 'drink') { // 컵을 들어 마시고 내리기
+      const up = smooth(0.15, 0.4, t) - smooth(0.75, 0.95, t), bz = STAND;
+      const hand = [lerp(hx - 0.06, 0.1, up), lerp(-0.34, -0.36, up), lerp(bz - 0.2, bz + 0.6, up)];
+      P.cup.position.set(hand[0] - 0.05 * up, hand[1] - 0.05, hand[2] + 0.04); P.cup.rotation.x = 0.75 * up;
+      this.pose(V(0, 0, bz), -3 * deg * up, [[-hx, 0.02, bz - 0.6], hand], feet(), [0.8, 0.5, -0.6], [0, -1, 0], -0.22 * up);
     } else if (kind === 'walk' || kind === 'run') {
       const run = kind === 'run', a = Math.sin(2 * Math.PI * t);
       const [stride, lift, swing] = run ? [0.42, 0.2, 0.32] : [0.3, 0.12, 0.22];
@@ -688,6 +729,40 @@ class Mascot {
     } else if (kind === 'pullup') {
       const bz = 2.08 + 0.62 * s;
       this.pose(V(0, 0, bz), 0, [[-0.5, 0, 3.3], [0.5, 0, 3.3]], [[-0.14, 0.3, bz - 1.42], [0.14, 0.3, bz - 1.42]], [1, 0.5, 0], [0, -1, 0], -0.12);
+    } else if (kind === 'pullbar') { // 체육관 턱걸이 바 (봉 높이 2.91)
+      const bz = 1.72 + 0.46 * s;
+      this.pose(V(0, 0.17, bz), -4 * deg, [[-0.49, 0, 2.89], [0.49, 0, 2.89]], [[-0.13, 0.42, bz - 1.4], [0.13, 0.42, bz - 1.4]], [1, 0.5, 0], [0, -1, 0], -0.15);
+    } else if (kind === 'chestpress' || kind === 'shoulder') { // 앉아서 앞으로 / 위로 밀기
+      const up = kind === 'shoulder', hx = up ? 0.5 : 0.44, hy = up ? -0.06 : -0.3 - 0.5 * s, hz = up ? 1.74 + 0.58 * s : 1.42;
+      this.pose(V(0, 0.06, 1.3), 0, [[-hx, hy, hz], [hx, hy, hz]], [[-0.24, -0.5, 0.08], [0.24, -0.5, 0.08]], up ? [1, 0.2, -0.6] : [1, 0.2, -0.3], [0.2, -1, 0.3], 0);
+      P[kind].forEach((q, i) => {
+        const sx = i ? 1 : -1, piv = V(sx * 0.31, 0.67, up ? 1.42 : 1.64), el = up ? V(sx * 0.73, 0.36, hz - 0.32) : V(sx * 0.62, hy + 0.5, hz + 0.16), end = V(sx * (hx + 0.2), hy, hz);
+        Mascot.seg(q.a, piv, el); Mascot.seg(q.b, el, end); Mascot.seg(q.grip, end, V(sx * (hx - 0.1), hy, hz));
+        if (q.disc) q.disc.position.set(sx * 0.8, el.y, el.z);
+      });
+    } else if (kind === 'latpull') { // 봉을 가슴까지 당기기
+      const bz = 2.3 - 0.62 * s, by = 0.1 - 0.12 * s;
+      this.pose(V(0, 0.24 + 0.05 * s, 1.3), -8 * deg * s, [[-0.48, by, bz], [0.48, by, bz]], [[-0.24, -0.34, 0.08], [0.24, -0.34, 0.08]], [1, 0.4, -0.6], [0.2, -1, 0.3], -0.12);
+      P.lat.bar.position.set(0, by, bz); Mascot.seg(P.lat.cable, V(0, 0.145, 2.65), V(0, by, bz));
+      P.lat.ends.forEach((e, i) => { const sx = i ? 1 : -1; Mascot.seg(e, V(sx * 0.55, by, bz), V(sx * 0.75, by, bz - 0.12)); });
+    } else if (kind === 'rower') { // 밀면서 당기기: 다리 → 몸 → 팔
+      const leg = smooth(0, 0.75, s), arm = smooth(0.45, 1, s), hipY = 0.14 + 0.5 * leg, pitch = (24 - 40 * smooth(0.2, 1, s)) * deg;
+      const body = V(0, hipY - 0.5 * Math.sin(pitch), 0.63 + 0.5 * Math.cos(pitch)), hy = body.y - lerp(0.82, 0.24, arm), hz = 1.0 + 0.08 * s;
+      this.pose(body, pitch, [[-0.2, hy, hz], [0.2, hy, hz]], [[-0.18, -0.36, 0.5], [0.18, -0.36, 0.5]], [0.5, 0.6, -0.8], [0.15, -0.3, 1], -pitch * 0.6);
+      P.row.seat.position.set(0, hipY, 0.46); P.row.bar.position.set(0, hy, hz); Mascot.seg(P.row.cable, V(0, -0.62, 0.7), V(0, hy, hz));
+    } else if (kind === 'legpress') { // 기대앉아 발판 밀기
+      const hip = V(0, 0.34, 0.6), p = -40 * deg, body = V(0, hip.y - 0.5 * Math.sin(p), hip.z + 0.5 * Math.cos(p)), len = 0.66 + 0.38 * s;
+      const fy = hip.y - 0.88 * len, fz = hip.z + 0.48 * len;
+      this.pose(body, p, [[-0.42, 0.3, 0.52], [0.42, 0.3, 0.52]], [[-0.18, fy, fz], [0.18, fy, fz]], [1, 0.4, 0], [0.25, 0.2, 1], 0.35);
+      P.sled.position.set(0, fy - 0.07, fz + 0.06);
+    } else if (kind === 'bike') { // 페달 밟기
+      const ft = [];
+      P.bike.forEach((q, i) => {
+        const a = 2 * Math.PI * t + (i ? Math.PI : 0), sx = i ? 1 : -1, y = -0.07 - 0.18 * Math.sin(a), z = 0.45 + 0.18 * Math.cos(a);
+        q.pedal.position.set(sx * 0.24, y, z); Mascot.seg(q.arm, V(sx * 0.13, -0.07, 0.45), V(sx * 0.14, y, z)); ft.push([sx * 0.24, y + 0.04, z + 0.1]);
+      });
+      const p = 26 * deg, hip = V(0, 0.33, 1.17);
+      this.pose(V(0, hip.y - 0.5 * Math.sin(p), hip.z + 0.5 * Math.cos(p)), p, [[-0.34, -0.38, 1.46], [0.34, -0.38, 1.46]], ft, [0.8, 0.4, -0.6], [0.1, -1, 0.3], -0.3);
     } else if (kind === 'curl') {
       const bz = STAND, a = (10 + 130 * s) * deg, hands = [];
       [-1, 1].forEach((sx, i) => {
@@ -705,6 +780,11 @@ const b2t = (x, y, z) => V(x, z, -y); // 블렌더 좌표 → three.js 좌표
 const HEAD_Z = STAND + NECK + HEAD_UP;  // 서 있을 때 머리 가운데 높이
 
 // mode: 'iso' 체육관(기구 그림과 같은 쿼터뷰, 칸 가운데가 그림 아래에서 1/4), 'orbit' 꾸미기(돌려 보기), 'splash' 로딩 화면, 'snap' 사진
+const GEAR = [ // 나무(돌 원판), 무쇠, 스틸, 카본, 최신식
+  ['#8b8a84', '#77766f', '#b98549', 0, 0, '#b98549', '#d8b98a'], ['#3a3433', '#5a4a42', '#77726d', 0.8, 0, '#5b5552', '#7a4526'], ['#2b2d31', '#2b2d31', '#d3d6db', 1, 0, '#1f4fd1', '#d92b1b'],
+  ['#1b1c21', '#e0262b', '#dfe3ea', 1, 0, '#17181c', '#d11f2a'], ['#19c8ff', '#9a6bff', '#bfe9ff', 0.6, 0.3, '#eef3fb', '#2b3a66'],
+];
+const PLATES = { bench: '#2f9e44', squat: '#1f4fd1', deadlift: '#d92b1b', shoulder: '#2f9e44', legpress: '#2f9e44' };
 function createView(canvas, mode = 'orbit') {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: mode === 'snap' });
   renderer.setClearColor(0x000000, 0);
@@ -764,6 +844,7 @@ function createView(canvas, mode = 'orbit') {
   return {
     char: ch, orbit, renderer,
     set: o => ch.set(o),
+    gear: (lv, kind) => ch.gear(lv, kind),
     pose: (kind, t) => ch.act(kind, t, mode !== 'iso'),
     // 꾸미기 화면: 몸 전체 / 얼굴 가까이 볼 때 카메라 거리·높이
     framing: zoom => zoom === 'face'

@@ -2,7 +2,7 @@
 // 규칙(무엇을 어디에 놓을 수 있나)은 gym-logic.js, 저장·상점·메뉴는 index.html 이 맡는다.
 // 그림 약속은 blender/make_gym_anim.py 맨 위 설명을 따른다.
 (function () {
-  const G = self.GymLogic;
+  const G = self.GymLogic, L = self.GymLife;
   const W = 96;             // 칸 하나 가로(세계 좌표 px)
   const CH = 1.5 * W;       // 캐릭터 그림 크기 (384px 그림 = 칸 1.5개)
   const WALL = 1.7 * W;     // 벽 높이
@@ -13,18 +13,29 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
-  let st, world, room, meEl, shadowEl, gym = { size: G.SIZE, items: [] }, rank = 0, view = {};
+  let st, world, room, meEl, shadowEl, sayEl, gym = { size: G.SIZE, items: [] }, rank = 0, view = {};
+  let life = L.full(), hold = false, onDone = null, onLife = null, isFull = () => false, want = null; // 체력·수분, 바뀔 때 알릴 곳, 쉬고 나서 할 운동(기구 id)
+  const talk = { text: '', until: 0, next: 0 };      // 한마디
   let cam = { x: 0, y: 0, z: 1 }, fittedFor = 0, raf = 0, last = 0, active = false;
   const me = { x: 2, y: 2, mode: 'idle', path: [], target: null, until: 0, face: 'f', flip: false, dist: 0, ex: null, ang: Math.PI / 2 };
   // 3D 캐릭터 (char3d.js 가 준비되면 그림 줄 대신 씀). 기구에서 운동할 때 자리·동작은 make_gym_anim.py 와 같음
   let c3 = null, look = {};
   const EX = {
-    bench: { pose: 'bench', loc: [0, -0.15, 0], turn: 0, period: 1 },
-    squat: { pose: 'squat', loc: [0, 0, 0.03], turn: 0, period: 1 },
-    dumbbell: { pose: 'curl', loc: [0, -0.5, 0], turn: 0, period: 1 },
-    treadmill: { pose: 'run', loc: [0, -0.06, 0.1], turn: Math.PI, period: 8 / 14 },
+    bench: { name: '벤치프레스', pose: 'bench', loc: [0, -0.15, 0], turn: 0, period: 1 },
+    squat: { name: '스쿼트', pose: 'squat', loc: [0, 0, 0.03], turn: 0, period: 1 },
+    dumbbell: { name: '덤벨 컬', pose: 'curl', loc: [0, -0.5, 0], turn: 0, period: 1 },
+    treadmill: { name: '러닝', pose: 'run', loc: [0, -0.06, 0.1], turn: Math.PI, period: 8 / 14 },
+    pullup: { name: '턱걸이', pose: 'pullbar', loc: [0, 0, 0], turn: 0, period: 1.9 },
+    deadlift: { name: '데드리프트', pose: 'deadlift', loc: [0, 0, 0.03], turn: 0, period: 1.7 },
+    chestpress: { name: '체스트프레스', pose: 'chestpress', loc: [0, 0, 0], turn: 0, period: 1.6 },
+    shoulder: { name: '숄더프레스', pose: 'shoulder', loc: [0, 0, 0], turn: 0, period: 1.6 },
+    latpull: { name: '랫풀다운', pose: 'latpull', loc: [0, 0, 0], turn: 0, period: 1.6 },
+    legpress: { name: '레그프레스', pose: 'legpress', loc: [0, 0, 0], turn: 0, period: 1.8 },
+    bike: { name: '자전거', pose: 'bike', loc: [0, 0, 0], turn: 0, period: 0.8 },
+    rower: { name: '로잉', pose: 'rower', loc: [0, 0, 0], turn: 0, period: 1.7 },
   };
-  const NOBAR = ['bench', 'squat']; // 3D 캐릭터가 자기 바벨을 들므로 바벨 없는 기구 그림으로 바꿈
+  const NOBAR = ['bench', 'squat', 'deadlift', 'chestpress', 'shoulder', 'latpull', 'legpress', 'bike', 'rower']; // 움직이는 부품을 3D 캐릭터가 그리므로 그 부품이 없는 그림으로 바꿈
+  const BAKED = ['dumbbell', 'treadmill', 'bench']; // 3D를 못 켤 때 쓰는 운동 그림(img/char)이 있는 기구
   function start3d() {
     if (c3 || !self.Char3D || !world) return;
     try {
@@ -40,49 +51,10 @@
   function setChar(o) { look = { ...look, ...o }; if (c3) c3.set({ ...look, rank }); }
 
   // ---------- 방 (바닥 하나로 이어짐 + 뒷벽 두 개) ----------
-  function roomSvg(n) {
-    const top = [0, -W / 4], right = [n * W / 2, n * W / 4 - W / 4], bottom = [0, n * W / 2 - W / 4], left = [-n * W / 2, n * W / 4 - W / 4];
-    const L = left[0] - 4, T = top[1] - WALL - 4, Wd = n * W + 8, Hd = bottom[1] + 18 - T;
-    const p = a => a.map(v => v.join(',')).join(' ');
-    const up = (v, h) => [v[0], v[1] - h];
-    const half = n * W / 2;
-    const win = [];
-    for (let t = 0.7; t + 1 < n - 0.3; t += 2.2) win.push(t);
-    const winSvg = win.map(t => `<g transform="translate(${t * W / 2 * 1},0)">
-        <rect x="0" y="${-WALL + 0.32 * W}" width="${0.9 * W / 2 * 2}" height="${0.72 * W}" rx="4" fill="url(#sky)" stroke="#f7f9ff" stroke-width="6"/>
-        <line x1="${0.45 * W}" y1="${-WALL + 0.32 * W}" x2="${0.45 * W}" y2="${-WALL + 1.04 * W}" stroke="#f7f9ff" stroke-width="4"/></g>`).join('');
-    const mirrorW = Math.min(half - 0.6 * W, 2.6 * W);
-    return `<svg class="room" style="left:${L}px;top:${T}px;width:${Wd}px;height:${Hd}px" viewBox="${L} ${T} ${Wd} ${Hd}" aria-hidden="true">
-      <defs>
-        <pattern id="spk" width="22" height="22" patternUnits="userSpaceOnUse">
-          <rect width="22" height="22" fill="#7d838f"/><circle cx="4" cy="6" r="1.3" fill="#a3a9b4"/><circle cx="15" cy="3" r="1" fill="#5f6571"/>
-          <circle cx="11" cy="14" r="1.2" fill="#c4c9d2"/><circle cx="19" cy="17" r="1" fill="#a3a9b4"/><circle cx="6" cy="19" r="1" fill="#5f6571"/></pattern>
-        <radialGradient id="lit" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient>
-        <linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfdaf0"/><stop offset="1" stop-color="#e9eef8"/></linearGradient>
-        <linearGradient id="wr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4ebf8"/><stop offset="1" stop-color="#f6f8fd"/></linearGradient>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb3ff"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient>
-        <linearGradient id="mir" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe9f7"/><stop offset=".45" stop-color="#b8c7de"/><stop offset=".5" stop-color="#f4f8ff"/><stop offset=".56" stop-color="#b8c7de"/><stop offset="1" stop-color="#cbd7ea"/></linearGradient>
-      </defs>
-      <polygon points="${p([left, top, up(top, WALL), up(left, WALL)])}" fill="url(#wl)"/>
-      <polygon points="${p([top, right, up(right, WALL), up(top, WALL)])}" fill="url(#wr)"/>
-      <g transform="matrix(1,-0.5,0,1,${left[0]},${left[1]})">${winSvg}<rect x="0" y="-12" width="${half}" height="12" fill="#3a4152"/></g>
-      <g transform="matrix(1,0.5,0,1,${top[0]},${top[1]})">
-        <rect x="${0.5 * W}" y="${-WALL + 0.24 * W}" width="${mirrorW}" height="${1.2 * W}" rx="6" fill="url(#mir)" stroke="#8b97ad" stroke-width="5"/>
-        <text x="${half - 0.35 * W}" y="${-WALL + 0.62 * W}" text-anchor="end" font-family="Black Han Sans, sans-serif" font-size="${0.34 * W}" fill="#2f6ff0" opacity=".85">GYMRANK</text>
-        <rect x="0" y="-12" width="${half}" height="12" fill="#3a4152"/></g>
-      <polyline points="${p([up(left, WALL), up(top, WALL), up(right, WALL)])}" fill="none" stroke="#b6c2da" stroke-width="5" stroke-linejoin="round"/>
-      <line x1="${top[0]}" y1="${top[1]}" x2="${top[0]}" y2="${top[1] - WALL}" stroke="#c3cde2" stroke-width="2"/>
-      <polygon points="${p([left, bottom, [bottom[0], bottom[1] + 14], [left[0], left[1] + 14]])}" fill="#4c525d"/>
-      <polygon points="${p([bottom, right, [right[0], right[1] + 14], [bottom[0], bottom[1] + 14]])}" fill="#3d424c"/>
-      <polygon points="${p([top, right, bottom, left])}" fill="url(#spk)"/>
-      <polygon points="${p([top, right, bottom, left])}" fill="url(#lit)"/>
-    </svg>`;
-  }
-
   // ---------- 카메라 (끌기·확대) ----------
   function bounds() {
     const n = G.sizeOf(gym);
-    return { l: -n * W / 2, r: n * W / 2, t: -W / 4 - WALL, b: n * W / 2 - W / 4 + 14 };
+    return { l: -(n + 1 + self.GymRoom.GAP) * W / 2, r: (n + 1 + self.GymRoom.GAP) * W / 2, t: -W / 4 - (1 + self.GymRoom.GAP) * W / 2 - WALL, b: n * W / 2 - W / 4 + 14 };
   }
   function clampCam() {
     const b = bounds(), vw = st.clientWidth, vh = st.clientHeight;
@@ -91,7 +63,7 @@
     cam.x = Math.min(cx - b.l * cam.z, Math.max(cx - b.r * cam.z, cam.x));
     cam.y = Math.min(cy - b.t * cam.z, Math.max(cy - b.b * cam.z, cam.y));
   }
-  function applyCam() { world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; }
+  function applyCam() { world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; world.style.setProperty('--iz', 1 / cam.z); }
   // 방 전체가 보이게: 처음 열 때, 넓혔을 때, ⤢ 버튼
   function fit() {
     const vw = st.clientWidth, vh = st.clientHeight;
@@ -113,7 +85,7 @@
     let drag = null, pinch = null, eat = false;
     const local = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     st.addEventListener('pointerdown', e => {
-      if (e.target.closest('.gctl')) return;
+      if (e.target.closest('.gctl, .coach')) return;
       pts.set(e.pointerId, local(e));
       if (pts.size === 1) drag = { id: e.pointerId, sx: local(e)[0], sy: local(e)[1], cx: cam.x, cy: cam.y, moved: false };
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cam.z }; drag = null; eat = true; }
@@ -156,8 +128,10 @@
       const vw = st.clientWidth, vh = st.clientHeight;
       if (b.dataset.zoom === 'fit') fit(); else zoomAt(b.dataset.zoom === 'in' ? 1.25 : 0.8, vw / 2, vh / 2);
     });
+    onLife = view.onLife || null; onDone = view.onDone || null; if (view.isFull) isFull = view.isFull; if (view.life) life = view.life;
     meEl = document.createElement('div'); meEl.className = 'me';
     shadowEl = document.createElement('div'); shadowEl.className = 'me-sh';
+    sayEl = document.createElement('div'); sayEl.className = 'mesay'; sayEl.hidden = true;
     bindPointers();
     if (self.Char3D) setTimeout(start3d); else self.addEventListener('char3d-ready', start3d, { once: true });
   }
@@ -167,20 +141,22 @@
     if (c3 && rk !== rank) c3.set({ rank: rk });
     gym = g; rank = rk; view = v || {};
     const n = G.sizeOf(gym), picking = view.picking;
-    let h = roomSvg(n);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const mates = view.selId ? G.mates(gym, view.selId).map(i => i.id) : []; // 고른 기구와 합칠 수 있는 기구를 반짝이게
+    let h = self.GymRoom.svg(n, G.decorOn(gym, 'bg'), G.decorOn(gym, 'floor'), true);
+    for (let y = -1; y < n; y++) for (let x = -1; x < n; x++) { // -1 은 벽 옆 칸
       const [cx, cy] = pos(x, y), it = G.occupied(gym, x, y) && gym.items.find(i => i.x === x && i.y === y);
-      const cls = (picking && !it ? ' free' : '') + (picking ? ' grid' : '') + (view.selId && it && it.id === view.selId ? ' sel' : '');
-      const label = it ? `${G.item(it.kind).name} (${x + 1},${y + 1})` : `빈 바닥 (${x + 1},${y + 1})`;
+      const cls = (picking && !it && G.usable(x, y, n) ? ' free' : '') + (picking ? ' grid' : '') + (view.selId && it && it.id === view.selId ? ' sel' : '') + (it && mates.includes(it.id) ? ' mate' : '');
+      const label = it ? `${G.itemName(it)} (${x + 2},${y + 2})` : `${G.usable(x, y, n) ? '빈 바닥' : '입구'} (${x + 2},${y + 2})`;
       h += `<button class="tile${cls}" data-tile="${x},${y}" aria-label="${label}" style="left:${cx - W / 2}px;top:${cy - W / 4}px;width:${W}px;height:${W / 2}px"></button>`;
     }
     for (const i of G.drawOrder(gym.items)) {
       const [cx, cy] = pos(i.x, i.y);
       const busy = me.mode === 'ex' && me.ex === i.id;
-      h += `<img class="it${busy && !c3 ? ' using' : ''}${view.selId === i.id ? ' sel' : ''}" data-tile="${i.x},${i.y}" data-id="${String(i.id).replace(/[^\w-]/g, '')}" src="${itemSrc(i, busy)}" alt="" draggable="false" style="left:${cx - W / 2}px;top:${cy - 0.75 * W}px;width:${W}px;height:${W}px;z-index:${(i.x + i.y) * 10 + 5}">`;
+      h += `<img class="it${busy && !c3 && BAKED.includes(i.kind) ? ' using' : ''}${view.selId === i.id ? ' sel' : ''}${mates.includes(i.id) ? ' mate' : ''}" data-tile="${i.x},${i.y}" data-id="${String(i.id).replace(/[^\w-]/g, '')}" src="${itemSrc(i, busy)}" alt="" draggable="false" style="${boxOf(i.kind, cx, cy)};z-index:${(i.x + i.y) * 10 + 25}">`;
+      warm(i);
     }
     world.innerHTML = h;
-    world.append(shadowEl, meEl);
+    world.append(shadowEl, meEl, sayEl);
     fixMe();
     if (st.clientWidth && (sizeChanged || fittedFor !== n)) fit();
     paint(performance.now());
@@ -190,6 +166,7 @@
   function fixMe() {
     const n = G.sizeOf(gym);
     if (me.mode === 'ex' && !gym.items.some(i => i.id === me.ex && i.x === me.x && i.y === me.y)) { me.mode = 'idle'; me.ex = null; me.until = performance.now() + 1500; }
+    if (me.mode === 'drink' && !gym.items.some(i => i.id === me.ex && i.x === me.to[0] && i.y === me.to[1])) { me.mode = 'idle'; me.ex = null; me.until = 0; }
     const tx = Math.round(me.x), ty = Math.round(me.y);
     const blocked = tx >= n || ty >= n || (G.occupied(gym, tx, ty) && !(me.mode === 'ex'));
     if (blocked && me.mode !== 'walk') {
@@ -204,50 +181,96 @@
   }
 
   // ---------- 캐릭터 ----------
-  function goTo(x, y, itemId) {
+  // itemId: 가서 할 운동, sip: 가서 마실 정수기(GymLife.spot) 또는 {rest} = 가서 쉬기
+  function goTo(x, y, itemId, sip) {
+    me.enter = null;
     const from = [Math.round(me.x), Math.round(me.y)];
     if (me.mode === 'ex') { me.ex = null; markUsing(); }
     const p = G.path(gym, from, [x, y]);
     if (!p) return false;
+    me.sip = sip || null; if (me.mode === 'drink') me.ex = null;
     if (reduce.matches) { me.x = x; me.y = y; me.path = []; me.target = itemId || null; arrive(performance.now()); return true; }
     me.x = from[0]; me.y = from[1]; me.path = p; me.mode = 'walk'; me.target = itemId || null;
     if (!p.length) arrive(performance.now());
     return true;
   }
-  function walkTo(x, y) { return goTo(x, y, null); }
-  function exercise(id) { const i = gym.items.find(t => t.id === id); return !!i && goTo(i.x, i.y, id); }
+  function walkTo(x, y) { want = null; return goTo(x, y, null); }
+  // 누른 기구로 운동하러 가기. 힘들거나 목마르면 먼저 쉬고(마시고) 나서 한다: 그때는 'rest' · 'drink' 를 돌려줌
+  function exercise(id) {
+    const i = gym.items.find(t => t.id === id); if (!i) return false;
+    if (i.kind === 'water') { want = null; return goDrink(id); }
+    const n = L.need(life);
+    if (n) { want = id; if (me.mode !== 'rest' && !(me.mode === 'drink' && n === 'drink')) recover(n, performance.now()); return n; }
+    want = null; return goTo(i.x, i.y, id);
+  }
+  // 가까운 정수기로 물 마시러 가기
+  function goDrink(id) {
+    const s = L.spot(gym, G, [Math.round(me.x), Math.round(me.y)], id);
+    return !!s && goTo(s.at[0], s.at[1], null, s);
+  }
+  function recover(n, now) {
+    const here = [Math.round(me.x), Math.round(me.y)];
+    if (n === 'drink') { speak('thirsty', now); if (goDrink()) return; }
+    if (G.occupied(gym, here[0], here[1])) { // 기구 위에서는 내려와서 쉼
+      const nb = around(here); if (nb.length && goTo(...pick(nb), null, { rest: true })) return;
+    }
+    if (me.mode === 'ex') { me.ex = null; } me.mode = 'rest'; me.path = []; markUsing();
+    if (n === 'rest') speak('rest', now);
+  }
+  function around([hx, hy]) {
+    const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [hx + dx, hy + dy])
+      .filter(([x, y]) => x >= -1 && y >= -1 && x < G.sizeOf(gym) && y < G.sizeOf(gym) && !G.occupied(gym, x, y));
+    const off = sides.filter(([x, y]) => x >= 0 && y >= 0); return off.length ? off : sides; // 벽에서 떨어진 쪽으로 먼저
+  }
 
-  function itemSrc(i, busy) { return `img/rot/${i.kind}-${i.rot || 0}${c3 && busy && NOBAR.includes(i.kind) ? '-nobar' : ''}.png`; }
+  // 기구 그림 자리: 칸 가운데가 아래에서 1/4칸 위. 키 큰 기구는 위로 반 칸 더 길다
+  function boxOf(kind, cx, cy) { const h = G.item(kind).tall ? 1.5 * W : W; return `left:${cx - W / 2}px;top:${cy + W / 4 - h}px;width:${W}px;height:${h}px`; }
+  // 놓인 기구의 다음 그림(운동 중·돌린 모습·다음 단계)을 미리 받아 깜빡이지 않게 하고 인터넷 없이도 보이게
+  const warmed = new Map();
+  function warm(i) {
+    const lv = G.lvOf(i), nx = { ...i, rot: ((i.rot || 0) + 1) % 4 };
+    for (const u of [itemSrc(i, true), itemSrc(nx, false), ...(lv < G.TIERS.length ? [itemSrc({ ...i, lv: lv + 1 }, false)] : [])])
+      if (!warmed.has(u)) { const im = new Image(); im.src = u; warmed.set(u, im); }
+  }
+  function itemSrc(i, busy) { return `img/rot/${i.kind}-${G.lvOf(i)}-${i.rot || 0}${c3 && busy && NOBAR.includes(i.kind) ? '-nobar' : ''}.webp`; }
   function markUsing() {
     world.querySelectorAll('img.it').forEach(im => {
       const busy = me.mode === 'ex' && im.dataset.id === me.ex, it = gym.items.find(i => i.id === im.dataset.id);
-      im.classList.toggle('using', busy && !c3);
+      im.classList.toggle('using', busy && !c3 && !!it && BAKED.includes(it.kind));
       if (it) { const src = itemSrc(it, busy); if (im.getAttribute('src') !== src) im.setAttribute('src', src); }
     });
   }
   function arrive(now) {
     const it = me.target && gym.items.find(i => i.id === me.target && i.x === me.x && i.y === me.y);
-    me.target = null; me.path = [];
-    if (it) { me.mode = 'ex'; me.ex = it.id; me.until = now + rand(7000, 11000); }
+    const sip = me.sip; me.target = me.sip = null; me.path = [];
+    if (it) { me.mode = 'ex'; me.ex = it.id; me.len = rand(7, 11); me.did = 0; me.told = false; me.until = now + me.len * 1000; }
+    else if (sip && sip.to && gym.items.some(i => i.id === sip.id && i.x === sip.to[0] && i.y === sip.to[1])) { me.mode = 'drink'; me.ex = sip.id; me.to = sip.to; me.since = now; me.ang = Math.atan2(sip.to[0] - me.x, sip.to[1] - me.y); speak('drink', now + 1200); }
+    else if (sip && sip.rest) { me.mode = 'rest'; me.ex = null; }
     else { me.mode = 'idle'; me.ex = null; me.until = now + rand(1800, 4500); }
     markUsing();
   }
   function decide(now) {
     const here = [Math.round(me.x), Math.round(me.y)];
     if (me.mode === 'ex') { // 운동 끝: 옆 빈칸으로 내려옴
-      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [here[0] + dx, here[1] + dy])
-        .filter(([x, y]) => x >= 0 && y >= 0 && x < G.sizeOf(gym) && y < G.sizeOf(gym) && !G.occupied(gym, x, y));
+      const nb = around(here);
       if (!nb.length) { me.until = now + 4000; return; }
       me.ex = null; markUsing(); goTo(...pick(nb)); return;
     }
-    if (gym.items.length && Math.random() < 0.5) {
-      const it = pick(gym.items);
+    if (me.enter) { const to = me.enter; me.enter = null; if (goTo(...to)) return; } // 문으로 들어와 가운데로
+    const n = L.need(life);
+    if (n) { recover(n, now); return; }
+    const wish = want && gym.items.find(i => i.id === want); want = null;
+    if (wish && goTo(wish.x, wish.y, wish.id)) return;
+    const gear = gym.items.filter(i => G.isGear(i.kind));
+    if (gear.length && !isFull() && Math.random() < 0.5) { // 오늘 운동량을 다 했으면 스스로는 안 함
+      const it = pick(gear);
       if (goTo(it.x, it.y, it.id)) return;
     }
     const near = G.freeTiles(gym).filter(([x, y]) => Math.abs(x - here[0]) + Math.abs(y - here[1]) <= 4 && (x !== here[0] || y !== here[1]));
     if (!near.length || !goTo(...pick(near))) me.until = now + 2000;
   }
   function step(dt, now) {
+    let got = 0, part = 0; // 이번에 쌓인 근력 점수, 한 번 운동 가운데 이번에 한 만큼
     if (me.mode === 'walk') {
       let left = SPEED * dt;
       while (left > 0 && me.path.length) {
@@ -259,16 +282,54 @@
         else { me.x += dx / d * left; me.y += dy / d * left; me.dist += left; left = 0; }
       }
       if (!me.path.length) arrive(now);
-    } else if (now > me.until && !reduce.matches) decide(now);
+      life = L.calm(life, dt);
+    } else if (me.mode === 'rest') {
+      life = L.rest(life, dt);
+      if (L.rested(life)) { me.mode = 'idle'; me.until = now; }
+    } else if (me.mode === 'drink') {
+      if (now - me.since > 900) life = L.drink(life, dt);
+      if (life.wt >= 100 && now - me.since > 3600) { me.mode = 'idle'; me.ex = null; me.until = now; }
+    } else if (me.mode === 'ex' && me.did < 1) { // 한 번 운동에 쓸 만큼만 줄어듦
+      const it = gym.items.find(i => i.id === me.ex), f = Math.min(1 - me.did, dt / me.len); me.did += f;
+      if (it) { life = L.work(life, it.kind, f); got = L.gain(it.kind, f); part = f; }
+    } else if (me.mode === 'idle') life = L.calm(life, dt);
+    if (me.mode === 'ex' && now > me.until) {
+      if (hold) me.until = now; // 트레이너가 설명하는 동안은 계속 시범
+      else if (!me.told) { me.told = true; const it = gym.items.find(i => i.id === me.ex); if (it && onDone) onDone(it.kind); }
+    }
+    if (!(hold && me.mode === 'ex') && me.mode !== 'walk' && me.mode !== 'rest' && me.mode !== 'drink' && now > me.until && (!reduce.matches || (me.mode === 'idle' && want && !L.need(life)))) decide(now);
+    if (now > talk.next) speak(me.mode === 'walk' ? 'idle' : me.mode, now);
+    if (onLife) onLife(life, me.mode, got, part);
+  }
+  // 꼭 할 말(레벨 업)을 바로 말하게 함
+  function tell(text) { const now = performance.now(); talk.prev = talk.text = text; talk.from = now; talk.until = now + 3600; talk.next = now + 9000; }
+  function speak(when, now) {
+    if (when === 'idle' && isFull()) when = 'done';
+    talk.prev = talk.text = L.line(when, gym.say, talk.prev); talk.from = now; talk.until = now + 3200; talk.next = now + rand(8000, 14000);
+  }
+  // 캐릭터 위 말풍선: 한마디, 그 밖에는 '스쿼트 운동중…' · '쉬는 중…' · '물 마시는 중…' (작게 봐도 글자 크기는 그대로)
+  function say(now) {
+    const it = me.mode === 'ex' && gym.items.find(i => i.id === me.ex), chat = now >= talk.from && now < talk.until;
+    const doing = it ? `${EX[it.kind].name} 운동중` : me.mode === 'rest' ? '쉬는 중' : me.mode === 'drink' ? '물 마시는 중' : '';
+    const key = chat ? 't:' + talk.text : doing;
+    if (sayEl.dataset.k !== key) {
+      sayEl.dataset.k = key; sayEl.hidden = !key; sayEl.innerHTML = key && !chat ? `<span>${doing}<i>.</i><i>.</i><i>.</i></span>` : '<span class="chat"></span>';
+      if (chat) sayEl.firstChild.textContent = talk.text; // 내가(친구가) 쓴 글이라 글자로만 넣음
+    }
+    if (!key) return;
+    const [cx, cy] = it ? pos(it.x, it.y) : pos(me.x, me.y);
+    sayEl.style.left = `${cx}px`; sayEl.style.top = `${cy - (it && G.item(it.kind).tall ? 1.16 : it ? 0.96 : (me.mode === 'rest' ? 0.98 : 1.14) * Math.max(0.9, (look.shape && look.shape.tall) || 1)) * W}px`;
   }
   function paint(now) {
     if (!meEl) return;
+    say(now);
     let anim, frame, flip = me.flip, z;
     const [cx, cy] = pos(me.x, me.y);
     const using = me.mode === 'ex' && gym.items.find(i => i.id === me.ex);
-    if (using) { anim = `${using.kind}-${using.rot || 0}`; frame = Math.floor(now / 1000 * (using.kind === 'treadmill' ? 14 : 8)) % 8; flip = false; z = (using.x + using.y) * 10 + 5; }
-    else if (me.mode === 'walk') { anim = 'walk-' + me.face; frame = Math.floor(me.dist * 5) % 8; z = Math.round((me.x + me.y) * 10) + 6; }
-    else { anim = 'idle-' + me.face; frame = reduce.matches ? 0 : Math.floor(now / 1000 * 5) % 8; z = Math.round((me.x + me.y) * 10) + 6; }
+    if (using && !BAKED.includes(using.kind)) { anim = 'idle-f'; frame = reduce.matches ? 0 : Math.floor(now / 1000 * 5) % 8; z = (using.x + using.y) * 10 + 26; }
+    else if (using) { anim = `${using.kind}-${using.rot || 0}`; frame = Math.floor(now / 1000 * (using.kind === 'treadmill' ? 14 : 8)) % 8; flip = false; z = (using.x + using.y) * 10 + 25; }
+    else if (me.mode === 'walk') { anim = 'walk-' + me.face; frame = Math.floor(me.dist * 5) % 8; z = Math.round((me.x + me.y) * 10) + 26; }
+    else { anim = 'idle-' + me.face; frame = reduce.matches ? 0 : Math.floor(now / 1000 * 5) % 8; z = Math.round((me.x + me.y) * 10) + 26; }
     if (c3) return paint3d(now, cx, cy, using, z);
     const url = `img/char/${anim}-${rank}.webp`;
     if (meEl.dataset.url !== url) { meEl.dataset.url = url; meEl.style.backgroundImage = `url(${url})`; }
@@ -284,11 +345,14 @@
     if (using) {
       const e = EX[using.kind] || EX.dumbbell;
       c3.placeIso({ rot: using.rot || 0, loc: e.loc, turn: e.turn });
+      c3.gear(G.lvOf(using), using.kind);
       c3.pose(e.pose, reduce.matches ? 0.25 : (sec / e.period) % 1);
       z += 1;
     } else {
       c3.placeIso({ face: me.ang });
       if (me.mode === 'walk') c3.pose('walk', (me.dist * 5 / 8) % 1);
+      else if (me.mode === 'rest') c3.pose('rest', reduce.matches ? 0.25 : (sec / 1.5) % 1);
+      else if (me.mode === 'drink') c3.pose('drink', reduce.matches ? 0.6 : ((now - me.since) / 2600) % 1);
       else c3.pose('idle', reduce.matches ? 0 : (sec * 5 / 8) % 1);
     }
     c3.render();
@@ -312,13 +376,16 @@
   }
   function resize() { if (st && st.clientWidth) { if (fittedFor !== G.sizeOf(gym)) fit(); else { clampCam(); applyCam(); } } }
 
-  // 처음 자리: 가운데 근처 빈칸
+  // 처음 자리: 입구. 문으로 들어와 가운데 근처 빈칸으로 걸어간다 (움직임을 줄인 화면이면 바로 가운데)
   function place0() {
     const n = G.sizeOf(gym), free = G.freeTiles(gym);
     if (!free.length) return;
     const c = (n - 1) / 2;
-    [me.x, me.y] = free.sort((a, b) => Math.hypot(a[0] - c, a[1] - c) - Math.hypot(b[0] - c, b[1] - c))[0];
-    me.until = performance.now() + 1500;
+    const mid = free.sort((a, b) => Math.hypot(a[0] - c, a[1] - c) - Math.hypot(b[0] - c, b[1] - c))[0];
+    want = null; me.sip = null; talk.from = talk.until = 0; talk.next = performance.now() + 4000;
+    me.mode = 'idle'; me.ex = me.target = null; me.path = []; me.ang = Math.PI / 2;
+    [me.x, me.y] = reduce.matches ? mid : G.door(gym); me.enter = reduce.matches ? null : mid;
+    me.until = performance.now() + 700;
   }
 
   // ---------- 효과 ----------
@@ -326,7 +393,7 @@
   function puff(x, y, n = 8, big = false) {
     if (reduce.matches) return;
     const [cx, cy] = pos(x, y), el = document.createElement('div');
-    el.className = 'puff'; el.style.cssText = `left:${cx}px;top:${cy}px;z-index:${(x + y) * 10 + 7}`;
+    el.className = 'puff'; el.style.cssText = `left:${cx}px;top:${cy}px;z-index:${(x + y) * 10 + 27}`;
     let h = '';
     for (let i = 0; i < n; i++) {
       const a = i / n * Math.PI * 2 + rand(-0.2, 0.2), r = rand(0.35, 0.55) * W * (big ? 1.6 : 1);
@@ -334,9 +401,17 @@
     }
     el.innerHTML = h; world.appendChild(el); setTimeout(() => el.remove(), 700);
   }
-  function effect(kind, x, y) {
+  // from: 합치기 때 사라진 기구 (합치기 전 모습 그대로 날아와 합쳐진다)
+  function effect(kind, x, y, from) {
     if (!world) return;
     const im = itemImg(x, y);
+    if (kind === 'merge' && im && !reduce.matches) {
+      const [fx, fy] = pos(from.x, from.y), [cx, cy] = pos(x, y), g = document.createElement('img');
+      g.className = 'it fly'; g.alt = ''; g.src = itemSrc(from, false);
+      g.style.cssText = `${boxOf(from.kind, fx, fy)};z-index:${(x + y) * 10 + 28};--x:${cx - fx}px;--y:${cy - fy}px`;
+      world.appendChild(g); setTimeout(() => g.remove(), 380);
+      im.classList.add('up'); setTimeout(() => puff(x, y, 14, true), 360);
+    }
     if (kind === 'drop' && im) { im.classList.add('drop'); setTimeout(() => puff(x, y), 260); }
     if (kind === 'spin' && im) { im.classList.add('spin'); }
     if (kind === 'grow') {
@@ -345,10 +420,16 @@
     }
   }
   // 칸이 화면(창)의 어디에 있는지: 동전 날리기 등에 씀
+  // 기구 하나를 크게 보여 줌 (왼쪽 아래에 트레이너가 있어서 오른쪽 위로)
+  function focus(id) {
+    const i = gym.items.find(t => t.id === id); if (!i || !st.clientWidth) return;
+    const [wx, wy] = pos(i.x, i.y); cam.z = Math.min(ZMAX, Math.max(cam.z, 1.25));
+    cam.x = st.clientWidth * 0.63 - wx * cam.z; cam.y = st.clientHeight * 0.42 - wy * cam.z; clampCam(); applyCam();
+  }
   function screenOf(x, y) {
     const r = st.getBoundingClientRect(), [wx, wy] = pos(x, y);
     return [r.left + cam.x + wx * cam.z, r.top + cam.y + wy * cam.z];
   }
 
-  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, get busy() { return me.mode; } };
+  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, tell, focus, fit, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
 })();

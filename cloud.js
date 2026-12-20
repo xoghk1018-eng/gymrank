@@ -30,7 +30,7 @@ if (!ready) {
   Cloud = {
     ready: false, emu, errText,
     onUser(cb) { cb(null); return () => {}; },
-    signUp: no, signIn: no, signOut: no, resetPw: no, putAll: no, saveMe: no,
+    signUp: no, signIn: no, signOut: no, resetPw: no, putAll: no, saveMe: no, claimFriendCode: no,
     watchMe() { return () => {}; },
     _net() {},
   };
@@ -79,6 +79,43 @@ if (!ready) {
       if (card) b.set(d('cards', uid), card);
       return b.commit();
     },
+    // ---------- 친구 ----------
+    // 내 친구 코드. 없으면 아무도 안 쓰는 코드를 하나 맡는다 (코드 문서와 내 계정 문서를 한 번에, 겹치면 새 코드로)
+    async claimFriendCode(uid) {
+      const CL = self.CommunityLogic, wait = ms => new Promise(r => setTimeout(r, ms));
+      for (let i = 0; i < 12; i++) {
+        const code = CL.makeFriendCode();
+        const got = await F.runTransaction(fs, async t => {
+          const mine = await t.get(d('users', uid));
+          if (!mine.exists()) return 'later'; // 계정 문서가 아직 서버에 올라가는 중
+          if (mine.data().friendCode) return mine.data().friendCode;
+          if ((await t.get(d('friendCodes', code))).exists()) return '';
+          t.set(d('friendCodes', code), { uid });
+          t.update(d('users', uid), { friendCode: code });
+          return code;
+        });
+        if (got === 'later') await wait(700);
+        else if (got) return got;
+      }
+      throw fail('unavailable');
+    },
+    // 코드 주인 찾기 → {uid, card} 또는 null
+    async findFriend(code) {
+      const s = await F.getDoc(d('friendCodes', self.CommunityLogic.normCode(code)));
+      if (!s.exists()) return null;
+      const uid = s.data().uid, c = await F.getDoc(d('cards', uid));
+      return { uid, card: c.exists() ? c.data() : null };
+    },
+    watchFriends(uid, cb, onErr) {
+      const q = F.query(F.collection(fs, 'friends'), F.where('uids', 'array-contains', uid));
+      return F.onSnapshot(q, s => cb(s.docs.map(x => x.data())), e => onErr && onErr(e));
+    },
+    askFriend(uid, other, code) {
+      const CL = self.CommunityLogic;
+      return F.setDoc(d('friends', CL.friendId(uid, other)), { uids: [uid, other].sort(), from: uid, ok: false, code: CL.normCode(code), at: F.serverTimestamp() });
+    },
+    acceptFriend: (uid, other) => F.updateDoc(d('friends', self.CommunityLogic.friendId(uid, other)), { ok: true }),
+    dropFriend: (uid, other) => F.deleteDoc(d('friends', self.CommunityLogic.friendId(uid, other))), // 거절·요청 취소·친구 끊기
     // ---------- 그룹 ----------
     // 내가 멤버인 그룹들 (들어온 순서가 아니라 서버 순서) → cb([{gid,name,emoji,owner,members,code,at}])
     watchMyGroups(uid, cb, onErr) {
