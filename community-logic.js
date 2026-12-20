@@ -61,6 +61,7 @@
     const n = len(str(s)), [lo, hi] = LIMITS.name;
     return n < lo || n > hi ? `그룹 이름은 ${lo}~${hi}자로 적어 주세요.` : '';
   }
+  const postParts = parts => (parts || []).slice(0, 7); // firestore.rules 의 글 부위 최대 7개
   const checkPost = s => (len(str(s)) > LIMITS.post ? `글은 ${LIMITS.post}자까지 쓸 수 있어요.` : '');
   function checkComment(s) {
     const n = len(str(s));
@@ -161,7 +162,7 @@
   }
 
   const CommunityLogic = {
-    LIMITS, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment,
+    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment,
     checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;

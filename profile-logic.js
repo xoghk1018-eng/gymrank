@@ -38,7 +38,8 @@
 
   // ---------- 운동 루틴 ----------
   // prof.routine = 'none'(루틴 없음) 또는 1~7일차 글자 7개(['등,팔', '가슴', '쉬는날', ...], 안 적은 날은 ''). 배열 속 배열은 Firebase가 못 받아서 쉼표로 묶음
-  const ROUTINE = ['등', '가슴', '하체', '팔', '복근', '쉬는날'], REST_DAY = '쉬는날';
+  const PARTS = ['가슴', '등', '하체', '어깨', '이두', '삼두', '팔', '유산소', '전신']; // 홈 '운동한 부위' (팔은 예전 기록 때문에 남김)
+  const ROUTINE = ['등', '가슴', '어깨', '하체', '이두', '삼두', '팔', '복근', '쉬는날'], REST_DAY = '쉬는날';
   function normRoutine(raw) {
     if (raw === 'none') return 'none';
     if (!Array.isArray(raw)) return null;
@@ -132,7 +133,7 @@
     return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
   }
 
-  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
+  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

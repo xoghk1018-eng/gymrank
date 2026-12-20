@@ -210,7 +210,7 @@ if (!ready) {
     },
     addPost(gid, uid, { date, parts, text, shot }) {
       return F.setDoc(F.doc(F.collection(fs, 'groups', gid, 'posts')), {
-        author: uid, date, parts: parts || [], text: String(text || '').trim(),
+        author: uid, date, parts: self.CommunityLogic.postParts(parts), text: String(text || '').trim(),
         cheers: { muscle: [], fire: [], clap: [] }, n: 0, at: F.serverTimestamp(), ...(shot ? { shot: true } : {}),
       });
     },
