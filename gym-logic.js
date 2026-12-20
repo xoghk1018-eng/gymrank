@@ -178,12 +178,16 @@
     const day = gym && gym.day; // 오늘 운동한 번 수 (규칙은 gym-life.js)
     if (day && /^\d{4}-\d\d-\d\d$/.test(day.d) && Number.isFinite(day.n) && day.n >= 0) out.day = { d: day.d, n: day.n, ...(Number.isInteger(day.p) && day.p > 0 ? { p: day.p } : {}) };
     if (gym && typeof gym.boost === 'string' && /^\d{4}-\d\d-\d\d$/.test(gym.boost)) out.boost = gym.boost;
-    const gm = gym && gym.game; // 미니게임: 이긴 횟수 won, 마지막으로 이긴 대결 last, 종목별 최고 무게 best
+    const gm = gym && gym.game; // 미니게임: 이긴 횟수 won, 마지막으로 이긴 대결 last, 종목별 최고 터치 수 top (무게는 mini-logic.js kgOf)
     if (gm && typeof gm === 'object') {
-      const g = {}, best = {};
+      const g = {}, top = {};
       if (Number.isInteger(gm.won) && gm.won > 0) { g.won = gm.won; if (typeof gm.last === 'string' && ID_OK.test(gm.last)) g.last = gm.last; }
-      for (const k of ['deadlift', 'bench', 'squat']) if (gm.best && Number.isInteger(gm.best[k]) && gm.best[k] > 0) best[k] = gm.best[k];
-      if (Object.keys(best).length) g.best = best;
+      for (const k of ['deadlift', 'bench', 'squat']) {
+        const old = gm.best && Number.isInteger(gm.best[k]) ? Math.round((gm.best[k] - 20) / 5) : 0; // 처음 하루는 무게(한 번에 5kg)로 적었음
+        const n = Math.min(200, Math.max(old, gm.top && Number.isInteger(gm.top[k]) ? gm.top[k] : 0));
+        if (n > 0) top[k] = n;
+      }
+      if (Object.keys(top).length) g.top = top;
       if (Object.keys(g).length) out.game = g;
     }
     if (gym && gym.quest && typeof gym.quest === 'object') {
@@ -210,7 +214,7 @@
   // 미니게임에서 이기면 30P: 지갑에만 더한다 (등급 포인트는 출석으로만). 같은 대결은 한 번만
   const WIN = 30, wonOf = gym => ((gym.game && gym.game.won) || 0) * WIN;
   const winGame = (gym, gid) => (gym.game && gym.game.last === gid ? gym : { ...gym, game: { ...gym.game, won: ((gym.game && gym.game.won) || 0) + 1, last: gid } });
-  const bestGame = (gym, ex, kg) => { const b = (gym.game && gym.game.best) || {}; return (b[ex] || 0) >= kg ? gym : { ...gym, game: { ...gym.game, best: { ...b, [ex]: kg } } }; };
+  const bestGame = (gym, ex, n) => { const b = (gym.game && gym.game.top) || {}; return (b[ex] || 0) >= n ? gym : { ...gym, game: { ...gym.game, top: { ...b, [ex]: n } } }; };
   const wallet = (totalPts, gym) => totalPts + giftOf(gym) + wonOf(gym) - spent(gym);
   const unlocked = (kind, rankIdx) => !!item(kind) && rankIdx >= item(kind).tier;
 

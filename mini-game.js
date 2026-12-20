@@ -7,9 +7,10 @@
   let g = null;      // 서버의 대결 (없으면 null)
   let P = null;      // 내 경기: {gid, ex, solo, t0, n, sent, end}
   let seen = ''; // 결과를 보고 [처음으로]를 누른 대결
+  let finger = M.oneFinger();
   let msg = '', busy = false, timer = 0, lock = 0, view = null, told = '', solo = null;
   const now = () => Date.now() + (W ? W.skew : 0), me = () => W && W.uid;
-  const exName = id => M.GAMES.find(x => x.id === id)?.name || '', best = ex => D.gym().game?.best?.[ex] || 0;
+  const exName = id => M.GAMES.find(x => x.id === id)?.name || '', best = ex => D.gym().game?.top?.[ex] || 0;
   const mine = () => g && g.players.includes(me()), isNew = () => M.canJoin(g, me(), now());
 
   function mount(deps) {
@@ -20,7 +21,8 @@
     $('gameDlg').addEventListener('cancel', e => { if (playing()) e.preventDefault(); });
     $('gameDlg').addEventListener('close', () => { if (playing() && P.solo) P = null; solo = null; msg = ''; drop3d(); draw(); });
     $('gameList').addEventListener('click', e => { const b = e.target.closest('[data-mg]'); if (b && Date.now() >= lock) act(b.dataset.mg, b.dataset.ex); });
-    $('gameList').addEventListener('pointerdown', e => { if (e.target.closest('#mgPad')) { e.preventDefault(); tap(); } });
+    $('gameList').addEventListener('pointerdown', e => { if (e.target.closest('#mgPad')) { e.preventDefault(); if (finger.down(e.pointerId)) tap(); } });
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => finger.up(e.pointerId), true);
     $('gameList').addEventListener('contextmenu', e => { if (e.target.closest('#mgPad')) e.preventDefault(); });
     $('gameDlg').addEventListener('keydown', e => { if (playing() && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) tap(); } });
     sync();
@@ -82,7 +84,7 @@
   const playing = () => !!P && !P.end;
   const left = () => M.READY + M.SEC - (performance.now() - P.t0) / 1000; // 5 넘으면 준비 중
   function play(o) {
-    P = { ...o, t0: performance.now(), n: 0, ph: 0, c: 0, end: false };
+    P = { ...o, t0: performance.now(), n: 0, ph: 0, at: 0, c: 0, end: false }; finger = M.oneFinger();
     if (!D.$('gameDlg').open) D.$('gameDlg').showModal();
     draw(); requestAnimationFrame(loop);
   }
@@ -107,7 +109,7 @@
   async function finish() {
     const p = P, w = W; p.end = true; lock = Date.now() + REST; setTimeout(draw, REST + 30);
     D.sound('drop');
-    if (p.n) { const was = D.gym(), next = self.GymLogic.bestGame(was, p.ex, M.kgOf(p.n)); p.best = next !== was; if (p.best) D.save(next); }
+    if (p.n) { const was = D.gym(), next = self.GymLogic.bestGame(was, p.ex, p.n); p.best = next !== was; if (p.best) D.save(next); }
     if (p.solo) { solo = p; P = null; draw(); return; }
     draw();
     for (let i = 0; i < 4 && w === W; i++) { // 기록 보내기: 인터넷이 잠깐 끊겨도 몇 번 더
@@ -116,13 +118,14 @@
     }
     if (w === W) { msg = '기록을 보내지 못했어요.'; draw(); }
   }
-  // 내 캐릭터: 누를 때마다 바벨이 바닥 ↔ 위로
+  // 내 캐릭터: 누를 때마다 바벨이 바닥 ↔ 위로 (무거울수록 느리게)
   function draw3d() {
     const cv = D.$('mgCv'); if (!cv || !self.Char3D) return;
     try {
       if (!view || view.cv !== cv) { drop3d(); view = { cv, v: self.Char3D.createView(cv, 'orbit') }; view.v.set(D.char()); view.v.size(cv.clientWidth, cv.clientHeight); Object.assign(view.v.orbit, { yaw: 0.5, pitch: 0.12, dist: 6.6 }); view.v.orbit.target.z = 0.95; }
-      P.ph += (P.n * 0.5 - P.ph) * 0.35;
-      view.v.gear(Math.min(5, 1 + Math.floor(M.kgOf(P.n) / 70)), P.ex); view.v.pose(P.ex, P.ph); view.v.render();
+      const t = performance.now(), dt = Math.min(0.1, (t - (P.at || t)) / 1000); P.at = t;
+      P.ph = Math.min(P.n * 0.5, P.ph + M.speedOf(P.n) * dt); // 무거울수록 천천히
+      view.v.gear(Math.min(5, 1 + Math.floor(M.kgOf(P.n) / 45)), P.ex); view.v.pose(P.ex, P.ph); view.v.render();
     } catch (e) { cv.hidden = true; }
   }
   function drop3d() { if (view) { try { view.v.dispose(); } catch (e) { } view = null; } }
@@ -145,7 +148,7 @@
   }
   function page() {
     const esc = D.esc;
-    if (playing()) return `<div class="mg-play"><p class="mg-h">${exName(P.ex)} <b><span id="mgKg">20</span>kg</b></p><canvas id="mgCv" aria-hidden="true"></canvas><div class="mg-bar" id="mgBar"><i></i></div><p class="mg-s"><span id="mgSec">5.0초</span><span id="mgN">0번</span></p><button type="button" id="mgPad"><b id="mgBig">3</b><small>화면을 빠르게 많이 눌러요</small></button></div>`;
+    if (playing()) return `<div class="mg-play"><p class="mg-h">${exName(P.ex)} <b><span id="mgKg">20</span>kg</b></p><canvas id="mgCv" aria-hidden="true"></canvas><div class="mg-bar" id="mgBar"><i></i></div><p class="mg-s"><span id="mgSec">5.0초</span><span id="mgN">0번</span></p><button type="button" id="mgPad"><b id="mgBig">3</b><small>손가락 하나로 빠르게 눌러요</small></button></div>`;
     if (solo) return `<p class="mg-h">연습 끝! <b>${M.kgOf(solo.n)}kg</b></p><p class="lead">${solo.n}번 눌렀어요.${solo.best ? '<br>🎉 내 최고 기록이에요!' : ''}</p>${go('solo', '한 번 더', `data-ex="${solo.ex}"`)}${ghost('list', '처음으로')}`;
     const t = now();
     if (g && M.isWaiting(g, t)) {
@@ -160,7 +163,7 @@
       return `<p class="mg-h">${won ? '🏆 이겼어요!' : w.length ? `🏆 ${w.map(r => esc(name(r.uid))).join(', ')} 승리!` : '승부가 나지 않았어요'}</p>${won ? `<p class="mg-win">+${M.PRIZE}P</p>` : ''}<ol class="mg-p">${l.map(r => `<li class="${r.uid === me() ? 'mg-me' : ''}"><i>${r.out ? '–' : ['🥇', '🥈', '🥉'][r.rank - 1]}</i><b>${esc(name(r.uid))}</b><span>${r.out ? '기권' : `${r.kg}kg <small>${r.n}번</small>`}</span></li>`).join('')}</ol>${go('open', '다시 대결하기', `data-ex="${g.ex}"`)}${ghost('list', '처음으로')}`;
     }
     const why = W ? '' : self.RoomChat?.why?.() || '';
-    return `<p class="lead">같은 체육관에 있는 친구와 최대 ${M.MAX}명!<br>${M.SEC}초 동안 가장 많이 누른 사람이 승!<br>이기면 +${M.PRIZE}P</p><ul class="mg-g">${M.GAMES.map(x => `<li class="${x.ready ? '' : 'no'}"><b>${x.name}</b><small>${!x.ready ? '준비 중이에요' : best(x.id) ? `내 최고 ${best(x.id)}kg` : '아직 기록이 없어요'}</small>${x.ready ? `<div>${W ? go('open', '대결 열기', `data-ex="${x.id}"`) : ''}${ghost('solo', '혼자 연습', `data-ex="${x.id}"`)}</div>` : ''}</li>`).join('')}</ul>${why ? `<p class="lead">${why}</p>${D.out() ? go('login', '로그인') : ''}` : ''}`;
+    return `<p class="lead">같은 체육관에 있는 친구와 최대 ${M.MAX}명!<br>${M.SEC}초 동안 가장 많이 누른 사람이 승!<br>이기면 +${M.PRIZE}P</p><ul class="mg-g">${M.GAMES.map(x => `<li class="${x.ready ? '' : 'no'}"><b>${x.name}</b><small>${!x.ready ? '준비 중이에요' : best(x.id) ? `내 최고 ${M.kgOf(best(x.id))}kg` : '아직 기록이 없어요'}</small>${x.ready ? `<div>${W ? go('open', '대결 열기', `data-ex="${x.id}"`) : ''}${ghost('solo', '혼자 연습', `data-ex="${x.id}"`)}</div>` : ''}</li>`).join('')}</ul>${why ? `<p class="lead">${why}</p>${D.out() ? go('login', '로그인') : ''}` : ''}`;
   }
   self.MiniGame = { mount, sync, bye, _state: () => ({ W, g, P }) };
 })();
