@@ -290,6 +290,17 @@ if (!ready) {
     },
     sendChat: (room, uid, text) => F.setDoc(F.doc(F.collection(fs, 'rooms', room, 'chat')), { author: uid, text, at: F.serverTimestamp() }),
     deleteChat: (room, mid) => F.deleteDoc(d('rooms', room, 'chat', mid)),
+    // ---------- 미니게임 (체육관마다 대결 하나: rooms/{room}/game/now) ----------
+    // 서버가 받아 준 것만 알린다 (모두 같은 때에 시작하게)
+    watchGame: (room, cb, onErr) => F.onSnapshot(d('rooms', room, 'game', 'now'), { includeMetadataChanges: true }, s => {
+      if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
+      const g = s.data(); cb(g ? { ...g, at: g.at.toMillis() } : null);
+    }, onErr),
+    openGame: (room, uid, ex) => F.setDoc(d('rooms', room, 'game', 'now'), { gid: F.doc(F.collection(fs, 'rooms')).id, ex, by: uid, players: [uid], state: 'wait', scores: {}, at: F.serverTimestamp() }),
+    joinGame: (room, uid) => F.updateDoc(d('rooms', room, 'game', 'now'), { players: F.arrayUnion(uid) }),
+    quitGame: (room, uid, by) => (by === uid ? F.deleteDoc(d('rooms', room, 'game', 'now')) : F.updateDoc(d('rooms', room, 'game', 'now'), { players: F.arrayRemove(uid) })),
+    startGame: room => F.updateDoc(d('rooms', room, 'game', 'now'), { state: 'go', at: F.serverTimestamp() }),
+    scoreGame: (room, uid, n) => F.updateDoc(d('rooms', room, 'game', 'now'), { ['scores.' + uid]: n }),
     // 하루 지난 채팅 치우기: 주인은 모두, 손님은 자기 것 (들어올 때 한 번)
     async sweepChat(room, uid) {
       const c = F.collection(fs, 'rooms', room, 'chat'), old = new Date(Date.now() - 864e5);

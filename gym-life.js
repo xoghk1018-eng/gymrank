@@ -27,12 +27,13 @@
     return lv === MAX_LV ? { lv, now: 1, need: 1 } : { lv, now, need: lv * 50 };
   }
   // 하루 운동량: day = {d: 날짜, n: 오늘 한 번 수(하다 만 만큼은 소수)}. DAILY번을 채우면 그날은 근력이 더 안 오른다
-  const DAILY = 10, near = 1e-6;
+  const DAILY = 50, near = 1e-6;
   const dayN = (day, today) => (day && day.d === today ? day.n : 0);
   const dayFull = (day, today) => dayN(day, today) >= DAILY - near;
   const dayCount = (day, today) => Math.floor(dayN(day, today) + near);
-  const addDay = (day, today, frac) => ({ d: today, n: Math.min(DAILY, dayN(day, today) + frac) });
-  const laterDay = (a, b) => (!a || !b ? a || b : a.d !== b.d ? (a.d > b.d ? a : b) : a.n >= b.n ? a : b);
+  const addDay = (day, today, frac) => ({ ...(day && day.d === today ? day : {}), d: today, n: Math.min(DAILY, dayN(day, today) + frac) });
+  // 두 기기의 기록 가운데 나중 것: 새 날짜 > 프로틴(p)을 더 먹은 쪽 > 많이 한 쪽
+  const laterDay = (a, b) => (!a || !b ? a || b : a.d !== b.d ? (a.d > b.d ? a : b) : (a.p || 0) !== (b.p || 0) ? ((a.p || 0) > (b.p || 0) ? a : b) : a.n >= b.n ? a : b);
   const need = s => (s.wt < THIRSTY ? 'drink' : s.hp < TIRED ? 'rest' : null);
   const rested = s => s.hp >= 100 && s.wt >= ENOUGH;
 

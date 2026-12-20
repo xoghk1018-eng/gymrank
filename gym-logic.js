@@ -139,6 +139,14 @@
     return wallet(totalPts, gym) < BOOST.price ? { ok: false, why: 'short' } : { ok: true };
   }
 
+  // 프로틴: 오늘 운동한 번 수를 0으로 (day.p = 오늘 먹은 수). 포인트가 있으면 하루에 여러 번
+  const PROTEIN = { cat: 'food', name: '프로틴', price: 50 };
+  const drinkProtein = (gym, today) => ({ ...gym, lost: (gym.lost || 0) + PROTEIN.price, day: { d: today, n: 0, p: ((gym.day && gym.day.d === today && gym.day.p) || 0) + 1 } });
+  function canProtein(totalPts, gym, today) {
+    if (!gym.day || gym.day.d !== today || gym.day.n < 1) return { ok: false, why: 'fresh' };
+    return wallet(totalPts, gym) < PROTEIN.price ? { ok: false, why: 'short' } : { ok: true };
+  }
+
   // 예전 저장 데이터나 망가진 데이터를 안전한 모양으로 고친다.
   function normalize(gym) {
     const out = { size: sizeOf(gym), items: [] };
@@ -168,8 +176,16 @@
     const str = Math.floor(gym && typeof gym.str === 'number' && Number.isFinite(gym.str) ? gym.str : 0); // 캐릭터 근력 점수 (레벨은 gym-life.js)
     if (str > 0) out.str = str;
     const day = gym && gym.day; // 오늘 운동한 번 수 (규칙은 gym-life.js)
-    if (day && /^\d{4}-\d\d-\d\d$/.test(day.d) && Number.isFinite(day.n) && day.n >= 0) out.day = { d: day.d, n: day.n };
+    if (day && /^\d{4}-\d\d-\d\d$/.test(day.d) && Number.isFinite(day.n) && day.n >= 0) out.day = { d: day.d, n: day.n, ...(Number.isInteger(day.p) && day.p > 0 ? { p: day.p } : {}) };
     if (gym && typeof gym.boost === 'string' && /^\d{4}-\d\d-\d\d$/.test(gym.boost)) out.boost = gym.boost;
+    const gm = gym && gym.game; // 미니게임: 이긴 횟수 won, 마지막으로 이긴 대결 last, 종목별 최고 무게 best
+    if (gm && typeof gm === 'object') {
+      const g = {}, best = {};
+      if (Number.isInteger(gm.won) && gm.won > 0) { g.won = gm.won; if (typeof gm.last === 'string' && ID_OK.test(gm.last)) g.last = gm.last; }
+      for (const k of ['deadlift', 'bench', 'squat']) if (gm.best && Number.isInteger(gm.best[k]) && gm.best[k] > 0) best[k] = gm.best[k];
+      if (Object.keys(best).length) g.best = best;
+      if (Object.keys(g).length) out.game = g;
+    }
     if (gym && gym.quest && typeof gym.quest === 'object') {
       const kinds = v => (Array.isArray(v) ? [...new Set(v)].filter(k => isGear(k)) : []);
       const q = { gift: kinds(gym.quest.gift), learned: kinds(gym.quest.learned), seen: !!gym.quest.seen };
@@ -191,7 +207,11 @@
     return !isGear(kind) || q[key].includes(kind) ? gym : { ...gym, quest: { ...q, [key]: [...q[key], kind] } };
   };
   const giveGift = (gym, kind) => addQuest(gym, 'gift', kind), learn = (gym, kind) => addQuest(gym, 'learned', kind);
-  const wallet = (totalPts, gym) => totalPts + giftOf(gym) - spent(gym);
+  // 미니게임에서 이기면 30P: 지갑에만 더한다 (등급 포인트는 출석으로만). 같은 대결은 한 번만
+  const WIN = 30, wonOf = gym => ((gym.game && gym.game.won) || 0) * WIN;
+  const winGame = (gym, gid) => (gym.game && gym.game.last === gid ? gym : { ...gym, game: { ...gym.game, won: ((gym.game && gym.game.won) || 0) + 1, last: gid } });
+  const bestGame = (gym, ex, kg) => { const b = (gym.game && gym.game.best) || {}; return (b[ex] || 0) >= kg ? gym : { ...gym, game: { ...gym.game, best: { ...b, [ex]: kg } } }; };
+  const wallet = (totalPts, gym) => totalPts + giftOf(gym) + wonOf(gym) - spent(gym);
   const unlocked = (kind, rankIdx) => !!item(kind) && rankIdx >= item(kind).tier;
 
   function canBuy(kind, totalPts, rankIdx, gym) {
@@ -312,7 +332,7 @@
   const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
   const nextRank = id => RANKS.find(t => t.id > id) || null;
 
-  const GymLogic = { BOOST, boostOf, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  const GymLogic = { winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();

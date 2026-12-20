@@ -60,8 +60,8 @@
   // 나가기: 듣기를 멈추고 내 표시를 지운다
   function leave() {
     if (!R) return;
-    const r = R, was = r.state; stop(r); r.state = 'off';
-    if (was === 'on' || was === 'wait') return Cloud.leaveRoom(r.room, r.uid).catch(() => {});
+    const r = R, was = r.state, game = was === 'on' && D.leaving(); stop(r); r.state = 'off'; // 열어 둔 미니게임에서도 빠진다
+    if (was === 'on' || was === 'wait') return Promise.all([game, Cloud.leaveRoom(r.room, r.uid).catch(() => {})]);
   }
   // 로그아웃 전에: 로그아웃한 뒤에는 내 표시를 못 지운다 (인터넷이 느리면 2초만 기다림)
   const bye = () => Promise.race([leave(), new Promise(ok => setTimeout(ok, 2000))]);
@@ -143,18 +143,15 @@
   // ---------- 그리기 ----------
   function draw() {
     if (!D) return;
-    paint(); D.cover(open ? D.$('rcBox').offsetHeight + 8 : 0); // 채팅창 위 공간에 체육관이 다 보이게
+    paint(); D.changed(); D.cover(open ? D.$('rcBox').offsetHeight + 8 : 0); // 채팅창 위 공간에 체육관이 다 보이게
   }
   function paint() {
-    const $ = D.$, esc = D.esc, on = R?.state === 'on', n = R ? R.people.length : 0;
+    const $ = D.$, esc = D.esc, n = R ? R.people.length : 0;
     $('rcBtn').setAttribute('aria-expanded', open);
     $('rcBtn').innerHTML = `💬 채팅${n ? ` <small>🟢 ${n + 1}명</small>` : ''}${R?.unread && !open ? ` <b class="rc-n">${Math.min(99, R.unread)}</b>` : ''}`;
     $('rcBox').hidden = !open;
     if (!open) return;
-    const m = self.Cloud?.ready ? D.me() : null;
-    const why = !self.Cloud?.ready ? '지금은 채팅을 쓸 수 없어요.' : !m ? '로그인하면 같은 체육관에 있는 친구와 채팅할 수 있어요.<button type="button" class="go gp-sm" data-rc="login">로그인</button>'
-      : !m.verified ? '이메일 인증을 하면 채팅할 수 있어요. 커뮤니티 탭에서 인증해 주세요.' : m.banned ? '관리자가 막아서 채팅할 수 없어요.'
-      : R?.state === 'no' ? '친구나 같은 그룹 사람의 체육관에서만 채팅할 수 있어요.' : R?.state === 'bad' ? '채팅에 연결하지 못했어요.<button type="button" class="ghost gp-sm" data-rc="again">다시 연결</button>' : on ? '' : '들어가는 중…';
+    const why = reason();
     $('rcWhy').innerHTML = why; $('rcWhy').hidden = !why;
     $('rcForm').hidden = $('rcLog').hidden = !!why;
     $('rcWho').textContent = why ? '' : n ? `나, ${R.people.map(u => name(R, u)).join(', ')}` : '지금은 나 혼자예요';
@@ -166,11 +163,21 @@
       : '<li class="rc-note">지금 같이 있는 사람에게만 보여요. 나중에 온 사람은 앞에 한 말을 볼 수 없어요.</li>';
     if (low || R.msgs.at(-1)?.author === R.uid) log.scrollTop = log.scrollHeight;
   }
+  // 들어가지 못한 까닭 (HTML, 들어와 있으면 빈 글)
+  function reason() {
+    const on = R?.state === 'on', m = self.Cloud?.ready ? D.me() : null;
+    return !self.Cloud?.ready ? '지금은 채팅할 수 없어요.' : !m ? '로그인하면 같은 체육관에 있는 친구와 채팅할 수 있어요.<button type="button" class="go gp-sm" data-rc="login">로그인</button>'
+      : !m.verified ? '이메일 인증을 하면 채팅할 수 있어요. 커뮤니티 탭에서 인증해 주세요.' : m.banned ? '관리자가 막아서 채팅할 수 없어요.'
+      : R?.state === 'no' ? '친구나 같은 그룹 사람의 체육관에서만 채팅할 수 있어요.' : R?.state === 'bad' ? '채팅에 연결하지 못했어요.<button type="button" class="ghost gp-sm" data-rc="again">다시 연결</button>' : on ? '' : '들어가는 중…';
+  }
   const btn = (k, t, x) => `<button type="button" class="linkbtn" data-rc="${k}" data-mid="${D.esc(x.mid)}">${t}</button>`;
   function act(x) {
     const mine = x.author === R.uid;
     return `<button type="button" class="rc-more" aria-label="더 보기" aria-expanded="false">⋯</button><div class="rc-act" hidden>` + (mine ? '' : told.has(x.mid) ? '<small>신고함</small>' : btn('rep', '신고', x)) + (mine || R.room === R.uid ? btn('del', '지우기', x) : '') + '</div>';
   }
 
-  self.RoomChat = { mount, sync, bye, _state: () => R };
+  // 미니게임이 쓰는 것: 지금 체육관, 이름, 안내 한 줄
+  const info = () => (R && R.state === 'on' ? { room: R.room, uid: R.uid, skew: R.skew } : null);
+  const note = t => { if (R) { line(R, t); draw(); } };
+  self.RoomChat = { mount, sync, bye, info, note, why: () => reason().replace(/<button.*/, '').replace(/채팅/g, '대결'), name: u => (R ? name(R, u) : '친구'), need: l => (R ? need(R, l) : null), _state: () => R };
 })();
