@@ -78,10 +78,11 @@
       <label for="adText">새 공지</label><textarea id="adText" rows="4" maxlength="200" placeholder="예: 미니게임이 나왔어요!"></textarea><p class="hint" id="adCount">0/200</p>
       <div class="cm-btns"><button class="go" type="button" data-ad="post">올리기</button>${n ? '<button class="ghost" type="button" data-ad="down">지금 공지 내리기</button>' : ''}</div>`;
   }
+  const kind = r => (r.gid === 'room' ? '채팅' : r.cid ? '댓글' : '글');
   function drawReports() {
     const esc = D.esc;
     body().innerHTML = !reports ? '<p class="hint">불러오는 중…</p>' : !reports.length ? '<p class="hint">신고된 글이 없어요.</p>'
-      : `<ul class="ad-reps">${reports.map(r => `<li data-rid="${esc(r.rid)}"><small>신고된 ${r.cid ? '댓글' : '글'}${banned(r.author) ? ' · 이미 막은 회원' : ''}</small><p>${esc(r.text) || '(글 없이 출석만 자랑함)'}</p>
+      : `<ul class="ad-reps">${reports.map(r => `<li data-rid="${esc(r.rid)}"><small>신고된 ${kind(r)}${banned(r.author) ? ' · 이미 막은 회원' : ''}</small><p>${esc(r.text) || '(글 없이 출석만 자랑함)'}</p>
         <div class="ad-acts"><button class="go gp-sm" type="button" data-ad="rdel">글 지우기</button>${banned(r.author) || r.author === D.me().uid ? '' : '<button class="ghost gp-sm" type="button" data-ad="rban">회원 막기</button>'}<button class="ghost gp-sm" type="button" data-ad="rok">문제없음</button></div></li>`).join('')}</ul>`;
   }
 
@@ -99,7 +100,7 @@
       unban: [`${name}님을 풀어 줄까요?`, '풀기', () => Cloud.unban(uid), `${name}님을 풀었어요.`],
       post: [`이 공지를 모든 사람에게 보여 줄까요?\n\n${text}`, '올리기', () => Cloud.setNotice(text), '공지를 올렸어요.'],
       down: ['지금 공지를 내릴까요?', '내리기', () => Cloud.clearNotice(), '공지를 내렸어요.'],
-      rdel: [r && r.cid ? '이 댓글을 지울까요?' : '이 글을 지울까요?\n댓글도 같이 지워져요.', '지우기', () => Cloud.removeReported(r), '지웠어요.'],
+      rdel: [r && r.cid ? `이 ${kind(r)}을 지울까요?` : '이 글을 지울까요?\n댓글도 같이 지워져요.', '지우기', () => Cloud.removeReported(r), '지웠어요.'],
       rban: ['이 글을 쓴 회원을 막을까요?\n친구·그룹·글쓰기를 못 하게 돼요. 글은 따로 지워 주세요.', '막기', async () => { const c = await Cloud.getCards([r.author]); await Cloud.ban(r.author, c[r.author]?.id || ''); }, '회원을 막았어요.'],
       rok: ['문제없는 글로 볼까요?\n신고만 지워지고 글은 그대로 있어요.', '문제없음', () => Cloud.dropReport(r.rid), '신고를 지웠어요.'],
     }[k];

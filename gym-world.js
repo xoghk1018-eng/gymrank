@@ -20,6 +20,11 @@
   const me = { x: 2, y: 2, mode: 'idle', path: [], target: null, until: 0, face: 'f', flip: false, dist: 0, ex: null, ang: Math.PI / 2 };
   // 3D 캐릭터 (char3d.js 가 준비되면 그림 줄 대신 씀). 기구에서 운동할 때 자리·동작은 make_gym_anim.py 와 같음
   let c3 = null, look = {};
+  // 같이 있는 사람들: 놀러 간 체육관의 주인, 지금 들어와 있는 사람(live). 이 기기에서 혼자 돌아다니는 그림이고 3D가 켜졌을 때만 보인다
+  // {uid, name, char, live, slot, x, y, mode: idle·walk·ex, el·sh·bub(화면), talk}
+  let pals = [], p3 = null, palTick = 0;
+  const PAL_MAX = 4;
+  const palHas = (id, not) => pals.some(p => p !== not && (p.ex === id || p.target === id));
   const EX = {
     bench: { name: '벤치프레스', pose: 'bench', loc: [0, -0.15, 0], turn: 0, period: 1 },
     squat: { name: '스쿼트', pose: 'squat', loc: [0, 0, 0.03], turn: 0, period: 1 },
@@ -46,8 +51,42 @@
       c3.set({ ...look, rank });
       meEl.remove(); meEl = cv;
       if (world) { world.append(meEl); draw(gym, rank, view); }
+      pals.forEach(pal3d);
     } catch (e) { c3 = null; console.warn('3D 캐릭터를 못 켰어요. 그림으로 보여 줘요.', e); }
   }
+  function pal3d(p) {
+    if (!c3) return;
+    if (!p3) try { p3 = self.Char3D.createView(document.createElement('canvas'), 'iso'); p3.size(CH, CH, palDpr()); }
+    catch (e) { p3 = null; console.warn('친구 캐릭터를 못 켰어요.', e); return; }
+    if (!p.el) {
+      p.el = document.createElement('canvas'); p.el.className = 'me me3'; p.el.width = p.el.height = Math.floor(CH * palDpr());
+      p.sh = document.createElement('div'); p.sh.className = 'me-sh';
+      p.bub = document.createElement('div'); p.bub.className = 'mesay';
+    }
+    p3.who(p.slot); p3.set(p.char); p.fresh = true; world.append(p.sh, p.el, p.bub);
+  }
+  const palDpr = () => Math.min(3, (self.devicePixelRatio || 1) * 1.6);
+  // 같이 있는 사람 [{uid, name, char: {look, shape, rank}, live}]. 이미 있던 사람은 하던 걸 계속하고, 새로 온 사람은 문으로 들어온다
+  function setPals(list) {
+    const want = list.slice(0, PAL_MAX), gone = pals.filter(p => !want.some(o => o.uid === p.uid));
+    pals = pals.filter(p => !gone.includes(p));
+    for (const p of gone) if (p.el) for (const e of [p.el, p.sh, p.bub]) e.remove();
+    for (const o of want) {
+      const old = pals.find(p => p.uid === o.uid);
+      if (old) {
+        const same = JSON.stringify(old.char) === JSON.stringify(o.char);
+        if (!old.live !== !o.live) old.talk.until = 0;
+        Object.assign(old, o); if (!same) pal3d(old); continue;
+      }
+      const [x, y] = G.door(gym), now = performance.now();
+      const p = { ...o, slot: [0, 1, 2, 3].find(i => !pals.some(q => q.slot === i)), x, y, mode: 'idle', path: [], ex: null, target: null, until: now + 300, ang: Math.PI / 2, dist: 0, talk: { text: '', from: 0, until: 0, next: now + 2500 } };
+      pals.push(p); pal3d(p);
+    }
+    if (gone.some(p => p.ex)) markUsing();
+  }
+  // 그 사람이 채팅으로 한 말을 머리 위에
+  function palSays(uid, text) { const p = pals.find(q => q.uid === uid), now = performance.now(); if (p) Object.assign(p.talk, { text, from: now, until: now + CHAT_MS, next: now + CHAT_MS + 6000 }); }
+  const CHAT_MS = 6500;
   function setChar(o) { look = { ...look, ...o }; if (c3) c3.set({ ...look, rank }); }
 
   // ---------- 방 (바닥 하나로 이어짐 + 뒷벽 두 개) ----------
@@ -65,8 +104,10 @@
   }
   function applyCam() { world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; world.style.setProperty('--iz', 1 / cam.z); ringAt(); }
   // 방 전체가 보이게: 처음 열 때, 넓혔을 때, ⤢ 버튼
+  let low = 0; // 아래쪽을 채팅창이 가린 높이: 방을 그 위 공간에 맞춘다
+  function cover(px) { if (low === px) return; low = px; fit(); }
   function fit() {
-    const vw = st.clientWidth, vh = st.clientHeight;
+    const vw = st.clientWidth, vh = st.clientHeight - low;
     if (!vw) return;
     const b = bounds(), all = Math.min((vw - 16) / (b.r - b.l), (vh - 16) / (b.b - b.t));
     cam.z = Math.min(1.3, all);
@@ -147,7 +188,7 @@
     st.addEventListener('contextmenu', e => { if (e.target.closest('.world')) e.preventDefault(); });
     const local = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     st.addEventListener('pointerdown', e => {
-      if (e.target.closest('.gctl, .coach, .gearm')) return;
+      if (e.target.closest('.gctl, .coach, .gearm, .rc')) return;
       pts.set(e.pointerId, local(e));
       clearTimeout(holdT);
       if (pts.size === 1) {
@@ -220,7 +261,7 @@
     if (c3 && rk !== rank) c3.set({ rank: rk });
     gym = g; rank = rk; view = { ...hooks, ...v };
     const n = G.sizeOf(gym), picking = view.picking;
-    const mates = view.selId ? G.mates(gym, view.selId).map(i => i.id) : []; // 고른 기구와 합칠 수 있는 기구를 반짝이게
+    const mates = view.selId && !view.guest ? G.mates(gym, view.selId).map(i => i.id) : []; // 고른 기구와 합칠 수 있는 기구를 반짝이게
     let h = self.GymRoom.svg(n, G.decorOn(gym, 'bg'), G.decorOn(gym, 'floor'), true);
     for (let y = -1; y < n; y++) for (let x = -1; x < n; x++) { // -1 은 벽 옆 칸
       const [cx, cy] = pos(x, y), it = G.occupied(gym, x, y) && gym.items.find(i => i.x === x && i.y === y);
@@ -230,12 +271,12 @@
     }
     for (const i of G.drawOrder(gym.items)) {
       const [cx, cy] = pos(i.x, i.y);
-      const busy = me.mode === 'ex' && me.ex === i.id;
-      h += `<img class="it${busy && !c3 && BAKED.includes(i.kind) ? ' using' : ''}${view.selId === i.id ? ' sel' : ''}${mates.includes(i.id) ? ' mate' : ''}" data-tile="${i.x},${i.y}" data-id="${String(i.id).replace(/[^\w-]/g, '')}" src="${itemSrc(i, busy)}" alt="" draggable="false" style="${boxOf(i.kind, cx, cy)};z-index:${(i.x + i.y) * 10 + 25}">`;
+      const mine = me.mode === 'ex' && me.ex === i.id, busy = mine || palUses(i.id);
+      h += `<img class="it${mine && !c3 && BAKED.includes(i.kind) ? ' using' : ''}${view.selId === i.id ? ' sel' : ''}${mates.includes(i.id) ? ' mate' : ''}" data-tile="${i.x},${i.y}" data-id="${String(i.id).replace(/[^\w-]/g, '')}" src="${itemSrc(i, busy)}" alt="" draggable="false" style="${boxOf(i.kind, cx, cy)};z-index:${(i.x + i.y) * 10 + 25}">`;
       warm(i);
     }
     world.innerHTML = h;
-    world.append(shadowEl, meEl, sayEl);
+    world.append(shadowEl, meEl, sayEl); for (const p of pals) if (p.el) world.append(p.sh, p.el, p.bub);
     fixMe(); drawLift();
     if (st.clientWidth && (sizeChanged || fittedFor !== n)) fit();
     paint(performance.now());
@@ -267,6 +308,7 @@
     if (me.mode === 'ex') { me.ex = null; markUsing(); }
     const p = G.path(gym, from, [x, y]);
     if (!p) return false;
+    if (itemId) for (const p of pals) if (p.ex === itemId || p.target === itemId) palOff(p); // 친구가 쓰던 기구면 비켜 줌
     me.sip = sip || null; if (me.mode === 'drink') me.ex = null;
     if (reduce.matches) { me.x = x; me.y = y; me.path = []; me.target = itemId || null; arrive(performance.now()); return true; }
     me.x = from[0]; me.y = from[1]; me.path = p; me.mode = 'walk'; me.target = itemId || null;
@@ -314,8 +356,8 @@
   function itemSrc(i, busy) { return `img/rot/${i.kind}-${G.lvOf(i)}-${i.rot || 0}${c3 && busy && NOBAR.includes(i.kind) ? '-nobar' : ''}.webp`; }
   function markUsing() {
     world.querySelectorAll('img.it').forEach(im => {
-      const busy = me.mode === 'ex' && im.dataset.id === me.ex, it = gym.items.find(i => i.id === im.dataset.id);
-      im.classList.toggle('using', busy && !c3 && !!it && BAKED.includes(it.kind));
+      const mine = me.mode === 'ex' && im.dataset.id === me.ex, busy = mine || palUses(im.dataset.id), it = gym.items.find(i => i.id === im.dataset.id);
+      im.classList.toggle('using', mine && !c3 && !!it && BAKED.includes(it.kind));
       if (it) { const src = itemSrc(it, busy); if (im.getAttribute('src') !== src) im.setAttribute('src', src); }
     });
   }
@@ -340,7 +382,7 @@
     if (n) { recover(n, now); return; }
     const wish = want && gym.items.find(i => i.id === want); want = null;
     if (wish && goTo(wish.x, wish.y, wish.id)) return;
-    const gear = gym.items.filter(i => G.isGear(i.kind) && !(lift && lift.id === i.id));
+    const gear = gym.items.filter(i => G.isGear(i.kind) && !(lift && lift.id === i.id) && !palHas(i.id));
     if (gear.length && !isFull() && Math.random() < 0.5) { // 오늘 운동량을 다 했으면 스스로는 안 함
       const it = pick(gear);
       if (goTo(it.x, it.y, it.id)) return;
@@ -348,18 +390,58 @@
     const near = G.freeTiles(gym).filter(([x, y]) => Math.abs(x - here[0]) + Math.abs(y - here[1]) <= 4 && (x !== here[0] || y !== here[1]));
     if (!near.length || !goTo(...pick(near))) me.until = now + 2000;
   }
+  // 길을 따라 left 칸만큼 걷기
+  function advance(who, left) {
+    while (left > 0 && who.path.length) {
+      const [tx, ty] = who.path[0], dx = tx - who.x, dy = ty - who.y, d = Math.hypot(dx, dy);
+      if (d > 1e-6) who.ang = Math.atan2(dx, dy); // 3D: 걷는 쪽을 봄 (격자 +x = 블렌더 +x, 격자 +y = 블렌더 -y)
+      if (Math.abs(dx) > Math.abs(dy)) { who.face = dx > 0 ? 'f' : 'b'; who.flip = dx < 0; }
+      else if (dy) { who.face = dy > 0 ? 'f' : 'b'; who.flip = dy > 0; }
+      if (d <= left) { who.x = tx; who.y = ty; left -= d; who.dist += d; who.path.shift(); }
+      else { who.x += dx / d * left; who.y += dy / d * left; who.dist += left; left = 0; }
+    }
+  }
+
+  // ---------- 같이 있는 사람들: 걷기와 운동만 하고 점수는 없음 ----------
+  const palUses = id => !!p3 && pals.some(p => p.mode === 'ex' && p.ex === id);
+  function palGo(pal, to, itemId) {
+    const p = G.path(gym, [Math.round(pal.x), Math.round(pal.y)], to);
+    if (!p || !p.length) return false;
+    const was = pal.mode === 'ex'; pal.ex = null; pal.target = itemId || null; pal.path = p; pal.mode = 'walk'; if (was) markUsing();
+    return true;
+  }
+  function palOff(pal) { // 기구에서 내려오거나, 그 기구로 가던 걸 그만둠
+    const nb = around([Math.round(pal.x), Math.round(pal.y)]);
+    if (pal.mode === 'walk') { pal.target = null; if (pal.path.length > 1) pal.path.pop(); return; }
+    if (!nb.length || !palGo(pal, pick(nb))) { pal.mode = 'idle'; pal.ex = null; pal.until = performance.now() + 2000; markUsing(); }
+  }
+  function palStep(pal, dt, now) {
+    if (!p3) return;
+    const taken = id => me.ex === id || me.target === id || palHas(id, pal), talk = pal.talk;
+    if (pal.mode === 'walk') {
+      advance(pal, SPEED * 0.9 * dt);
+      if (!pal.path.length) {
+        const it = pal.target && gym.items.find(i => i.id === pal.target); pal.target = null;
+        if (it && !taken(it.id)) { pal.mode = 'ex'; pal.ex = it.id; pal.until = now + rand(7000, 11000); }
+        else { pal.mode = 'idle'; pal.until = now + rand(1800, 4500); }
+        markUsing();
+      }
+    } else if (pal.mode === 'ex' && !gym.items.some(i => i.id === pal.ex)) { pal.mode = 'idle'; pal.ex = null; pal.until = now; } // 쓰던 기구를 치움
+    else if (now > pal.until && !reduce.matches) {
+      if (pal.mode === 'ex') palOff(pal);
+      else {
+        const gear = gym.items.filter(i => G.isGear(i.kind) && !taken(i.id) && !(lift && lift.id === i.id)), it = gear.length && Math.random() < 0.5 && pick(gear);
+        const near = G.freeTiles(gym).filter(([x, y]) => Math.abs(x - pal.x) + Math.abs(y - pal.y) <= 4 && [me, ...pals].every(q => q === pal || Math.hypot(x - q.x, y - q.y) > 0.9));
+        if (!(it && palGo(pal, [it.x, it.y], it.id)) && !(near.length && palGo(pal, pick(near)))) pal.until = now + 2000;
+      }
+    }
+    // 진짜 들어와 있는 사람은 자기가 쓴 채팅만 말함 (저절로 하는 말과 헷갈리지 않게)
+    if (!pal.live && now > talk.next) { talk.prev = talk.text = L.line(pal.mode === 'ex' ? 'ex' : 'idle', gym.say, talk.prev); talk.from = now; talk.until = now + 3200; talk.next = now + rand(9000, 16000); }
+  }
   function step(dt, now) {
     let got = 0, part = 0; // 이번에 쌓인 근력 점수, 한 번 운동 가운데 이번에 한 만큼
     if (me.mode === 'walk') {
-      let left = SPEED * dt;
-      while (left > 0 && me.path.length) {
-        const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy);
-        if (d > 1e-6) me.ang = Math.atan2(dx, dy); // 3D: 걷는 쪽을 봄 (격자 +x = 블렌더 +x, 격자 +y = 블렌더 -y)
-        if (Math.abs(dx) > Math.abs(dy)) { me.face = dx > 0 ? 'f' : 'b'; me.flip = dx < 0; }
-        else if (dy) { me.face = dy > 0 ? 'f' : 'b'; me.flip = dy > 0; }
-        if (d <= left) { me.x = tx; me.y = ty; left -= d; me.dist += d; me.path.shift(); }
-        else { me.x += dx / d * left; me.y += dy / d * left; me.dist += left; left = 0; }
-      }
+      advance(me, SPEED * dt);
       if (!me.path.length) arrive(now);
       life = L.calm(life, dt);
     } else if (me.mode === 'rest') {
@@ -381,27 +463,40 @@
     if (onLife) onLife(life, me.mode, got, part);
   }
   // 꼭 할 말(레벨 업)을 바로 말하게 함
-  function tell(text) { const now = performance.now(); talk.prev = talk.text = text; talk.from = now; talk.until = now + 3600; talk.next = now + 9000; }
+  function tell(text, ms = 3600) { const now = performance.now(); talk.prev = talk.text = text; talk.from = now; talk.until = now + ms; talk.next = now + ms + 5400; }
   function speak(when, now) {
     if (when === 'idle' && isFull()) when = 'done';
-    talk.prev = talk.text = L.line(when, gym.say, talk.prev); talk.from = now; talk.until = now + 3200; talk.next = now + rand(8000, 14000);
+    talk.prev = talk.text = L.line(when, view.guest ? view.guest.say : gym.say, talk.prev); talk.from = now; talk.until = now + 3200; talk.next = now + rand(8000, 14000);
   }
   // 캐릭터 위 말풍선: 한마디, 그 밖에는 '스쿼트 운동중…' · '쉬는 중…' · '물 마시는 중…' (작게 봐도 글자 크기는 그대로)
-  function say(now) {
-    const it = me.mode === 'ex' && gym.items.find(i => i.id === me.ex), chat = now >= talk.from && now < talk.until;
-    const doing = it ? `${EX[it.kind].name} 운동중` : me.mode === 'rest' ? '쉬는 중' : me.mode === 'drink' ? '물 마시는 중' : '';
-    const key = chat ? 't:' + talk.text : doing;
-    if (sayEl.dataset.k !== key) {
-      sayEl.dataset.k = key; sayEl.hidden = !key; sayEl.innerHTML = key && !chat ? `<span>${doing}<i>.</i><i>.</i><i>.</i></span>` : '<span class="chat"></span>';
-      if (chat) sayEl.firstChild.textContent = talk.text; // 내가(친구가) 쓴 글이라 글자로만 넣음
+  // name 이 있으면(친구) 아무 말 없을 때 이름표를 보여 줌
+  let bubZ = 900; // 새로 한 말이 위로
+  function say(now, who, el, tk, shape, name) {
+    const it = who.mode === 'ex' && gym.items.find(i => i.id === who.ex), chat = now >= tk.from && now < tk.until;
+    const doing = it ? `${EX[it.kind].name} 운동중` : who.mode === 'rest' ? '쉬는 중' : who.mode === 'drink' ? '물 마시는 중' : '';
+    const text = chat ? (name ? name + ': ' : '') + tk.text : name ? name + (doing ? ' · ' + doing : '') : doing, key = (chat ? 't:' : doing ? 'd:' : 'n:') + text;
+    if (el.dataset.k !== key) {
+      el.dataset.k = key; el.hidden = !text; el.style.zIndex = chat ? (bubZ = bubZ > 990 ? 901 : bubZ + 1) : 900; el.innerHTML = `<span class="${chat ? 'chat' : name ? 'tag' : ''}"></span>`;
+      el.firstChild.textContent = text; // 내가(친구가) 쓴 글이라 글자로만 넣음
+      if (!chat && doing) el.firstChild.insertAdjacentHTML('beforeend', '<i>.</i><i>.</i><i>.</i>');
     }
-    if (!key) return;
-    const [cx, cy] = it ? pos(it.x, it.y) : pos(me.x, me.y);
-    sayEl.style.left = `${cx}px`; sayEl.style.top = `${cy - (it && G.item(it.kind).tall ? 1.16 : it ? 0.96 : (me.mode === 'rest' ? 0.98 : 1.14) * Math.max(0.9, (look.shape && look.shape.tall) || 1)) * W}px`;
+    if (!text) return;
+    const [cx, cy] = it ? pos(it.x, it.y) : pos(who.x, who.y);
+    el.style.left = `${cx}px`; el.style.top = `${cy - (it && G.item(it.kind).tall ? 1.16 : it ? 0.96 : (who.mode === 'rest' ? 0.98 : 1.14) * Math.max(0.9, (shape && shape.tall) || 1)) * W}px`;
   }
   function paint(now) {
     if (!meEl) return;
-    say(now);
+    say(now, me, sayEl, talk, look.shape);
+    if (p3) {
+      const turn = palTick++ % Math.max(2, pals.length); // 휴대폰이 덜 힘들게 한 번에 한 사람만 새로 그림
+      pals.forEach((p, i) => {
+        if (!p.el) return;
+        const u = p.mode === 'ex' && gym.items.find(q => q.id === p.ex), [px, py] = pos(p.x, p.y), shot = turn === i || p.fresh;
+        say(now, p, p.bub, p.talk, p.char.shape, (p.live && now >= p.talk.until ? '🟢 ' : '') + p.name);
+        p3.who(p.slot); paint3d(p3, p, p.el, p.sh, now, px, py, u, Math.round((p.x + p.y) * 10) + 26, shot);
+        if (shot) { const g = p.el.getContext('2d'), s = p3.renderer.domElement; p.fresh = false; g.clearRect(0, 0, p.el.width, p.el.height); g.drawImage(s, 0, 0, p.el.width, p.el.height); }
+      });
+    }
     let anim, frame, flip = me.flip, z;
     const [cx, cy] = pos(me.x, me.y);
     const using = me.mode === 'ex' && gym.items.find(i => i.id === me.ex);
@@ -409,7 +504,7 @@
     else if (using) { anim = `${using.kind}-${using.rot || 0}`; frame = Math.floor(now / 1000 * (using.kind === 'treadmill' ? 14 : 8)) % 8; flip = false; z = (using.x + using.y) * 10 + 25; }
     else if (me.mode === 'walk') { anim = 'walk-' + me.face; frame = Math.floor(me.dist * 5) % 8; z = Math.round((me.x + me.y) * 10) + 26; }
     else { anim = 'idle-' + me.face; frame = reduce.matches ? 0 : Math.floor(now / 1000 * 5) % 8; z = Math.round((me.x + me.y) * 10) + 26; }
-    if (c3) return paint3d(now, cx, cy, using, z);
+    if (c3) return paint3d(c3, me, meEl, shadowEl, now, cx, cy, using, z, true);
     const url = `img/char/${anim}-${rank}.webp`;
     if (meEl.dataset.url !== url) { meEl.dataset.url = url; meEl.style.backgroundImage = `url(${url})`; }
     const m = meEl.style, sh = shadowEl.style;
@@ -419,7 +514,7 @@
     sh.left = `${cx - 0.24 * W}px`; sh.top = `${cy - 0.08 * W}px`; sh.width = `${0.48 * W}px`; sh.height = `${0.2 * W}px`;
     sh.zIndex = z - 1; sh.display = using ? 'none' : 'block';
   }
-  function paint3d(now, cx, cy, using, z) {
+  function paint3d(c3, me, meEl, shadowEl, now, cx, cy, using, z, shot) {
     const sec = now / 1000, m = meEl.style;
     if (using) {
       const e = EX[using.kind] || EX.dumbbell;
@@ -434,7 +529,7 @@
       else if (me.mode === 'drink') c3.pose('drink', reduce.matches ? 0.6 : ((now - me.since) / 2600) % 1);
       else c3.pose('idle', reduce.matches ? 0 : (sec * 5 / 8) % 1);
     }
-    c3.render();
+    if (shot) c3.render();
     m.left = `${cx - CH / 2}px`; m.top = `${cy - 0.75 * CH}px`; m.width = m.height = `${CH}px`; m.zIndex = z;
     const sh = shadowEl.style;
     sh.left = `${cx - 0.24 * W}px`; sh.top = `${cy - 0.08 * W}px`; sh.width = `${0.48 * W}px`; sh.height = `${0.2 * W}px`;
@@ -444,7 +539,7 @@
     if (!active) { raf = 0; return; }
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-    step(dt, t); paint(t); liftEdge(dt);
+    step(dt, t); for (const p of pals) palStep(p, dt, t); paint(t); liftEdge(dt);
   }
   function setActive(on) {
     active = on;
@@ -465,6 +560,11 @@
     me.mode = 'idle'; me.ex = me.target = null; me.path = []; me.ang = Math.PI / 2;
     [me.x, me.y] = reduce.matches ? mid : G.door(gym); me.enter = reduce.matches ? null : mid;
     me.until = performance.now() + 700;
+    const spots = free.filter(([x, y]) => x >= 0 && y >= 0 && (x !== mid[0] || y !== mid[1])); // 같이 있는 사람은 안쪽에서 기다림
+    pals.forEach((p, i) => {
+      [p.x, p.y] = spots[Math.min(2 + i, spots.length - 1)] || mid;
+      p.mode = 'idle'; p.path = []; p.ex = p.target = null; p.until = performance.now() + 3500; p.talk.until = 0; p.talk.next = performance.now() + 2500;
+    });
   }
 
   // ---------- 효과 ----------
@@ -510,5 +610,5 @@
     return [r.left + cam.x + wx * cam.z, r.top + cam.y + wy * cam.z];
   }
 
-  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, tell, focus, fit, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
+  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, setPals, palSays, CHAT_MS, get pals() { return pals.map(p => ({ uid: p.uid, name: p.name, live: !!p.live, mode: p.mode, ex: p.ex, x: p.x, y: p.y, shown: !!p.el })); }, tell, focus, fit, cover, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
 })();

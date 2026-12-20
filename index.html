@@ -216,6 +216,24 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 @keyframes songbop{to{transform:translateY(-6px) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.shop .song.play span{animation:none}}
 .shop.row .look.song{height:96px}
+.gctl.chatb{right:auto;left:10px;bottom:66px}
+#s-gym.visiting .chatb{bottom:10px}
+.gctl.chatb button{width:auto;white-space:nowrap;display:flex;align-items:center;gap:6px;height:48px;padding:0 14px;border-radius:16px;font-size:15px}
+.chatb small{font-size:13px}.chatb .rc-n{min-width:22px;padding:2px 6px;border-radius:11px;background:#d92b1b;color:#fff;font-size:13px;line-height:18px}
+.stage.chatting{height:min(74vh,600px,122vw)}
+.stage.chatting .gctl,.stage.chatting .hud{visibility:hidden}
+.rc{position:absolute;z-index:3;left:8px;right:8px;bottom:8px;padding:8px 10px 10px;border-radius:18px;background:var(--glass2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--ink);cursor:default;user-select:text;-webkit-user-select:text}
+.rc p{margin:0;font-size:14px}.rc-top{display:flex;align-items:center;gap:8px}.rc-top p{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-top button{width:40px;height:36px;border:0;background:none;color:var(--mute);font-size:18px}.rc-why{padding-bottom:6px}.rc-why button{margin:8px 0 0;display:block}
+.rc ul{list-style:none;margin:0;padding:0;height:112px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.rc li{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;padding:2px 0;font-size:15px;line-height:1.4}
+.rc li span{flex:1;overflow-wrap:anywhere;min-width:60%}.rc li.mine b{color:var(--blue)}
+.rc li .rc-more{flex:none;width:36px;height:24px;border:0;background:none;color:var(--mute);font-size:18px;line-height:1}
+.rc li .rc-act{flex-basis:100%;display:flex;gap:16px}.rc li .rc-act[hidden]{display:none}.rc li .linkbtn,.rc li small{font-size:14px;min-height:32px}
+.rc .rc-note{font-size:13px;color:var(--mute)}
+.rc form{display:flex;gap:8px;margin-top:8px}.rc form[hidden],.rc ul[hidden]{display:none}.rc input{flex:1;min-width:0;width:auto;margin:0;font-size:16px}.rc form button{width:auto;margin:0;flex:none}
+.rc .err{min-height:0}
+.mesay .chat{white-space:normal;width:max-content;max-width:170px;overflow-wrap:anywhere;text-align:center}
 #sayDlg input{margin-top:8px}
 .gctl.bagb{grid-auto-flow:column;right:auto;left:10px;bottom:10px;z-index:2}
 .bagb button{width:auto;white-space:nowrap;display:flex;align-items:center;gap:6px;height:48px;padding:0 14px;border-radius:16px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:16px;font-weight:700}
@@ -264,7 +282,12 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .gearm.warn{background:rgba(150,28,44,.78)}
 .stage.gear-sel .gctl,.stage.gear-sel .hud,.stage.gear-sel .mesay,.stage.gear-bar .bagb{visibility:hidden}
 .stage.gear-bar .gctl:not(.bagb):not(.gameb){bottom:76px}
-.stage.coaching .gearm,#s-gym.visiting .gearm{display:none}
+.stage.coaching .gearm{display:none}
+.mesay .tag{background:rgba(12,20,60,.72);color:#fff;font-size:13px;padding:4px 10px}
+.mesay .tag::after{background:inherit;display:none}
+.hud .boost i{box-shadow:0 0 0 1.5px #ffcf3f}
+.hud .boost{color:#ffe36b}
+.exi svg{display:block;width:52px;height:60px}
 .world.glide{transition:transform .25s ease-out}
 .gmsg.warn{background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .shop{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -404,7 +427,8 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <input class="catbar" id="catBar" type="range" min="0" max="1000" value="0" step="1" aria-label="카테고리 옆으로 넘기기" hidden>
       <ul class="shop" id="shop"></ul>
       <p class="hint" id="hintGear"><b>✨ 합치기</b> · 같은 기구 2개를 합치면 1개가 되면서 한 단계 올라가요: 나무 → 무쇠 → 스틸 → 카본 → 최신식. 산 기구는 가방으로 들어가요. 가방이나 체육관에서 합칠 수 있어요.</p>
-      <p class="hint" id="hintDay"><b>🔥 하루 운동량</b> · 캐릭터는 하루에 10번까지 운동해요. 다 하면 그날은 근력이 더 안 오르고, 내일 다시 10번을 할 수 있어요.</p>
+      <p class="hint" id="hintDay"><b>🔥 하루 운동량</b> · 캐릭터는 하루에 10번까지 운동해요. 다 하면 그날은 근력이 더 안 오르고, 내일 다시 10번을 할 수 있어요. 친구 체육관에서 한 운동도 같이 세요.</p>
+      <p class="hint" id="hintFood"><b>🥤 크레아틴</b> · 먹은 날 밤 12시까지 캐릭터의 근력이 2배로 올라요. 하루에 한 번 먹을 수 있고, 되팔 수는 없어요. 오늘 운동을 시작하기 전에 먹으면 가장 좋아요.</p>
       <p class="hint" id="hintCare"><b>💧 정수기</b> · 캐릭터는 운동하면 체력과 수분을 써요. 목이 마르면 정수기로 걸어가서 물을 마셔요. 정수기가 없으면 쉬면서 아주 천천히 차요.</p>
       <p class="hint" id="hintBgm"><b>BGM</b> · 체육관에 들어와 있을 때 흘러나와요. 사기 전에 [미리 듣기]를 눌러 보세요. 산 음악은 가방에서 틀고 꺼요. 한 번도 안 튼 건 100%, 한 번이라도 튼 건 80%를 돌려받아요. 크기는 ⚙️ 설정에서 바꿔요.</p>
       <p class="hint" id="hintDecor"><b>되팔기</b> · 설치하지 않은 건 산 값 그대로(100%), 한 번이라도 설치한 건 80%를 돌려받아요. 설치와 되팔기는 가방에서 해요. 그림을 누르면 사기 전에 내 체육관에서 미리 볼 수 있어요.</p>
@@ -837,11 +861,12 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .gm-list b{flex:1}
 .gm-btns{display:grid;gap:8px}
 .gm-danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
-/* 친구 체육관 구경 */
+/* 친구 체육관에 놀러 가기 */
 .visit{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;padding:10px 12px;border-radius:16px;color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));font-weight:800}
-.visit span{flex:1;min-width:0}
+.visit span{flex:1;min-width:0;word-break:keep-all;white-space:pre-line;font-size:14px;line-height:1.5}
+.visit span::first-line{font-size:16px}
 .visit .ghost{color:var(--ink)}
-#s-gym.visiting .gymh,#s-gym.visiting #gmsg,#s-gym.visiting #quest,#s-gym.visiting #bag,#s-gym.visiting .bagb,#s-gym.visiting .gameb,#s-gym.visiting .hud,#s-gym.visiting #shopCard{display:none}
+#s-gym.visiting .gymh,#s-gym.visiting #quest,#s-gym.visiting #bag,#s-gym.visiting .bagb,#s-gym.visiting .gameb,#s-gym.visiting #shopCard{display:none}
 </style>
 <dialog id="setDlg" class="cmDlg" aria-labelledby="setTitle">
   <h2 id="setTitle">설정</h2>
@@ -958,7 +983,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261221-005047'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261221-032924'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -988,23 +1013,24 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="gym-logic.js?v=20261221-005047"></script>
-<script src="gym-room.js?v=20261221-005047"></script>
-<script src="gym-life.js?v=20261221-005047"></script>
-<script src="gym-coach.js?v=20261221-005047"></script>
-<script src="gym-bgm.js?v=20261221-005047"></script>
-<script src="gym-world.js?v=20261221-005047"></script>
-<script src="profile-logic.js?v=20261221-005047"></script>
-<script src="community-logic.js?v=20261221-005047"></script>
-<script src="community-ui.js?v=20261221-005047"></script>
-<script src="photo-logic.js?v=20261221-005047"></script>
-<script src="settings-logic.js?v=20261221-005047"></script>
-<script src="admin-ui.js?v=20261221-005047"></script>
-<script src="news.js?v=20261221-005047"></script>
-<script src="photo-ui.js?v=20261221-005047"></script>
-<script src="firebase-config.js?v=20261221-005047"></script>
-<script type="module" src="char3d.js?v=20261221-005047"></script>
-<script type="module" src="cloud.js?v=20261221-005047"></script>
+<script src="gym-logic.js?v=20261221-032924"></script>
+<script src="gym-room.js?v=20261221-032924"></script>
+<script src="gym-life.js?v=20261221-032924"></script>
+<script src="gym-coach.js?v=20261221-032924"></script>
+<script src="gym-bgm.js?v=20261221-032924"></script>
+<script src="gym-world.js?v=20261221-032924"></script>
+<script src="profile-logic.js?v=20261221-032924"></script>
+<script src="community-logic.js?v=20261221-032924"></script>
+<script src="community-ui.js?v=20261221-032924"></script>
+<script src="photo-logic.js?v=20261221-032924"></script>
+<script src="settings-logic.js?v=20261221-032924"></script>
+<script src="room-chat.js?v=20261221-032924"></script>
+<script src="admin-ui.js?v=20261221-032924"></script>
+<script src="news.js?v=20261221-032924"></script>
+<script src="photo-ui.js?v=20261221-032924"></script>
+<script src="firebase-config.js?v=20261221-032924"></script>
+<script type="module" src="char3d.js?v=20261221-032924"></script>
+<script type="module" src="cloud.js?v=20261221-032924"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1088,7 +1114,7 @@ function renderTop(s){
   $('pfRank').textContent=`${t.n} · 누적 ${s.pts.toLocaleString()}P`;
   $('pfH').textContent=ok?me.h+'cm':'-';$('pfW').textContent=ok?me.bw+'kg':'-';$('pfF').textContent=ok?P.fatText(me.fat):'-';
   $('pfPic').src=avatar(s.cur);
-  if(!visit)GymWorld.setChar(charOpts(s.cur));
+  GymWorld.setChar(charOpts(s.cur));
   $('ptsPill').textContent=G.wallet(s.pts,S.gym).toLocaleString()+'P';
   $('rsub').textContent=`누적 ${s.pts.toLocaleString()}P · 출석 ${s.count}회`;
   const nx=G.nextRank(s.cur);
@@ -1163,22 +1189,27 @@ function gymMsg(html,warn){
   GymWorld.peek(sel?gm.id:null); // 고른 기구를 가운데로 (둘레에 버튼이 놓이게)
 }
 
-// ---------- 친구 체육관 구경 (보기만: 가게·기구 메뉴는 숨기고 바닥·기구 누르기는 무시) ----------
-let visit=null; // 구경 중인 친구 카드
+// ---------- 친구 체육관에 놀러 가기: 내 캐릭터가 친구 기구로 운동한다 (체력·하루 운동량·근력은 내 것). 친구 체육관은 바꿀 수 없다 ----------
+let visit=null,visitUid=null; // 놀러 간 친구 카드와 uid
+// 체육관에 같이 보이는 사람: 놀러 간 곳의 주인 + 지금 진짜 들어와 있는 사람 (room-chat.js 가 알려 줌)
+let guests=[];
+function drawPals(){
+  const one=(uid,c,live)=>({uid,live,name:c.id||'친구',char:{look:P.normLook(c.look),shape:c.shape,rank:c.rank||0}}),on=u=>guests.find(g=>g.uid===u);
+  GymWorld.setPals([...(visit?[one(visitUid,on(visitUid)?.card||visit,!!on(visitUid))]:[]),...guests.filter(g=>g.uid!==visitUid).map(g=>one(g.uid,g.card,true))]);
+}
 function visitGym(uid,card){
   if(me&&uid===me.uid){endVisit();showTab('gym',true);return}
   if(!card)return;
   coachEnd();visit=card;gm={mode:'idle'};
   $('s-gym').classList.add('visiting');$('visitBar').hidden=false;
-  $('visitTxt').textContent=`${card.id||'친구'}님의 체육관 · ${G.rankInfo(card.rank).n} · 총 ${card.count||0}일 · 💪 Lv.${GymLife.strength(card.gym&&card.gym.str).lv}`;
-  GymWorld.setChar({look:P.normLook(card.look),shape:card.shape,rank:card.rank||0});
-  saveLife();GymWorld.setLife(GymLife.full());
+  $('visitTxt').textContent=`${card.id||'친구'}님의 체육관\n${G.rankInfo(card.rank).n} · 총 ${card.count||0}일 · 💪 Lv.${GymLife.strength(card.gym&&card.gym.str).lv}`;
+  visitUid=uid;guests=[];GymWorld.setPals([]);drawPals();
   showTab('gym',true);GymWorld.place0();
 }
 function endVisit(){
   if(!visit)return;
-  visit=null;$('s-gym').classList.remove('visiting');$('visitBar').hidden=true;
-  lifeBack();const s=stats();GymWorld.setChar(charOpts(s.cur));renderGym(s);
+  visit=visitUid=null;guests=[];gm={mode:'idle'};GymWorld.setPals([]);$('s-gym').classList.remove('visiting');$('visitBar').hidden=true;
+  renderGym(stats());GymWorld.place0();
 }
 $('visitBack').addEventListener('click',()=>{endVisit();showTab('community',true)});
 // 배경·타일 카드: 상점에선 사기, 가방(bag)에선 설치 + 되팔기(안 깐 건 100%, 깐 적 있으면 80%)
@@ -1198,7 +1229,7 @@ function bagCard(b){
   return `<li><div class="pile${b.n>1?' two':''}">${b.n>1?pic+pic:pic}</div><b>${G.itemName(b)}</b><span class="price${b.n>1?' have':''}">${b.n>1?`${b.n}개 보유중`:`${b.lv}단계`}</span><div class="acts"><button class="buy" data-put="${k}">놓기</button>${up?`<button class="ghost mg" data-bmerge="${k}">✨ 합치기</button>`:''}<button class="ghost" data-bsell="${k}">팔기 +${G.bagBack(S.gym,b.kind,b.lv)}P</button></div></li>`;
 }
 const isRoom=c=>c==='bg'||c==='floor'||c==='bgm';
-const BCATS=[{id:'all',name:'전체'},{id:'dup',name:'2개 이상 보유중'},...G.CATS.filter(c=>c.id!=='size')]; // 넓히기는 물건이 아니라서 가방에는 없음
+const BCATS=[{id:'all',name:'전체'},{id:'dup',name:'2개 이상 보유중'},...G.CATS.filter(c=>c.id!=='size'&&c.id!=='food')]; // 넓히기·보충제는 물건이 아니라서 가방에는 없음
 const bagOf=c=>c==='dup'?(S.gym.bag||[]).filter(b=>b.n>1):isRoom(c)?G.inCat(c).filter(d=>d.price&&G.hasDecor(S.gym,d.id)):(S.gym.bag||[]).filter(b=>G.item(b.kind).cat===c);
 const bagCount=c=>c==='dup'?bagOf(c).length:bagOf(c).reduce((s,b)=>s+(b.n??(G.decorOn(S.gym,c)===b.id?0:1)),0); // 깔아 둔 배경·타일은 안 셈
 let bagCat='';
@@ -1221,6 +1252,20 @@ function renderBag(s){
 function toStage(){$('stage').scrollIntoView({block:'center',behavior:'smooth'})}
 // 놓았던 기구 되팔기: 80%만 돌려받으니 먼저 묻는다
 const askSell=i=>ask(`${G.itemName(i)}, 팔까요?\n놓았던 기구라 ${G.value(i)}P 가운데 80%인 ${G.back(i)}P를 돌려받아요.`,'팔기');
+// 크레아틴: 오늘 하루 근력 2배 (규칙은 gym-logic.js)
+const canEat=()=>G.canEat(stats().pts,S.gym,today(),GymLife.dayFull(S.gym.day,today()));
+const EAT_WHY={ate:'오늘 먹었어요',full:'내일 먹어요',short:'포인트 부족'};
+const TUB='<svg viewBox="0 0 52 60" aria-hidden="true"><rect x="5" y="13" width="42" height="44" rx="8" fill="#2f6bff"/><rect x="5" y="25" width="42" height="21" fill="#fff"/><rect x="2" y="3" width="48" height="12" rx="5" fill="#17203a"/><path d="M9 17v36" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><text x="26" y="42" text-anchor="middle" font-size="18" font-weight="900" fill="#2f6bff">×2</text></svg>';
+function boostCard(){
+  const c=canEat(),b=G.BOOST;
+  return `<li class="expand"><div class="exi">${TUB}</div><div><b>${b.name}</b><span class="price">하루 근력 ${b.times}배 · ${b.price}P</span></div><button class="buy" data-eat="1" ${c.ok?'':'disabled'}>${c.ok?'먹기':EAT_WHY[c.why]}</button></li>`;
+}
+function eatBoost(){
+  const b=G.BOOST;
+  if(canEat().ok)ask(`${b.name}, 먹을까요?\n${b.price}P를 쓰고, 오늘 밤 12시까지 근력이 ${b.times}배로 올라요. 되팔 수 없어요.`,'먹기').then(ok=>{
+    if(!ok||!canEat().ok)return;gm={mode:'idle'};putGym(G.eat(S.gym,today()));showBoost();FX.sound('level');toStage();
+    GymWorld.tell(`🥤 ${b.name} 충전! 근력 ${b.times}배!`);gymMsg(`🥤 <b>${b.name}</b>을 먹었어요. 오늘은 근력이 ${b.times}배로 올라요!`)});
+}
 let tryT=0;
 // 상점 단추: 카테고리·미리 보기·배경과 타일 사기·설치·팔기. 눌린 게 상점 단추면 true
 function onShop(e){
@@ -1228,11 +1273,12 @@ function onShop(e){
   let id;
   if(id=at('cat')){const x=$('cats').scrollLeft;cat=id;if(gm.mode==='try')gm={mode:'idle'};render();$('cats').scrollLeft=x;$('cats').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});return true}
   if(id=at('bcat')){const x=$('bagCats').scrollLeft;bcat=id;if(gm.mode==='try')gm={mode:'idle'};render();$('bagCats').scrollLeft=x;$('bagCats').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});return true}
-  if(id=at('bag')){bagOpen=id==='show'||!bagOpen;if(id==='show')bcat=cat==='size'?'all':cat;render();if(id==='show')toStage();return true}
+  if(id=at('bag')){bagOpen=id==='show'||!bagOpen;if(id==='show')bcat=cat==='size'||cat==='food'?'all':cat;render();if(id==='show')toStage();return true}
   if(id=at('goshop')){cat=id;render();$('shopCard').scrollIntoView({block:'start',behavior:'smooth'});return true}
   if(id=at('buy')){if(!G.canBuy(id,stats().pts,stats().cur,S.gym).ok)return true;
     const r=e.target.closest('[data-buy]').getBoundingClientRect();gm={mode:'idle'};if(bcat!=='all')bcat=G.item(id).cat;putGym(G.buy(S.gym,id));
     coinFly(pillXY(),[r.left+r.width/2,r.top]);FX.sound('coin');gymMsg(`<span><b>${G.itemName({kind:id})}</b> · 가방에 넣었어요.</span><button class="ghost" data-put="${id},1">바로 놓기</button>`);{const q=myQuest();if(q&&q.kind===id&&q.step==='place')setTimeout(toStage,500)}return true}
+  if(at('eat')){eatBoost();return true}
   if(at('quest')){questGo();return true}
   if(id=at('put')){const[kind,lv]=id.split(',');gm={mode:'placing',kind,lv:+lv};render();toStage();return true}
   if(id=at('bsell')){const[kind,l]=id.split(','),lv=+l;if(!G.inBag(S.gym,kind,lv))return true;
@@ -1267,9 +1313,21 @@ function slideBar(row,bar){
   return sync;
 }
 slideBar('cats','catBar');const bagSync=[slideBar('bagCats','bagBar'),slideBar('bagList','rowBar')];
+// 고른 기구를 둘러싸는 동그란 메뉴. acts = [할 일, 그림, 글자, 읽어 줄 말, 색]
+const WORK=it=>G.isGear(it.kind)?['work','🏋','운동하기','','main']:['work','💧','마시기','물 마시기','main'],SHUT=['cancel','✕','닫기'];
+function gearRing(it,list){
+  const acts=list.filter(Boolean),st=$('stage'),r=Math.min(112,Math.min(st.clientWidth,st.clientHeight)/2-34);
+  gymMsg(`<div class="gm-n">${G.itemName(it)}<br>${G.lvOf(it)}단계</div>`+acts.map(([a,ic,t,full,c],i)=>{const g=(i/acts.length*2-.5)*Math.PI;return`<button type="button" class="${c||''}" data-gym="${a}" aria-label="${full||t}" style="--i:${i};--x:${Math.round(Math.cos(g)*r)}px;--y:${Math.round(Math.sin(g)*r)}px"><i>${ic}</i>${t}</button>`}).join(''));
+}
 function renderGym(s){
   bgmSync();
-  if(visit){gymMsg('');GymWorld.draw(G.normalize(visit.gym),visit.rank||0,{});return}
+  if(visit){
+    const g=G.normalize(visit.gym),it=gm.mode==='sel'&&g.items.find(i=>i.id===gm.id);if(!it)gm={mode:'idle'};
+    GymWorld.draw(g,s.cur,{guest:{say:S.gym.say},selId:it?it.id:null});
+    if(it)gearRing(it,[WORK(it),SHUT]);
+    else gymMsg(g.items.some(i=>G.isGear(i.kind))?'👋 놀러 왔어요! 기구를 누르면 여기서 운동할 수 있어요.':'👋 놀러 왔어요! 아직 운동 기구가 없는 체육관이에요.');
+    return;
+  }
   const w=G.wallet(s.pts,S.gym);
   $('wallet').textContent=w.toLocaleString();
   const tryD=gm.mode==='try'&&G.decor(gm.id);
@@ -1280,8 +1338,8 @@ function renderGym(s){
     :`<li class="expand"><div class="exi">🏆</div><div><b>체육관 최대 크기</b><span class="price">${n}×${n}</span></div></li>`;
   const room=isRoom(cat);
   $('cats').innerHTML=G.CATS.map(c=>`<button class="chip" data-cat="${c.id}" aria-pressed="${c.id===cat}">${c.name}</button>`).join('');
-  $('hintGear').hidden=$('hintDay').hidden=room||cat==='size'||cat==='care';$('hintCare').hidden=cat!=='care';$('hintBgm').hidden=cat!=='bgm';$('hintDecor').hidden=!room||cat==='bgm';
-  $('shop').innerHTML=cat==='size'?exCard:room?G.inCat(cat).filter(d=>d.price).map(d=>decorCard(d,s)).join(''):G.inCat(cat).map(it=>{
+  $('hintGear').hidden=room||cat==='size'||cat==='care'||cat==='food';$('hintDay').hidden=room||cat==='size'||cat==='care';$('hintFood').hidden=cat!=='food';$('hintCare').hidden=cat!=='care';$('hintBgm').hidden=cat!=='bgm';$('hintDecor').hidden=!room||cat==='bgm';
+  $('shop').innerHTML=cat==='size'?exCard:cat==='food'?boostCard():room?G.inCat(cat).filter(d=>d.price).map(d=>decorCard(d,s)).join(''):G.inCat(cat).map(it=>{
     const c=G.canBuy(it.kind,s.pts,s.cur,S.gym),lock=c.why==='locked';
     const btn=lock?`<button class="buy" disabled>🔒 ${G.rankInfo(it.tier).n}부터</button>`:`<button class="buy" data-buy="${it.kind}" ${c.ok?'':'disabled'}>${c.ok?'사기':'포인트 부족'}</button>`;
     return `<li class="${lock?'lock':''}"><img src="img/rot/${it.kind}-1-0.webp" alt=""><b>${G.itemName(it)}</b><span class="price">${it.price}P${(n=>n?` · 가방에 ${n}개`:'')((S.gym.bag||[]).filter(b=>b.kind===it.kind).reduce((a,b)=>a+b.n,0))}</span><span class="need">${GymLife.COST[it.kind]?`❤️ -${GymLife.COST[it.kind][0]} 💧 -${GymLife.COST[it.kind][1]} 💪 +${GymLife.COST[it.kind][0]}`:'💧 가득 채우기'}</span>${btn}</li>`;
@@ -1293,16 +1351,14 @@ function renderGym(s){
   else if(gm.mode==='moving')gymMsg(`<span><b>${G.itemName(itemAt(...findXY(gm.id)))}</b> · 옮길 초록 칸을 눌러 주세요.</span><button data-gym="cancel">취소</button>`);
   else if(gm.mode==='sel'){const it=S.gym.items.find(i=>i.id===gm.id),lv=G.lvOf(it),next=G.TIERS[lv],near=G.mates(S.gym,it.id).length,can=near||(next?G.inBag(S.gym,it.kind,lv):0);
     const gear=G.isGear(it.kind);
-    const acts=[can&&['merge','✨','합치기',`합치기, ${next} 단계로`,'mg'],['work',gear?'🏋':'💧',gear?'운동하기':'마시기',gear?'운동하기':'물 마시기','main'],['move','✋','옮기기'],['stow','🎒','가방','가방에 넣기'],['rotate','↻','돌리기'],gear&&['how','📖','방법','운동 방법'],['sell','💰','되팔기',`되팔기, ${G.back(it)}P 받기`],['cancel','✕','닫기']].filter(Boolean);
-    const st=$('stage'),r=Math.min(112,Math.min(st.clientWidth,st.clientHeight)/2-34);
-    gymMsg(`<div class="gm-n">${G.itemName(it)}<br>${lv}단계</div>`+acts.map(([a,ic,t,full,c],i)=>{const g=(i/acts.length*2-.5)*Math.PI;return`<button type="button" class="${c||''}" data-gym="${a}" aria-label="${full||t}" style="--i:${i};--x:${Math.round(Math.cos(g)*r)}px;--y:${Math.round(Math.sin(g)*r)}px"><i>${ic}</i>${t}</button>`}).join(''))}
+    gearRing(it,[can&&['merge','✨','합치기',`합치기, ${next} 단계로`,'mg'],WORK(it),['move','✋','옮기기'],['stow','🎒','가방','가방에 넣기'],['rotate','↻','돌리기'],gear&&['how','📖','방법','운동 방법'],['sell','💰','되팔기',`되팔기, ${G.back(it)}P 받기`],SHUT])}
   else if(w<0)gymMsg('기록을 지워서 포인트가 모자라요. 운동을 더 기록하면 다시 살 수 있어요.',true);
   else gymMsg(S.gym.items.length?'':S.gym.bag?'🎒 가방에 있는 기구를 꺼내 놓아 보세요.':'아래 상점에서 기구를 사면 🎒 가방에 들어가요. 꺼내서 체육관에 놓아 보세요.');
 }
 function findXY(id){const i=S.gym.items.find(i=>i.id===id);return i?[i.x,i.y]:[-1,-1]}
 
 function onTile(x,y){
-  const it=itemAt(x,y);
+  const it=visit?G.normalize(visit.gym).items.find(i=>i.x===x&&i.y===y):itemAt(x,y);
   if(gm.mode==='placing'||gm.mode==='moving'){
     if(!G.usable(x,y,G.sizeOf(S.gym))){gymMsg('문 앞은 드나드는 자리라 비워 둬야 해요. 다른 칸을 골라 주세요.',true);return}
     if(gm.mode==='placing'&&S.gym.items.length>=G.MAX){gymMsg(`기구는 ${G.MAX}개까지 놓을 수 있어요. 같은 기구를 합치면 자리가 나요.`,true);return}
@@ -1360,7 +1416,7 @@ function showTab(name,push){
   if(name==='community')CommunityUI.show();else CommunityUI.hide();
   if(name==='log')fitHist();
   if(name==='me'&&self.booted){if(me&&!me.verified)checkMail().catch(()=>{});else seeAdmin()}
-  lifeBack();if(name!=='gym')syncStr();GymWorld.setActive(name==='gym');bgmSync();
+  lifeBack();if(name!=='gym')syncStr();GymWorld.setActive(name==='gym');bgmSync();RoomChat.sync();
 }
 addEventListener('popstate',()=>showTab(location.hash.slice(1)));
 
@@ -1407,22 +1463,24 @@ for(const k of['sq','bp','dl','bw'])$(k).addEventListener('input',()=>{const v=k
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');
   if(tb){showTab(tb.dataset.tab,true);return}
-  if(visit&&e.target.closest('[data-tile],[data-buy],[data-gym],[data-expand],[data-bag],#bag,#shopCard'))return; // 친구 체육관은 보기만
+  if(visit&&e.target.closest('[data-buy],[data-expand],[data-bag],#bag,#shopCard'))return; // 친구 체육관에서는 상점·가방을 못 씀
   if(onShop(e))return;
   const tl=e.target.closest('[data-tile]');
   if(tl){const[x,y]=tl.dataset.tile.split(',').map(Number);onTile(x,y);return}
   const ga=e.target.closest('[data-gym]');
   if(ga){const a=ga.dataset.gym;
     if(a==='cancel')gm={mode:'idle'};
+    else if(visit&&a!=='work')return; // 친구 기구는 운동만
     else if(a==='move'&&gm.mode==='sel')gm={mode:'moving',id:gm.id};
     else if(a==='sell'&&gm.mode==='sel'){const id=gm.id,[x,y]=findXY(id);askSell(itemAt(x,y)).then(ok=>{if(!ok||!S.gym.items.some(i=>i.id===id))return;gm={mode:'idle'};putGym(G.sell(S.gym,id));coinFly(GymWorld.screenOf(x,y),pillXY());FX.sound('coin')});return}
     else if(a==='merge'&&gm.mode==='sel'){const m=G.mates(S.gym,gm.id)[0]||itemAt(...findXY(gm.id)),g=G.merge(S.gym,gm.id,m.id)||G.mergeFromBag(S.gym,gm.id);if(!g)return;const[x,y]=findXY(gm.id);putGym(g);GymWorld.effect('merge',x,y,m);FX.sound('whoosh');setTimeout(()=>FX.sound('level'),340);return} // 고른 채로 두어 이어서 또 합칠 수 있게
     else if(a==='stow'&&gm.mode==='sel'){const g=G.toBag(S.gym,gm.id);if(bcat!=='all')bcat=G.item(S.gym.items.find(i=>i.id===gm.id).kind).cat;gm={mode:'idle'};putGym(g);FX.sound('whoosh');gymMsg('<span>🎒 가방에 넣었어요.</span>');return}
     else if(a==='how'&&gm.mode==='sel'){const id=gm.id;gm={mode:'idle'};render();lesson(id,true);return}
     else if(a==='rotate'&&gm.mode==='sel'){const[x,y]=findXY(gm.id);putGym(G.rotate(S.gym,gm.id));GymWorld.effect('spin',x,y);FX.sound('whoosh');return}
-    else if(a==='work'&&gm.mode==='sel'){const id=gm.id;gm={mode:'idle'};render();if(lesson(id))return;
-      if(dayFull()&&!heard.has(S.gym.items.find(i=>i.id===id)?.kind)){gymMsg(`✅ 오늘 운동 ${GymLife.DAILY}번을 다 했어요. 푹 쉬고 내일 또 해요!`);return}
-      const r=GymWorld.exercise(id);if(r==='rest'||r==='drink')gymMsg(r==='rest'?'❤️ 체력이 모자라요. 조금 쉬고 나서 운동할게요.':'💧 목이 말라요. 물을 채우고 나서 운동할게요.');return}
+    else if(a==='work'&&gm.mode==='sel'){const id=gm.id;gm={mode:'idle'};render();if(!visit&&lesson(id))return;
+      const kind=(visit?G.normalize(visit.gym):S.gym).items.find(i=>i.id===id)?.kind;
+      if(G.isGear(kind)&&dayFull()&&(visit||!heard.has(kind))){gymMsg(`✅ 오늘 운동 ${GymLife.DAILY}번을 다 했어요. 푹 쉬고 내일 또 해요!`);return}
+      const r=GymWorld.exercise(id);if(r!==true)workMsg(r);return}
     render();return}
   const ex=e.target.closest('[data-expand]');
   if(ex){const s=stats();if(!G.canExpand(s.pts,S.gym).ok)return;const from=ex.getBoundingClientRect();putGym(G.expand(S.gym));
@@ -1916,7 +1974,7 @@ function gearDone(k){
 const LIFE='gymrank-life';
 let myLife=GymLife.load(localStorage.getItem(LIFE),Date.now()),lifeAt=0;
 function saveLife(){try{localStorage.setItem(LIFE,JSON.stringify({hp:Math.round(myLife.hp*10)/10,wt:Math.round(myLife.wt*10)/10,at:Date.now()}))}catch(e){}}
-function lifeBack(){if(!visit){myLife=GymLife.load(localStorage.getItem(LIFE),Date.now());GymWorld.setLife(myLife)}}
+function lifeBack(){myLife=GymLife.load(localStorage.getItem(LIFE),Date.now());GymWorld.setLife(myLife)}
 // 근력 점수 S.gym.str: 이 기기에는 자주, 계정에는 레벨이 오르거나 체육관을 떠날 때만 저장
 let strBit=0,strNew=false,strLv=0;
 function showStr(){
@@ -1930,18 +1988,21 @@ function addStr(got){
   if(strLv>was){syncStr();GymWorld.tell(`💪 근력 Lv.${strLv} 달성!`);FX.sound('level');const r=$('hudStr');r.classList.remove('up');r.offsetWidth;r.classList.add('up')}
 }
 // 하루 운동량 S.gym.day: 다 채우면 캐릭터가 스스로 운동을 멈추고, 그날은 근력이 안 오른다 (근력과 같이 저장)
-const dayFull=()=>!visit&&GymLife.dayFull(S.gym.day,today());
+const dayFull=()=>GymLife.dayFull(S.gym.day,today());
+// 크레아틴을 먹은 날은 근력 막대에 ×2
+function showBoost(){const on=G.boostOf(S.gym,today())>1,r=$('hudStr');if(r.classList.contains('boost')===on)return;r.classList.toggle('boost',on);r.firstChild.textContent=on?'💪 ×2':'💪 근력'}
 function showDay(){
+  showBoost();
   const n=GymLife.dayCount(S.gym.day,today()),max=GymLife.DAILY,r=$('hudDay');if(r.dataset.v===''+n)return;
   r.dataset.v=n;r.style.setProperty('--v',n/max);r.classList.toggle('full',n>=max);r.firstChild.textContent=n>=max?'✅ 오늘':'🔥 오늘';r.querySelector('b').textContent=`${n}/${max}`;
 }
 function addDay(part){
   S.gym={...S.gym,day:GymLife.addDay(S.gym.day,today(),part)};strNew=true;
   if(!dayFull())return;
-  syncStr();GymWorld.tell('🎉 오늘 운동 완료!');FX.sound('level');gymMsg(`🎉 오늘 운동 ${GymLife.DAILY}번을 다 했어요! 근력은 내일 다시 올릴 수 있어요.`);
+  syncStr();GymWorld.tell('🎉 오늘 운동 완료!');FX.sound('level');if(gm.mode==='idle')gymMsg(`🎉 오늘 운동 ${GymLife.DAILY}번을 다 했어요! 근력은 내일 다시 올릴 수 있어요.`);
 }
 function onLife(l,_,got,part){
-  if(visit)return;myLife=l;if(got&&!dayFull()){addStr(got);addDay(part)}showDay();if(!(S.gym.quest&&S.gym.quest.seen))greet();
+  myLife=l;if(got&&!dayFull()){addStr(got*G.boostOf(S.gym,today()));addDay(part)}showDay();if(!(S.gym.quest&&S.gym.quest.seen))greet();
   for(const[k,id,low]of[['hp','hudHp',GymLife.TIRED],['wt','hudWt',GymLife.THIRSTY]]){const v=Math.round(l[k]),r=$(id);if(r.dataset.v===''+v)continue;r.dataset.v=v;r.style.setProperty('--v',v/100);r.querySelector('b').textContent=v;r.classList.toggle('low',v<low)}
   if(Date.now()-lifeAt>2000){lifeAt=Date.now();saveLife();if(strNew)saveLocal()}
 }
@@ -1950,7 +2011,9 @@ $('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-la
 onLife(myLife);showStr();
 $('stage').insertAdjacentHTML('beforeend','<div class="gearm" id="gearMenu" role="group" aria-label="고른 기구" hidden></div>'); // 기구를 누르면 나오는 메뉴
 $('stage').append($('coach')); // 트레이너는 체육관 화면 안에 나온다
-$('stage').insertAdjacentHTML('beforeend','<div class="gctl bagb"><button type="button" id="bagBtn" data-bag="toggle" aria-controls="bag" aria-expanded="false">🎒 가방 <b id="bagN"></b></button><button type="button" id="sayBtn" aria-label="내 캐릭터의 한마디 쓰기">💬 한마디</button></div>');
+$('stage').insertAdjacentHTML('beforeend','<div class="gctl bagb"><button type="button" id="bagBtn" data-bag="toggle" aria-controls="bag" aria-expanded="false">🎒 가방 <b id="bagN"></b></button><button type="button" id="sayBtn" aria-label="내 캐릭터의 한마디 쓰기">✏️ 한마디</button></div>');
+$('stage').insertAdjacentHTML('beforeend','<div class="gctl chatb"><button type="button" id="rcBtn" aria-controls="rcBox" aria-expanded="false">💬 채팅</button></div>');
+$('stage').insertAdjacentHTML('beforeend',`<section class="rc" id="rcBox" aria-label="같은 체육관 채팅" hidden><div class="rc-top"><p id="rcWho"></p><button type="button" id="rcX" aria-label="채팅 닫기">✕</button></div><p class="rc-why" id="rcWhy"></p><ul id="rcLog" aria-live="polite"></ul><form id="rcForm"><input id="rcIn" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="할 말 쓰기" aria-label="채팅"><button class="go gp-sm" type="submit">보내기</button></form><p class="err" id="rcErr" role="alert"></p></section>`);
 // 🎮 미니게임: 지금은 안내 창만. 게임을 만들면 #gameList 에 넣는다
 $('stage').insertAdjacentHTML('beforeend','<div class="gctl gameb"><button type="button" id="gameBtn">🎮<span>미니게임</span></button></div>');
 $('gameBtn').addEventListener('click',()=>$('gameDlg').showModal());
@@ -2014,7 +2077,7 @@ async function checkMail(){
   if(me.verified)return true;
   const uid=me.uid,ok=await Cloud.checkVerified();
   if(!ok||me?.uid!==uid)return false;
-  me={...me,verified:true};renderAcct();CommunityUI.refresh();needCode(uid);roles(uid);if(verifying())afterVerify();return true;
+  me={...me,verified:true};renderAcct();CommunityUI.refresh();RoomChat.sync();needCode(uid);roles(uid);if(verifying())afterVerify();return true;
 }
 // 관리자인지, 관리자가 막은 계정인지 (막는 일 자체는 서버 규칙이 한다)
 let banStop=null;
@@ -2027,7 +2090,7 @@ function roles(uid){
   if(banStop){banStop();banStop=null}
   if(!uid)return;
   seeAdmin();
-  banStop=Cloud.watchBan(uid,on=>{if(me?.uid!==uid||!!me.banned===on)return;me={...me,banned:on};CommunityUI.refresh()});
+  banStop=Cloud.watchBan(uid,on=>{if(me?.uid!==uid||!!me.banned===on)return;me={...me,banned:on};CommunityUI.refresh();RoomChat.sync()});
 }
 // 공지: 모든 사람의 홈 위. ✕를 누르면 그 공지는 이 기기에서 다시 안 보인다
 let notice=null;
@@ -2070,7 +2133,7 @@ function startCloud(){
   Cloud.onUser(u=>{
     if(meStop){meStop();meStop=null}
     if(me?.uid!==u?.uid){fcode='';fcBad=false}
-    me=u;roles(u?.verified?u.uid:null);mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();
+    me=u;roles(u?.verified?u.uid:null);mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();RoomChat.sync();
     if(!known){known=true;ensureJoin()}
     if(!u)return;
     let first=true;
@@ -2083,6 +2146,7 @@ function startCloud(){
 }
 // 로그아웃: 이 기기의 기록을 지우고(계정에는 그대로 있음) 가입·로그인 창을 연다
 async function logout(){
+  await RoomChat.bye();
   try{await Cloud.signOut()}catch(e){status(Cloud.errText(e));return}
   S={logs:{},prof:{},gym:G.normalize(null)};shotDay='';
   localStorage.removeItem(KEY);localStorage.removeItem(OWNER);
@@ -2091,6 +2155,9 @@ async function logout(){
 CommunityUI.mount({$,esc,sound:k=>FX.sound(k),today,ask,openAccount:()=>openAccount('up',true),log:d=>S.logs[d],visit:visitGym,
   me:()=>me?{uid:me.uid,email:me.email,card:myCard(),code:fcode,verified:me.verified,banned:me.banned}:null,
   mailSent,sendMail,checkMail});
+RoomChat.mount({$,esc,ask,sound:k=>FX.sound(k),me:()=>me,openAccount:()=>openAccount('up',true),
+  place:()=>$('s-gym').hidden?null:{room:visitUid},via:room=>room===me.uid?'':CommunityUI.roomVia(room),
+  people:l=>{guests=l;drawPals()},cover:px=>GymWorld.cover(px),says:(uid,t)=>uid?GymWorld.palSays(uid,t):GymWorld.tell(t,GymWorld.CHAT_MS)});
 AdminUI.mount({$,esc,ask,today,me:()=>me,rankName:r=>G.rankInfo(r).n,notice:()=>notice});
 setTimeout(()=>{if(mode==='connecting'){mode='local';status();ensureJoin()}},10000);
 if(self.Cloud)startCloud();else addEventListener('cloud-ready',startCloud,{once:true});

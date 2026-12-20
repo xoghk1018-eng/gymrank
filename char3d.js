@@ -803,7 +803,8 @@ function createView(canvas, mode = 'orbit') {
   key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   scene.add(key);
   const rim = new DirectionalLight(0xdfe8ff, 1.2); rim.position.copy(b2t(4, 6, 4)); scene.add(rim);
-  const ch = new Mascot();
+  let ch = new Mascot();
+  const cast = [ch]; // 화면 하나로 여러 사람을 번갈아 그릴 때 (who)
   const base = new Group(), place = new Group(); // 체육관: 기구 방향(base) → 기구 위 자리(place) → 캐릭터
   world.add(base); base.add(place); place.add(ch.outer);
   if (mode !== 'iso') { // 바닥 그림자 (바닥은 안 보이고 그림자만)
@@ -843,6 +844,11 @@ function createView(canvas, mode = 'orbit') {
   }
   return {
     char: ch, orbit, renderer,
+    // 체육관: 지금 그릴 사람을 바꿈 (0번부터). 사람마다 3D 화면을 켜면 휴대폰이 버거워서 한 화면을 돌려 쓴다
+    who(i) {
+      if (!cast[i]) { cast[i] = new Mascot(); cast[i].outer.scale.copy(ch.outer.scale); place.add(cast[i].outer); }
+      ch = cast[i]; cast.forEach(c => { if (c) c.outer.visible = c === ch; });
+    },
     set: o => ch.set(o),
     gear: (lv, kind) => ch.gear(lv, kind),
     pose: (kind, t) => ch.act(kind, t, mode !== 'iso'),

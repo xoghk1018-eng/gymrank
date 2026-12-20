@@ -597,5 +597,6 @@
   self.CommunityUI = {
     mount, show, hide, refresh, render, showCode, openGroup, postToGroups, brag, faceOf,
     _state: () => ({ uid, groups, cards, G }), _D: () => D, _cardOf: cardOf,
+    roomVia: room => CL.roomVia(pals, groups, uid, room), // 그 체육관에서 채팅할 자격
   };
 })();

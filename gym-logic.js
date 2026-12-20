@@ -34,10 +34,10 @@
   const USED = 0.8; // 한 번이라도 설치한 배경·타일을 되팔 때 돌려받는 비율 (안 깐 건 100%)
   // 상점 카테고리 (이 차례로 보임)
   const CATS = [
-    { id: 'chest', name: '가슴' }, { id: 'back', name: '등' }, { id: 'legs', name: '하체' }, { id: 'arms', name: '어깨·팔' }, { id: 'cardio', name: '유산소' }, { id: 'care', name: '편의시설' },
+    { id: 'chest', name: '가슴' }, { id: 'back', name: '등' }, { id: 'legs', name: '하체' }, { id: 'arms', name: '어깨·팔' }, { id: 'cardio', name: '유산소' }, { id: 'care', name: '편의시설' }, { id: 'food', name: '보충제' },
     { id: 'bg', name: '배경' }, { id: 'floor', name: '타일' }, { id: 'bgm', name: 'BGM' }, { id: 'size', name: '넓히기' },
   ];
-  const inCat = id => [...ITEMS, ...DECOR].filter(i => i.cat === id);
+  const inCat = id => [...ITEMS, ...DECOR, BOOST].filter(i => i.cat === id);
   const SIZE = 6; // 처음 체육관 크기
   // 체육관 넓히기 단계 (포인트로 삼, 되팔기 없음)
   const EXPAND = [{ size: 7, price: 80 }, { size: 8, price: 150 }, { size: 10, price: 300 }];
@@ -129,6 +129,16 @@
   const SAY = { max: 5, len: 20 };
   const cleanSay = list => [...new Set((Array.isArray(list) ? list : []).filter(t => typeof t === 'string').map(t => [...t.replace(/\s+/g, ' ').trim()].slice(0, SAY.len).join('').trim()).filter(Boolean))].slice(0, SAY.max);
 
+  // 크레아틴: 먹은 날(boost = 날짜) 하루 동안 근력이 times 배로 오른다. 쓴 포인트는 lost 에 더해 지갑에서만 빠짐 (되팔기 없음)
+  const BOOST = { cat: 'food', name: '크레아틴', price: 50, times: 2 };
+  const boostOf = (gym, today) => (gym.boost === today ? BOOST.times : 1);
+  const eat = (gym, today) => ({ ...gym, lost: (gym.lost || 0) + BOOST.price, boost: today });
+  function canEat(totalPts, gym, today, dayFull) {
+    if (boostOf(gym, today) > 1) return { ok: false, why: 'ate' };
+    if (dayFull) return { ok: false, why: 'full' }; // 오늘은 근력이 더 안 오르니 포인트만 버리게 됨
+    return wallet(totalPts, gym) < BOOST.price ? { ok: false, why: 'short' } : { ok: true };
+  }
+
   // 예전 저장 데이터나 망가진 데이터를 안전한 모양으로 고친다.
   function normalize(gym) {
     const out = { size: sizeOf(gym), items: [] };
@@ -159,6 +169,7 @@
     if (str > 0) out.str = str;
     const day = gym && gym.day; // 오늘 운동한 번 수 (규칙은 gym-life.js)
     if (day && /^\d{4}-\d\d-\d\d$/.test(day.d) && Number.isFinite(day.n) && day.n >= 0) out.day = { d: day.d, n: day.n };
+    if (gym && typeof gym.boost === 'string' && /^\d{4}-\d\d-\d\d$/.test(gym.boost)) out.boost = gym.boost;
     if (gym && gym.quest && typeof gym.quest === 'object') {
       const kinds = v => (Array.isArray(v) ? [...new Set(v)].filter(k => isGear(k)) : []);
       const q = { gift: kinds(gym.quest.gift), learned: kinds(gym.quest.learned), seen: !!gym.quest.seen };
@@ -301,7 +312,7 @@
   const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
   const nextRank = id => RANKS.find(t => t.id > id) || null;
 
-  const GymLogic = { tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  const GymLogic = { BOOST, boostOf, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();

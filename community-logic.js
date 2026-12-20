@@ -3,7 +3,7 @@
 (function () {
   const P = typeof module !== 'undefined' && module.exports ? require('./profile-logic.js') : self.ProfileLogic;
 
-  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, notice: 200, recentDays: 60, feed: 30, pw: 8, friends: 100 };
+  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, chat: 60, notice: 200, recentDays: 60, feed: 30, pw: 8, friends: 100 };
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 뺌
   const CHEERS = [['muscle', '💪'], ['fire', '🔥'], ['clap', '👏']];
 
@@ -68,6 +68,22 @@
     if (!n) return '댓글을 적어 주세요.';
     return n > LIMITS.comment ? `댓글은 ${LIMITS.comment}자까지 쓸 수 있어요.` : '';
   }
+  // ---------- 같은 체육관 채팅 ----------
+  function checkChat(s) { // 서버가 이모지를 두 글자로 셀 수 있어 length 로 본다
+    const t = str(s);
+    if (!t) return '할 말을 적어 주세요.';
+    return t.length > LIMITS.chat ? `채팅은 ${LIMITS.chat}자까지 쓸 수 있어요.` : '';
+  }
+  // 그 체육관에 들어갈 자격: 내 체육관·친구 '' / 같은 그룹이면 그룹 번호 / 없으면 null (firestore.rules 의 canEnter 와 같음)
+  function roomVia(pals, groups, me, room) {
+    if (me === room || friendSplit(pals, me).friends.includes(room)) return '';
+    const g = (groups || []).find(x => x.members.includes(me) && x.members.includes(room));
+    return g ? g.gid : null;
+  }
+  const HERE_MS = 5 * 60e3; // 이만큼 소식이 없으면 나간 사람 (앱이 갑자기 꺼졌을 때)
+  // list: [{uid, in, at}] 밀리초 → 지금 있는 남들의 uid, 먼저 온 순서
+  const hereNow = (list, me, now) => list.filter(x => x.uid !== me && now - x.at < HERE_MS).sort((a, b) => a.in - b.in).map(x => x.uid);
+
   // 신고 문서 이름: 글 하나에 하나 (firestore.rules 의 reports 와 같은 모양)
   const reportId = (gid, pid, cid) => `${gid}_${pid}_${cid || 'post'}`;
   function checkNotice(s) { // 규칙은 글자 수를 다르게 셀 수 있어 더 긴 쪽(length)으로 본다
@@ -169,7 +185,7 @@
   }
 
   const CommunityLogic = {
-    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice,
+    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice, checkChat, roomVia, hereNow,
     checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;

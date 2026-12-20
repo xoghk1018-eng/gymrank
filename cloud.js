@@ -257,6 +257,7 @@ if (!ready) {
     dropReport: rid => F.deleteDoc(d('reports', rid)),
     // 신고된 글(댓글까지) 또는 댓글 하나를 지우고 신고도 지운다
     async removeReported({ rid, gid, pid, cid }) {
+      if (gid === 'room') { const b = F.writeBatch(fs); b.delete(d('rooms', pid, 'chat', cid)); b.delete(d('reports', rid)); return b.commit(); } // 체육관 채팅
       const post = ['groups', gid, 'posts', pid];
       if (cid) {
         const b = F.writeBatch(fs);
@@ -270,6 +271,32 @@ if (!ready) {
       for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(fs); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
       const b = F.writeBatch(fs); b.delete(d(...post)); b.delete(d('reports', rid));
       return b.commit();
+    },
+    // ---------- 같은 체육관 채팅 (room = 체육관 주인 uid) ----------
+    // 들어가기 → 서버가 적은 들어온 시각(Timestamp)
+    async enterRoom(room, uid, via) {
+      const ref = d('rooms', room, 'here', uid);
+      await F.setDoc(ref, { via, in: F.serverTimestamp(), at: F.serverTimestamp() });
+      const at = (await F.getDoc(ref)).data()?.in;
+      if (!at) throw fail('unavailable');
+      return at;
+    },
+    beatRoom: (room, uid) => F.updateDoc(d('rooms', room, 'here', uid), { at: F.serverTimestamp() }),
+    leaveRoom: (room, uid) => F.deleteDoc(d('rooms', room, 'here', uid)),
+    watchHere: (room, cb, onErr) => F.onSnapshot(F.query(F.collection(fs, 'rooms', room, 'here'), F.limit(50)), { includeMetadataChanges: true }, s => s.metadata.fromCache || cb(s.docs.map(x => { const h = x.data({ serverTimestamps: 'estimate' }); return { uid: x.id, in: h.in.toMillis(), at: h.at.toMillis() }; })), onErr),
+    watchChat(room, since, cb, onErr) {
+      const q = F.query(F.collection(fs, 'rooms', room, 'chat'), F.where('at', '>', since), F.orderBy('at', 'desc'), F.limit(50));
+      return F.onSnapshot(q, s => cb(s.docs.map(x => { const m = x.data({ serverTimestamps: 'estimate' }); return { mid: x.id, author: m.author, text: m.text, at: m.at.toMillis() }; })), onErr);
+    },
+    sendChat: (room, uid, text) => F.setDoc(F.doc(F.collection(fs, 'rooms', room, 'chat')), { author: uid, text, at: F.serverTimestamp() }),
+    deleteChat: (room, mid) => F.deleteDoc(d('rooms', room, 'chat', mid)),
+    // 하루 지난 채팅 치우기: 주인은 모두, 손님은 자기 것 (들어올 때 한 번)
+    async sweepChat(room, uid) {
+      const c = F.collection(fs, 'rooms', room, 'chat'), old = new Date(Date.now() - 864e5);
+      const s = await F.getDocs(room === uid ? F.query(c, F.where('at', '<', old), F.limit(100)) : F.query(c, F.where('author', '==', uid), F.limit(50)));
+      const b = F.writeBatch(fs); let n = 0;
+      for (const x of s.docs) if (x.data().at?.toMillis() < +old) { b.delete(x.ref); n++; }
+      if (n) await b.commit();
     },
     // ---------- 그룹 화면 ----------
     // 그룹 문서가 없어지거나 못 읽게 되면(내보내짐·그룹 지움) gone()
