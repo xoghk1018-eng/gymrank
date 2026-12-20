@@ -99,14 +99,14 @@
       if (stopGroups) { stopGroups(); stopGroups = null; }
       if (stopPals) { stopPals(); stopPals = null; }
       closeGroup();
-      pals = []; gotPals = false; badge();
+      pals = []; gotPals = false; badge(); self.Online.friends([]);
       uid = now; groups = []; gotGroups = false; cards = {}; cardsKey = ''; bragOff.clear();
       if (uid) {
         stopGroups = Cloud.watchMyGroups(uid, list => {
           groups = list.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); gotGroups = true;
           loadCards(); render();
         }, () => { gotGroups = true; render(); });
-        stopPals = Cloud.watchFriends(uid, list => { pals = list; gotPals = true; badge(); loadCards(); render(); }, () => { gotPals = true; render(); });
+        stopPals = Cloud.watchFriends(uid, list => { pals = list; gotPals = true; badge(); self.Online.friends(CL.friendSplit(pals, uid).friends); loadCards(); render(); }, () => { gotPals = true; render(); });
       }
     }
     render();
@@ -188,9 +188,10 @@
     const esc = D.esc, t = D.today(), s = CL.friendSplit(pals, uid), code = CL.showFriendCode(D.me()?.code);
     const byName = l => [...l].sort((a, b) => (nameOf(a) < nameOf(b) ? -1 : 1));
     const got = byName(s.got).map(u => `<li class="fr-ask">${face(u, 'sm')}<b>${esc(nameOf(u))}</b><button class="go gp-sm" type="button" data-cm="fyes" data-uid="${esc(u)}">수락</button><button class="ghost gp-sm" type="button" data-cm="fno" data-uid="${esc(u)}">거절</button></li>`).join('');
-    const on = byName(s.friends).map(u => `<li><button type="button" class="gp-row" data-cm="member" data-uid="${esc(u)}">${face(u)}<b>${esc(nameOf(u))}</b><small>${(cardOf(u)?.dates || []).includes(t) ? '✓ 오늘 운동' : '오늘은 아직'}</small></button><button class="fr-x" type="button" data-cm="fdrop" data-uid="${esc(u)}" aria-label="${esc(nameOf(u))} 친구 끊기">✕</button></li>`).join('');
+    const live = u => self.Online.has(u), n = s.friends.filter(live).length;
+    const on = byName(s.friends).sort((a, b) => live(b) - live(a)).map(u => `<li><button type="button" class="gp-row${live(u) ? ' live' : ''}" data-cm="member" data-uid="${esc(u)}">${face(u)}<b>${esc(nameOf(u))}</b><small>${live(u) ? '<i class="on">🟢 온라인</i>' : ''}${(cardOf(u)?.dates || []).includes(t) ? '✓ 오늘 운동' : '오늘은 아직'}</small></button><button class="fr-x" type="button" data-cm="fdrop" data-uid="${esc(u)}" aria-label="${esc(nameOf(u))} 친구 끊기">✕</button></li>`).join('');
     const sent = byName(s.sent).map(u => `<li><div class="gp-row">${face(u, 'sm')}<b>${esc(nameOf(u))}</b><small>수락 기다리는 중</small></div><button class="fr-x" type="button" data-cm="fdrop" data-sent="1" data-uid="${esc(u)}" aria-label="${esc(nameOf(u))}에게 보낸 요청 취소">✕</button></li>`).join('');
-    return `<div class="card" id="frCard"><h2>친구${s.friends.length ? ` ${s.friends.length}명` : ''}</h2>
+    return `<div class="card" id="frCard"><h2>친구${s.friends.length ? ` ${s.friends.length}명` : ''}${n ? ` <small class="on">🟢 ${n}명 온라인</small>` : ''}</h2>
       <div class="fc-row"><span>내 코드</span><b class="${code ? 'on' : ''}">${code || '만드는 중…'}</b>${code ? '<button class="ghost gp-sm" type="button" data-cm="fcopy">복사</button>' : ''}</div>
       ${got ? `<p class="fr-sub">친구 요청이 왔어요</p><ul class="fr-list">${got}</ul>` : ''}
       ${!gotPals ? '<p class="hint">불러오는 중…</p>' : on ? `<ul class="fr-list">${on}</ul>` : got || sent ? '' : '<p class="hint">아직 친구가 없어요. 내 코드를 알려 주거나 친구 코드를 적어 보세요.</p>'}
@@ -595,8 +596,10 @@
   }
 
   self.CommunityUI = {
-    mount, show, hide, refresh, render, showCode, openGroup, postToGroups, brag, faceOf,
+    mount, show, hide, refresh, render, cardOf, showCode, openGroup, postToGroups, brag, faceOf,
     _state: () => ({ uid, groups, cards, G }), _D: () => D, _cardOf: cardOf,
+    needCard: async u => { const c = await Cloud.getCards([u]); if (c[u]) { cards[u] = c[u]; render(); } },
+    onlineChanged: () => { if (!G) render(); },
     roomVia: room => CL.roomVia(pals, groups, uid, room), // 그 체육관에서 채팅할 자격
   };
 })();

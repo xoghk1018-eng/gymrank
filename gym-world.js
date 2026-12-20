@@ -2,12 +2,12 @@
 // 규칙(무엇을 어디에 놓을 수 있나)은 gym-logic.js, 저장·상점·메뉴는 index.html 이 맡는다.
 // 그림 약속은 blender/make_gym_anim.py 맨 위 설명을 따른다.
 (function () {
-  const G = self.GymLogic, L = self.GymLife;
+  const G = self.GymLogic, L = self.GymLife, Y = self.GymSync;
   const W = 96;             // 칸 하나 가로(세계 좌표 px)
   const CH = 1.5 * W;       // 캐릭터 그림 크기 (384px 그림 = 칸 1.5개)
   const WALL = 1.7 * W;     // 벽 높이
   const ZMIN = 0.25, ZMAX = 1.8; // 확대 범위 (가장 넓은 10×10 방도 휴대폰에 다 들어오게)
-  const SPEED = 1.7;        // 걷는 속도 (칸/초)
+  const SPEED = Y.SPEED;    // 걷는 속도 (칸/초)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const pos = (x, y) => [(x - y) * W / 2, (x + y) * W / 4];
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -20,8 +20,8 @@
   const me = { x: 2, y: 2, mode: 'idle', path: [], target: null, until: 0, face: 'f', flip: false, dist: 0, ex: null, ang: Math.PI / 2 };
   // 3D 캐릭터 (char3d.js 가 준비되면 그림 줄 대신 씀). 기구에서 운동할 때 자리·동작은 make_gym_anim.py 와 같음
   let c3 = null, look = {};
-  // 같이 있는 사람들: 놀러 간 체육관의 주인, 지금 들어와 있는 사람(live). 이 기기에서 혼자 돌아다니는 그림이고 3D가 켜졌을 때만 보인다
-  // {uid, name, char, live, slot, x, y, mode: idle·walk·ex, el·sh·bub(화면), talk}
+  // 같이 있는 사람들: 놀러 간 체육관의 주인, 지금 들어와 있는 사람(live). 움직임은 palStep 이 정하고, 3D가 켜졌을 때만 보인다
+  // {uid, name, char, live, act: 그 사람이 보낸 하는 일, slot, x, y, mode, ex, target, el·sh·bub(화면), talk}
   let pals = [], p3 = null, palTick = 0;
   const PAL_MAX = 4;
   const palHas = (id, not) => pals.some(p => p !== not && (p.ex === id || p.target === id));
@@ -66,7 +66,7 @@
     p3.who(p.slot); p3.set(p.char); p.fresh = true; world.append(p.sh, p.el, p.bub);
   }
   const palDpr = () => Math.min(3, (self.devicePixelRatio || 1) * 1.6);
-  // 같이 있는 사람 [{uid, name, char: {look, shape, rank}, live}]. 이미 있던 사람은 하던 걸 계속하고, 새로 온 사람은 문으로 들어온다
+  // 같이 있는 사람 [{uid, name, char: {look, shape, rank}, live, act}]
   function setPals(list) {
     const want = list.slice(0, PAL_MAX), gone = pals.filter(p => !want.some(o => o.uid === p.uid));
     pals = pals.filter(p => !gone.includes(p));
@@ -78,14 +78,14 @@
         if (!old.live !== !o.live) old.talk.until = 0;
         Object.assign(old, o); if (!same) pal3d(old); continue;
       }
-      const [x, y] = G.door(gym), now = performance.now();
-      const p = { ...o, slot: [0, 1, 2, 3].find(i => !pals.some(q => q.slot === i)), x, y, mode: 'idle', path: [], ex: null, target: null, until: now + 300, ang: Math.PI / 2, dist: 0, talk: { text: '', from: 0, until: 0, next: now + 2500 } };
+      const [x, y] = G.door(gym);
+      const p = { ...o, slot: [0, 1, 2, 3].find(i => !pals.some(q => q.slot === i)), x, y, mode: 'idle', ex: null, target: null, ang: Math.PI / 2, dist: 0, off: [0, 0], offAt: 0, key: '', talk: { text: '', from: 0, until: 0 } };
       pals.push(p); pal3d(p);
     }
     if (gone.some(p => p.ex)) markUsing();
   }
   // 그 사람이 채팅으로 한 말을 머리 위에
-  function palSays(uid, text) { const p = pals.find(q => q.uid === uid), now = performance.now(); if (p) Object.assign(p.talk, { text, from: now, until: now + CHAT_MS, next: now + CHAT_MS + 6000 }); }
+  function palSays(uid, text) { const p = pals.find(q => q.uid === uid), now = performance.now(); if (p) Object.assign(p.talk, { text, from: now, until: now + CHAT_MS }); }
   const CHAT_MS = 6500;
   function setChar(o) { look = { ...look, ...o }; if (c3) c3.set({ ...look, rank }); }
 
@@ -239,7 +239,7 @@
 
   // ---------- 그리기 ----------
   function init(el, o) {
-    st = el; view = o || {}; hooks = { canLift: view.canLift, onLift: view.onLift, onPut: view.onPut };
+    st = el; view = o || {}; hooks = { canLift: view.canLift, onLift: view.onLift, onPut: view.onPut, onAct: view.onAct, uid: view.uid };
     st.innerHTML = `<div class="world"></div>
       <div class="gctl"><button type="button" data-zoom="in" aria-label="크게 보기">＋</button><button type="button" data-zoom="out" aria-label="작게 보기">－</button><button type="button" data-zoom="fit" aria-label="방 전체 보기">⤢</button></div>`;
     world = st.querySelector('.world');
@@ -294,7 +294,9 @@
       if (free.length) { const [fx, fy] = free.sort((a, b) => Math.hypot(a[0] - tx, a[1] - ty) - Math.hypot(b[0] - tx, b[1] - ty))[0]; me.x = fx; me.y = fy; }
     }
     if (me.mode === 'walk') {
-      const dest = me.path[me.path.length - 1];
+      const dest = me.path[me.path.length - 1], last = me.path.length - 1;
+      if (dest && me.path.every(([x, y], i) => x < n && y < n && (i === last || !G.occupied(gym, x, y)))) return; // 길이 그대로면 그냥 걸음
+      leg++;
       const p = dest && G.path(gym, [tx, ty], dest);
       if (p) { me.x = tx; me.y = ty; me.path = p; } else { me.x = tx; me.y = ty; me.path = []; me.mode = 'idle'; me.target = null; }
     }
@@ -308,7 +310,7 @@
     if (me.mode === 'ex') { me.ex = null; markUsing(); }
     const p = G.path(gym, from, [x, y]);
     if (!p) return false;
-    if (itemId) for (const p of pals) if (p.ex === itemId || p.target === itemId) palOff(p); // 친구가 쓰던 기구면 비켜 줌
+    leg++; me.dist = 0;
     me.sip = sip || null; if (me.mode === 'drink') me.ex = null;
     if (reduce.matches) { me.x = x; me.y = y; me.path = []; me.target = itemId || null; arrive(performance.now()); return true; }
     me.x = from[0]; me.y = from[1]; me.path = p; me.mode = 'walk'; me.target = itemId || null;
@@ -316,10 +318,11 @@
     return true;
   }
   function walkTo(x, y) { want = null; return goTo(x, y, null); }
-  // 누른 기구로 운동하러 가기. 힘들거나 목마르면 먼저 쉬고(마시고) 나서 한다: 그때는 'rest' · 'drink' 를 돌려줌
+  // 누른 기구로 운동하러 가기. 힘들거나 목마르면 먼저 쉬고(마시고) 나서 한다: 그때는 'rest' · 'drink', 같이 있는 사람이 쓰고 있으면 'busy' 를 돌려줌
   function exercise(id) {
     const i = gym.items.find(t => t.id === id); if (!i) return false;
     if (i.kind === 'water') { want = null; return goDrink(id); }
+    if (liveOn(id) && me.ex !== id) return 'busy';
     const n = L.need(life);
     if (n) { want = id; if (me.mode !== 'rest' && !(me.mode === 'drink' && n === 'drink')) recover(n, performance.now()); return n; }
     want = null; return goTo(i.x, i.y, id);
@@ -381,13 +384,13 @@
     const n = L.need(life);
     if (n) { recover(n, now); return; }
     const wish = want && gym.items.find(i => i.id === want); want = null;
-    if (wish && goTo(wish.x, wish.y, wish.id)) return;
+    if (wish && !liveOn(wish.id) && goTo(wish.x, wish.y, wish.id)) return;
     const gear = gym.items.filter(i => G.isGear(i.kind) && !(lift && lift.id === i.id) && !palHas(i.id));
     if (gear.length && !isFull() && Math.random() < 0.5) { // 오늘 운동량을 다 했으면 스스로는 안 함
       const it = pick(gear);
       if (goTo(it.x, it.y, it.id)) return;
     }
-    const near = G.freeTiles(gym).filter(([x, y]) => Math.abs(x - here[0]) + Math.abs(y - here[1]) <= 4 && (x !== here[0] || y !== here[1]));
+    const near = G.freeTiles(gym).filter(([x, y]) => Math.abs(x - here[0]) + Math.abs(y - here[1]) <= 4 && (x !== here[0] || y !== here[1]) && pals.every(p => Math.hypot(x - p.x, y - p.y) > 0.9));
     if (!near.length || !goTo(...pick(near))) me.until = now + 2000;
   }
   // 길을 따라 left 칸만큼 걷기
@@ -402,41 +405,50 @@
     }
   }
 
-  // ---------- 같이 있는 사람들: 걷기와 운동만 하고 점수는 없음 ----------
+  // ---------- 같이 있는 사람들: 걷기와 운동만 하고 점수는 없음. 자리는 gym-sync.js 가 하는 일(act)과 서버 시각으로 정해서 모두의 화면이 같다 ----------
   const palUses = id => !!p3 && pals.some(p => p.mode === 'ex' && p.ex === id);
-  function palGo(pal, to, itemId) {
-    const p = G.path(gym, [Math.round(pal.x), Math.round(pal.y)], to);
-    if (!p || !p.length) return false;
-    const was = pal.mode === 'ex'; pal.ex = null; pal.target = itemId || null; pal.path = p; pal.mode = 'walk'; if (was) markUsing();
-    return true;
-  }
-  function palOff(pal) { // 기구에서 내려오거나, 그 기구로 가던 걸 그만둠
-    const nb = around([Math.round(pal.x), Math.round(pal.y)]);
-    if (pal.mode === 'walk') { pal.target = null; if (pal.path.length > 1) pal.path.pop(); return; }
-    if (!nb.length || !palGo(pal, pick(nb))) { pal.mode = 'idle'; pal.ex = null; pal.until = performance.now() + 2000; markUsing(); }
-  }
-  function palStep(pal, dt, now) {
+  let off = 0, base = 0;                              // 서버 시계와의 차이, performance.now() → 서버 시각
+  const clock = skew => { off = skew; base = 0; };
+  const wall = now => { const b = Date.now() + off - performance.now(); if (Math.abs(b - base) > 120) base = b; return now + base; };
+  const acts = p => (p.live && p.act) || null;         // 그 사람이 보낸 하는 일
+  const liveOn = id => pals.find(p => { const a = acts(p); return a && a.then === 'ex' && a.id === id; });
+  const EASE = 350;                                    // 소식이 늦게 와서 어긋난 자리를 이만큼(ms) 동안 부드럽게 맞춤
+  function palStep(pal, now) {
     if (!p3) return;
-    const taken = id => me.ex === id || me.target === id || palHas(id, pal), talk = pal.talk;
-    if (pal.mode === 'walk') {
-      advance(pal, SPEED * 0.9 * dt);
-      if (!pal.path.length) {
-        const it = pal.target && gym.items.find(i => i.id === pal.target); pal.target = null;
-        if (it && !taken(it.id)) { pal.mode = 'ex'; pal.ex = it.id; pal.until = now + rand(7000, 11000); }
-        else { pal.mode = 'idle'; pal.until = now + rand(1800, 4500); }
-        markUsing();
-      }
-    } else if (pal.mode === 'ex' && !gym.items.some(i => i.id === pal.ex)) { pal.mode = 'idle'; pal.ex = null; pal.until = now; } // 쓰던 기구를 치움
-    else if (now > pal.until && !reduce.matches) {
-      if (pal.mode === 'ex') palOff(pal);
-      else {
-        const gear = gym.items.filter(i => G.isGear(i.kind) && !taken(i.id) && !(lift && lift.id === i.id)), it = gear.length && Math.random() < 0.5 && pick(gear);
-        const near = G.freeTiles(gym).filter(([x, y]) => Math.abs(x - pal.x) + Math.abs(y - pal.y) <= 4 && [me, ...pals].every(q => q === pal || Math.hypot(x - q.x, y - q.y) > 0.9));
-        if (!(it && palGo(pal, [it.x, it.y], it.id)) && !(near.length && palGo(pal, pick(near)))) pal.until = now + 2000;
-      }
+    const w = wall(now), sent = acts(pal), taken = id => me.ex === id || me.target === id || !!liveOn(id);
+    const raw = sent || Y.ghost(pal.uid, gym, w), act = sent ? raw : Y.settle(raw, gym, taken), key = JSON.stringify(act);
+    const fresh = pal.key !== key, was = pal.ex;
+    if (fresh || pal.routeOf !== gym) { pal.route = Y.routeOf(act, gym); pal.routeOf = gym; }
+    const r = Y.replay(act, gym, reduce.matches ? Infinity : w, pal.route);
+    if (fresh) {
+      const ex = pal.x - r.x, ey = pal.y - r.y;
+      pal.off = pal.key && Math.hypot(ex, ey) < 2.2 ? [ex, ey] : [0, 0]; pal.offAt = now; pal.key = key;
     }
+    const k = Math.max(0, 1 - (now - pal.offAt) / EASE);
+    pal.x = r.x + pal.off[0] * k; pal.y = r.y + pal.off[1] * k;
+    pal.mode = r.mode; pal.ex = r.ex; pal.target = r.target; pal.dist = r.dist; pal.since = now - (w - r.since);
+    if (r.ang !== null) pal.ang = r.ang;
+    if (was !== pal.ex) markUsing();
     // 진짜 들어와 있는 사람은 자기가 쓴 채팅만 말함 (저절로 하는 말과 헷갈리지 않게)
-    if (!pal.live && now > talk.next) { talk.prev = talk.text = L.line(pal.mode === 'ex' ? 'ex' : 'idle', gym.say, talk.prev); talk.from = now; talk.until = now + 3200; talk.next = now + rand(9000, 16000); }
+    if (!pal.live) { const t = Y.ghostLine(pal.uid, gym, w), tk = pal.talk; if (t) { tk.text = t; tk.from = now - 1; tk.until = now + 100; } }
+  }
+  // 내가 하는 일을 알림: 바뀔 때만 (걷기 시작할 때 갈 곳까지 한 번)
+  let leg = 0, mine = null, mineKey = '';
+  function myAct(now) {
+    const cell = [Math.round(me.x), Math.round(me.y)], walk = me.mode === 'walk' && me.path.length, [tx, ty] = walk ? me.path[me.path.length - 1] : cell, s = walk && me.sip;
+    const then = walk ? (me.target ? 'ex' : s && s.to ? 'drink' : s && s.rest ? 'rest' : 'idle') : me.mode === 'walk' ? 'idle' : me.mode, id = then === 'ex' ? (walk ? me.target : me.ex) : then === 'drink' ? (walk ? s.id : me.ex) : '';
+    const key = [leg, then, tx, ty, id].join('|');
+    if (key === mineKey) return;
+    mineKey = key; mine = { x: cell[0] || 0, y: cell[1] || 0, tx: tx || 0, ty: ty || 0, then, id: String(id).slice(0, 40), t: Math.round(wall(now)), a: Math.round(me.ang * 100) || 0 }; // -0 은 서버가 정수로 안 침
+    if (view.onAct) view.onAct(mine);
+  }
+  // 거의 같은 때에 같은 기구로 갔으면 먼저 간 사람이 쓴다
+  function giveWay(now) {
+    const id = me.mode === 'ex' ? me.ex : me.target, p = id && mine && mine.id === id && liveOn(id);
+    if (!p || Y.keeps(mine, view.uid ? view.uid() : '', p.act, p.uid)) return;
+    const it = gym.items.find(i => i.id === id), nb = it && around([it.x, it.y]);
+    want = null;
+    if (!nb || !nb.length || !goTo(...nb[0])) { me.mode = 'idle'; me.ex = me.target = null; me.path = []; me.until = now + 2000; markUsing(); }
   }
   function step(dt, now) {
     let got = 0, part = 0; // 이번에 쌓인 근력 점수, 한 번 운동 가운데 이번에 한 만큼
@@ -465,6 +477,7 @@
   // 꼭 할 말(레벨 업)을 바로 말하게 함
   function tell(text, ms = 3600) { const now = performance.now(); talk.prev = talk.text = text; talk.from = now; talk.until = now + ms; talk.next = now + ms + 5400; }
   function speak(when, now) {
+    if (pals.some(p => p.live)) { talk.next = now + 5000; return; } // 같이 있는 사람이 있으면 저절로 하는 말은 안 함: 다른 사람 화면에는 안 보이는 말이라서
     if (when === 'idle' && isFull()) when = 'done';
     talk.prev = talk.text = L.line(when, view.guest ? view.guest.say : gym.say, talk.prev); talk.from = now; talk.until = now + 3200; talk.next = now + rand(8000, 14000);
   }
@@ -515,7 +528,7 @@
     sh.zIndex = z - 1; sh.display = using ? 'none' : 'block';
   }
   function paint3d(c3, me, meEl, shadowEl, now, cx, cy, using, z, shot) {
-    const sec = now / 1000, m = meEl.style;
+    const sec = wall(now) / 1000, m = meEl.style; // 서버 시각이라 동작 박자도 모두 같음
     if (using) {
       const e = EX[using.kind] || EX.dumbbell;
       c3.placeIso({ rot: using.rot || 0, loc: e.loc, turn: e.turn });
@@ -539,7 +552,7 @@
     if (!active) { raf = 0; return; }
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-    step(dt, t); for (const p of pals) palStep(p, dt, t); paint(t); liftEdge(dt);
+    step(dt, t); giveWay(t); myAct(t); for (const p of pals) palStep(p, t); paint(t); liftEdge(dt);
   }
   function setActive(on) {
     active = on;
@@ -557,14 +570,9 @@
     const c = (n - 1) / 2;
     const mid = free.sort((a, b) => Math.hypot(a[0] - c, a[1] - c) - Math.hypot(b[0] - c, b[1] - c))[0];
     want = null; me.sip = null; talk.from = talk.until = 0; talk.next = performance.now() + 4000;
-    me.mode = 'idle'; me.ex = me.target = null; me.path = []; me.ang = Math.PI / 2;
+    leg++; me.mode = 'idle'; me.ex = me.target = null; me.path = []; me.ang = Math.PI / 2;
     [me.x, me.y] = reduce.matches ? mid : G.door(gym); me.enter = reduce.matches ? null : mid;
     me.until = performance.now() + 700;
-    const spots = free.filter(([x, y]) => x >= 0 && y >= 0 && (x !== mid[0] || y !== mid[1])); // 같이 있는 사람은 안쪽에서 기다림
-    pals.forEach((p, i) => {
-      [p.x, p.y] = spots[Math.min(2 + i, spots.length - 1)] || mid;
-      p.mode = 'idle'; p.path = []; p.ex = p.target = null; p.until = performance.now() + 3500; p.talk.until = 0; p.talk.next = performance.now() + 2500;
-    });
   }
 
   // ---------- 효과 ----------
@@ -610,5 +618,5 @@
     return [r.left + cam.x + wx * cam.z, r.top + cam.y + wy * cam.z];
   }
 
-  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, setPals, palSays, CHAT_MS, get pals() { return pals.map(p => ({ uid: p.uid, name: p.name, live: !!p.live, mode: p.mode, ex: p.ex, x: p.x, y: p.y, shown: !!p.el })); }, tell, focus, fit, cover, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
+  self.GymWorld = { init, draw, setActive, resize, walkTo, exercise, effect, screenOf, place0, setChar, setPals, palSays, clock, CHAT_MS, get me() { return { x: me.x, y: me.y, mode: me.mode, ex: me.ex }; }, get pals() { return pals.map(p => ({ uid: p.uid, name: p.name, live: !!p.live, mode: p.mode, ex: p.ex, x: p.x, y: p.y, shown: !!p.el })); }, tell, focus, fit, cover, peek, hold: on => { hold = on; }, setLife: s => { life = s; if (onLife) onLife(life, me.mode); }, get busy() { return me.mode; } };
 })();

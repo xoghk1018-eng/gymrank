@@ -824,6 +824,19 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .gp-who{border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:4px 10px;font-size:14px;color:var(--mute);font-weight:700}
 .gp-who.on{color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));border-color:transparent}
 .gp-rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#onBar{position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(448px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border:1px solid #4ade80;border-radius:18px;background:#0d1b33f5;color:#fff;box-shadow:0 10px 30px #0008}
+#onBar[hidden]{display:none}
+#onBar img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
+#onBar p{flex:1;min-width:0;margin:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+#onBar .go{width:auto;margin:0;flex:none;min-height:44px;padding:0 14px}
+#onBar .fr-x{flex:none;color:#fff}
+#onBar.pop{animation:onPop .35s ease-out}
+@keyframes onPop{from{transform:translate(-50%,-130%)}}
+@media (prefers-reduced-motion:reduce){#onBar.pop{animation:none}}
+.fr-list .gp-row.live .face{box-shadow:0 0 0 2px #22c55e}
+.on{font-style:normal;font-weight:700;color:#4ade80}
+#frCard h2 .on{font-size:14px;margin-left:4px}
+.fr-list .gp-row small{text-align:right}.fr-list small .on{display:block}
 .gp-row{width:100%;display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--edge);border-radius:14px;background:var(--glass2);color:var(--ink);text-align:left}
 .gp-n{width:18px;font-weight:800;color:var(--mute);text-align:center}
 .gp-md{width:22px;font-size:20px}
@@ -884,6 +897,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .visit .ghost{color:var(--ink)}
 #s-gym.visiting .gymh,#s-gym.visiting #quest,#s-gym.visiting #bag,#s-gym.visiting .bagb,#s-gym.visiting #shopCard{display:none}
 </style>
+<div id="onBar" role="status" hidden><img id="onFace" alt=""><p id="onText"></p><button class="go" type="button" data-on="go">놀러 가기</button><button class="fr-x" type="button" data-on="x" aria-label="알림 닫기">✕</button></div>
 <dialog id="setDlg" class="cmDlg" aria-labelledby="setTitle">
   <h2 id="setTitle">설정</h2>
   <div class="set-row"><label for="setVol">효과음 크기</label><output id="setVal" for="setVol">100%</output></div>
@@ -999,7 +1013,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261221-043551'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261221-045258'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1029,26 +1043,29 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="gym-logic.js?v=20261221-043551"></script>
-<script src="gym-room.js?v=20261221-043551"></script>
-<script src="gym-life.js?v=20261221-043551"></script>
-<script src="gym-coach.js?v=20261221-043551"></script>
-<script src="gym-bgm.js?v=20261221-043551"></script>
-<script src="gym-world.js?v=20261221-043551"></script>
-<script src="profile-logic.js?v=20261221-043551"></script>
-<script src="community-logic.js?v=20261221-043551"></script>
-<script src="community-ui.js?v=20261221-043551"></script>
-<script src="photo-logic.js?v=20261221-043551"></script>
-<script src="settings-logic.js?v=20261221-043551"></script>
-<script src="room-chat.js?v=20261221-043551"></script>
-<script src="mini-logic.js?v=20261221-043551"></script>
-<script src="mini-game.js?v=20261221-043551"></script>
-<script src="admin-ui.js?v=20261221-043551"></script>
-<script src="news.js?v=20261221-043551"></script>
-<script src="photo-ui.js?v=20261221-043551"></script>
-<script src="firebase-config.js?v=20261221-043551"></script>
-<script type="module" src="char3d.js?v=20261221-043551"></script>
-<script type="module" src="cloud.js?v=20261221-043551"></script>
+<script src="gym-logic.js?v=20261221-045258"></script>
+<script src="gym-room.js?v=20261221-045258"></script>
+<script src="gym-life.js?v=20261221-045258"></script>
+<script src="gym-coach.js?v=20261221-045258"></script>
+<script src="gym-bgm.js?v=20261221-045258"></script>
+<script src="gym-sync.js?v=20261221-045258"></script>
+<script src="gym-world.js?v=20261221-045258"></script>
+<script src="profile-logic.js?v=20261221-045258"></script>
+<script src="community-logic.js?v=20261221-045258"></script>
+<script src="community-ui.js?v=20261221-045258"></script>
+<script src="photo-logic.js?v=20261221-045258"></script>
+<script src="settings-logic.js?v=20261221-045258"></script>
+<script src="room-chat.js?v=20261221-045258"></script>
+<script src="online-logic.js?v=20261221-045258"></script>
+<script src="online.js?v=20261221-045258"></script>
+<script src="mini-logic.js?v=20261221-045258"></script>
+<script src="mini-game.js?v=20261221-045258"></script>
+<script src="admin-ui.js?v=20261221-045258"></script>
+<script src="news.js?v=20261221-045258"></script>
+<script src="photo-ui.js?v=20261221-045258"></script>
+<script src="firebase-config.js?v=20261221-045258"></script>
+<script type="module" src="char3d.js?v=20261221-045258"></script>
+<script type="module" src="cloud.js?v=20261221-045258"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1212,17 +1229,26 @@ let visit=null,visitUid=null; // 놀러 간 친구 카드와 uid
 // 체육관에 같이 보이는 사람: 놀러 간 곳의 주인 + 지금 진짜 들어와 있는 사람 (room-chat.js 가 알려 줌)
 let guests=[];
 function drawPals(){
-  const one=(uid,c,live)=>({uid,live,name:c.id||'친구',char:{look:P.normLook(c.look),shape:c.shape,rank:c.rank||0}}),on=u=>guests.find(g=>g.uid===u);
-  GymWorld.setPals([...(visit?[one(visitUid,on(visitUid)?.card||visit,!!on(visitUid))]:[]),...guests.filter(g=>g.uid!==visitUid).map(g=>one(g.uid,g.card,true))]);
+  const one=(uid,c,live,act)=>({uid,live,act:act||null,name:c.id||'친구',char:{look:P.normLook(c.look),shape:c.shape,rank:c.rank||0}}),on=u=>guests.find(g=>g.uid===u),own=on(visitUid);
+  GymWorld.setPals([...(visit?[one(visitUid,own?.card||visit,!!own,own?.act)]:[]),...guests.filter(g=>g.uid!==visitUid).map(g=>one(g.uid,g.card,true,g.act))]);
 }
 function visitGym(uid,card){
   if(me&&uid===me.uid){endVisit();showTab('gym',true);return}
   if(!card)return;
   coachEnd();visit=card;gm={mode:'idle'};
   $('s-gym').classList.add('visiting');$('visitBar').hidden=false;
-  $('visitTxt').textContent=`${card.id||'친구'}님의 체육관\n${G.rankInfo(card.rank).n} · 총 ${card.count||0}일 · 💪 Lv.${GymLife.strength(card.gym&&card.gym.str).lv}`;
+  visitText();
   visitUid=uid;guests=[];GymWorld.setPals([]);drawPals();
   showTab('gym',true);GymWorld.place0();
+}
+function visitText(){
+  const card=visit;$('visitTxt').textContent=`${card.id||'친구'}님의 체육관\n${G.rankInfo(card.rank).n} · 총 ${card.count||0}일 · 💪 Lv.${GymLife.strength(card.gym&&card.gym.str).lv}`;
+}
+// 놀러 간 동안 주인이 기구를 옮기거나 꾸미면 바로 따라 바뀐다
+function hostCard(c){
+  if(!visit)return;
+  const same=JSON.stringify(visit.gym)===JSON.stringify(c.gym);visit=c;visitText();drawPals();
+  if(!same)renderGym(stats());
 }
 function endVisit(){
   if(!visit)return;
@@ -1980,13 +2006,13 @@ function questGo(){
     if(!lesson(id)){const r=GymWorld.exercise(id);$('stage').scrollIntoView({block:'start',behavior:'smooth'});if(r!==true)workMsg(r)}
   }
 }
-function workMsg(r){gymMsg(r==='rest'?'❤️ 체력이 모자라요. 조금 쉬고 나서 운동할게요.':r==='drink'?'💧 목이 말라요. 물을 채우고 나서 운동할게요.':'그 기구까지 가는 길이 막혔어요. 기구를 조금 옮겨 주세요.',r===false)}
+function workMsg(r){gymMsg(r==='busy'?'🏋 지금 다른 사람이 쓰고 있어요. 다른 기구를 하거나 조금 기다려 주세요.':r==='rest'?'❤️ 체력이 모자라요. 조금 쉬고 나서 운동할게요.':r==='drink'?'💧 목이 말라요. 물을 채우고 나서 운동할게요.':'그 기구까지 가는 길이 막혔어요. 기구를 조금 옮겨 주세요.',r===false)}
 // 처음 쓰는 기구면 운동 방법을 설명한다(설명하는 동안 캐릭터가 시범). 설명할 게 없으면 false. again: 배운 것도 다시 보기
 function lesson(id,again){
   const it=S.gym.items.find(i=>i.id===id);if(!it||!G.isGear(it.kind))return false;
   const k=it.kind,known=((S.gym.quest&&S.gym.quest.learned)||[]).includes(k);
   if(!again&&(known||heard.has(k)))return false;
-  const r=GymWorld.exercise(id);if(r===false){workMsg(r);return true}
+  const r=GymWorld.exercise(id);if(r===false||r==='busy'){workMsg(r);return true}
   const L=GymCoach.LESSONS[k];GymWorld.hold(true);$('stage').scrollIntoView({block:'start',behavior:'smooth'});
   coach({title:`${gearName(k)} · ${L.muscle}`,src:L.src,last:known?'알겠어요!':'따라 해 볼게요!',
     lines:GymCoach.lesson(k),
@@ -2037,7 +2063,7 @@ function onLife(l,_,got,part){
   for(const[k,id,low]of[['hp','hudHp',GymLife.TIRED],['wt','hudWt',GymLife.THIRSTY]]){const v=Math.round(l[k]),r=$(id);if(r.dataset.v===''+v)continue;r.dataset.v=v;r.style.setProperty('--v',v/100);r.querySelector('b').textContent=v;r.classList.toggle('low',v<low)}
   if(Date.now()-lifeAt>2000){lifeAt=Date.now();saveLife();if(strNew)saveLocal()}
 }
-GymWorld.init($('stage'),{life:myLife,onLife,onDone:gearDone,isFull:dayFull,canLift,onLift,onPut});
+GymWorld.init($('stage'),{life:myLife,onLife,onDone:gearDone,isFull:dayFull,canLift,onLift,onPut,onAct:a=>RoomChat.act(a),uid:()=>me?me.uid:''});
 $('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-label="캐릭터 상태"><div id="hudHp">❤️ 체력<i></i><b></b></div><div id="hudWt">💧 수분<i></i><b></b></div><div id="hudStr">💪 근력<i></i><b></b></div><div id="hudDay">🔥 오늘<i></i><b></b></div></div>');
 onLife(myLife);showStr();
 $('stage').insertAdjacentHTML('beforeend','<div class="gearm" id="gearMenu" role="group" aria-label="고른 기구" hidden></div>'); // 기구를 누르면 나오는 메뉴
@@ -2108,7 +2134,7 @@ async function checkMail(){
   if(me.verified)return true;
   const uid=me.uid,ok=await Cloud.checkVerified();
   if(!ok||me?.uid!==uid)return false;
-  me={...me,verified:true};renderAcct();CommunityUI.refresh();RoomChat.sync();needCode(uid);roles(uid);if(verifying())afterVerify();return true;
+  me={...me,verified:true};renderAcct();CommunityUI.refresh();RoomChat.sync();Online.sync();needCode(uid);roles(uid);if(verifying())afterVerify();return true;
 }
 // 관리자인지, 관리자가 막은 계정인지 (막는 일 자체는 서버 규칙이 한다)
 let banStop=null;
@@ -2121,7 +2147,7 @@ function roles(uid){
   if(banStop){banStop();banStop=null}
   if(!uid)return;
   seeAdmin();
-  banStop=Cloud.watchBan(uid,on=>{if(me?.uid!==uid||!!me.banned===on)return;me={...me,banned:on};CommunityUI.refresh();RoomChat.sync()});
+  banStop=Cloud.watchBan(uid,on=>{if(me?.uid!==uid||!!me.banned===on)return;me={...me,banned:on};CommunityUI.refresh();RoomChat.sync();Online.sync()});
 }
 // 공지: 모든 사람의 홈 위. ✕를 누르면 그 공지는 이 기기에서 다시 안 보인다
 let notice=null;
@@ -2164,7 +2190,7 @@ function startCloud(){
   Cloud.onUser(u=>{
     if(meStop){meStop();meStop=null}
     if(me?.uid!==u?.uid){fcode='';fcBad=false}
-    me=u;roles(u?.verified?u.uid:null);mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();RoomChat.sync();
+    me=u;roles(u?.verified?u.uid:null);mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();RoomChat.sync();Online.sync();
     if(!known){known=true;ensureJoin()}
     if(!u)return;
     let first=true;
@@ -2177,7 +2203,7 @@ function startCloud(){
 }
 // 로그아웃: 이 기기의 기록을 지우고(계정에는 그대로 있음) 가입·로그인 창을 연다
 async function logout(){
-  await RoomChat.bye();
+  await Promise.all([RoomChat.bye(),Online.bye()]);
   try{await Cloud.signOut()}catch(e){status(Cloud.errText(e));return}
   S={logs:{},prof:{},gym:G.normalize(null)};shotDay='';
   localStorage.removeItem(KEY);localStorage.removeItem(OWNER);
@@ -2186,10 +2212,12 @@ async function logout(){
 CommunityUI.mount({$,esc,sound:k=>FX.sound(k),today,ask,openAccount:()=>openAccount('up',true),log:d=>S.logs[d],visit:visitGym,
   me:()=>me?{uid:me.uid,email:me.email,card:myCard(),code:fcode,verified:me.verified,banned:me.banned}:null,
   mailSent,sendMail,checkMail});
+Online.mount({$,me:()=>me,sound:k=>FX.sound(k),changed:()=>CommunityUI.onlineChanged(),
+  name:u=>CommunityUI.cardOf(u)?.id||'',need:u=>CommunityUI.needCard(u),face:u=>CommunityUI.faceOf(CommunityUI.cardOf(u)),visit:u=>visitGym(u,CommunityUI.cardOf(u))});
 MiniGame.mount({$,esc,sound:k=>FX.sound(k),gym:()=>S.gym,save:putGym,char:()=>charOpts(stats().cur),out:()=>!me,login:()=>openAccount('up',true),win:()=>{FX.sound('level');setTimeout(()=>FX.sound('coin'),350)}});
 RoomChat.mount({$,changed:()=>MiniGame.sync(),leaving:()=>MiniGame.bye(),esc,ask,sound:k=>FX.sound(k),me:()=>me,openAccount:()=>openAccount('up',true),
   place:()=>$('s-gym').hidden?null:{room:visitUid},via:room=>room===me.uid?'':CommunityUI.roomVia(room),
-  people:l=>{guests=l;drawPals()},cover:px=>GymWorld.cover(px),says:(uid,t)=>uid?GymWorld.palSays(uid,t):GymWorld.tell(t,GymWorld.CHAT_MS)});
+  people:l=>{guests=l;drawPals()},cover:px=>GymWorld.cover(px),host:hostCard,clock:s=>GymWorld.clock(s),says:(uid,t)=>uid?GymWorld.palSays(uid,t):GymWorld.tell(t,GymWorld.CHAT_MS)});
 AdminUI.mount({$,esc,ask,today,me:()=>me,rankName:r=>G.rankInfo(r).n,notice:()=>notice});
 setTimeout(()=>{if(mode==='connecting'){mode='local';status();ensureJoin()}},10000);
 if(self.Cloud)startCloud();else addEventListener('cloud-ready',startCloud,{once:true});

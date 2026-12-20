@@ -277,13 +277,16 @@ if (!ready) {
     async enterRoom(room, uid, via) {
       const ref = d('rooms', room, 'here', uid);
       await F.setDoc(ref, { via, in: F.serverTimestamp(), at: F.serverTimestamp() });
-      const at = (await F.getDoc(ref)).data()?.in;
-      if (!at) throw fail('unavailable');
-      return at;
+      const t0 = Date.now(); // 연결이 된 다음에 한 번 더 써서, 오가는 시간의 가운데로 서버 시계와의 차이를 잰다
+      await F.updateDoc(ref, { at: F.serverTimestamp() });
+      const mid = (t0 + Date.now()) / 2, h = (await F.getDoc(ref)).data();
+      if (!h?.in) throw fail('unavailable');
+      return { since: h.in, skew: h.at.toMillis() - mid };
     },
     beatRoom: (room, uid) => F.updateDoc(d('rooms', room, 'here', uid), { at: F.serverTimestamp() }),
+    actRoom: (room, uid, act) => F.updateDoc(d('rooms', room, 'here', uid), { act, at: F.serverTimestamp() }),
     leaveRoom: (room, uid) => F.deleteDoc(d('rooms', room, 'here', uid)),
-    watchHere: (room, cb, onErr) => F.onSnapshot(F.query(F.collection(fs, 'rooms', room, 'here'), F.limit(50)), { includeMetadataChanges: true }, s => s.metadata.fromCache || cb(s.docs.map(x => { const h = x.data({ serverTimestamps: 'estimate' }); return { uid: x.id, in: h.in.toMillis(), at: h.at.toMillis() }; })), onErr),
+    watchHere: (room, cb, onErr) => F.onSnapshot(F.query(F.collection(fs, 'rooms', room, 'here'), F.limit(50)), { includeMetadataChanges: true }, s => s.metadata.fromCache || cb(s.docs.map(x => { const h = x.data({ serverTimestamps: 'estimate' }); return { uid: x.id, in: h.in.toMillis(), at: h.at.toMillis(), act: h.act }; })), onErr),
     watchChat(room, since, cb, onErr) {
       const q = F.query(F.collection(fs, 'rooms', room, 'chat'), F.where('at', '>', since), F.orderBy('at', 'desc'), F.limit(50));
       return F.onSnapshot(q, s => cb(s.docs.map(x => { const m = x.data({ serverTimestamps: 'estimate' }); return { mid: x.id, author: m.author, text: m.text, at: m.at.toMillis() }; })), onErr);
@@ -352,6 +355,13 @@ if (!ready) {
       b.update(d('groups', gid, 'posts', pid), { n: F.increment(-1) });
       return b.commit();
     },
+    // 카드 하나를 계속 봄 (같은 체육관에 있는 사람: 기구 배치와 모습이 바뀌면 바로)
+    watchCard: (uid, cb) => F.onSnapshot(d('cards', uid), s => s.exists() && cb(s.data()), () => {}),
+    // ---------- 온라인 (나와 수락한 친구만 봄) ----------
+    setOnline: uid => F.setDoc(d('online', uid), { at: F.serverTimestamp() }),
+    setOffline: uid => F.deleteDoc(d('online', uid)),
+    // cb(마지막으로 알린 시각 또는 null). 서버에서 온 것만
+    watchOnline: (uid, cb) => F.onSnapshot(d('online', uid), { includeMetadataChanges: true }, s => s.metadata.fromCache || cb(s.exists() ? s.data({ serverTimestamps: 'estimate' }).at.toMillis() : null), () => {}),
     // 카드 여러 장 (한 번에 30개씩 묻는다) → {uid: card}
     async getCards(uids) {
       const out = {}, list = [...new Set(uids)].filter(Boolean);
