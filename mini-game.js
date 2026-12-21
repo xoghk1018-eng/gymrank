@@ -108,6 +108,7 @@
   }
   async function finish() {
     const p = P, w = W; p.end = true; lock = Date.now() + REST; setTimeout(draw, REST + 30);
+    if (D.played) D.played(); // 근력 레벨 퀘스트: 미니게임 한 판
     D.sound('drop');
     if (p.n) { const was = D.gym(), next = self.GymLogic.bestGame(was, p.ex, p.n); p.best = next !== was; if (p.best) D.save(next); }
     if (p.solo) { solo = p; P = null; draw(); return; }

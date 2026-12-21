@@ -429,7 +429,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <input class="catbar" id="catBar" type="range" min="0" max="1000" value="0" step="1" aria-label="카테고리 옆으로 넘기기" hidden>
       <ul class="shop" id="shop"></ul>
       <p class="hint" id="hintGear"><b>✨ 합치기</b> · 같은 기구 2개를 합치면 1개가 되면서 한 단계 올라가요: 나무 → 무쇠 → 스틸 → 카본 → 최신식. 산 기구는 가방으로 들어가요. 가방이나 체육관에서 합칠 수 있어요.</p>
-      <p class="hint" id="hintDay"><b>🔥 하루 운동량</b> · 캐릭터는 하루에 50번까지 운동해요. 다 하면 그날은 근력이 더 안 오르고, 내일 다시 50번을 할 수 있어요. 프로틴을 먹으면 오늘도 30번 더 할 수 있어요. 친구 체육관에서 한 운동도 같이 세요.</p>
+      <p class="hint" id="hintDay"><b>🔥 하루 운동량</b> · 캐릭터는 하루에 50번까지 운동해요. 무거운 기구는 한 번에 근력이 더 오르지만 한 번이 더 길고 1번보다 많이 세서, 어느 기구로 하든 하루에 오르는 근력은 같아요. 다 하면 그날은 근력이 더 안 오르고, 내일 다시 할 수 있어요. 프로틴을 먹으면 오늘도 30번 더 할 수 있어요. 친구 체육관에서 한 운동도 같이 세요.</p>
       <p class="hint" id="hintFood"><b>🥤 크레아틴</b> · 먹고 30분 동안 캐릭터의 근력이 2배로 올라요. 30분이 지나면 또 먹을 수 있고, 되팔 수는 없어요. 운동을 시작하기 바로 전에 먹으면 가장 좋아요.<br><b>🥛 프로틴</b> · 오늘 운동한 번 수가 30번 줄어요. 포인트가 있으면 하루에 여러 번 먹을 수 있고, 되팔 수는 없어요. 30번 넘게 하고 먹으면 가장 좋아요.</p>
       <p class="hint" id="hintCare"><b>💧 정수기</b> · 캐릭터는 운동하면 체력과 수분을 써요. 목이 마르면 정수기로 걸어가서 물을 마셔요. 정수기가 없으면 쉬면서 아주 천천히 차요.</p>
       <p class="hint" id="hintBgm"><b>BGM</b> · 체육관에 들어와 있을 때 흘러나와요. 사기 전에 [미리 듣기]를 눌러 보세요. 산 음악은 가방에서 틀고 꺼요. 한 번도 안 튼 건 100%, 한 번이라도 튼 건 80%를 돌려받아요. 크기는 ⚙️ 설정에서 바꿔요.</p>
@@ -852,6 +852,12 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .gsheet .card{padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .gsheet #shopCard>.gymh,.gsheet #bag>h3{display:none}
 .gsheet .bag,.gsheet .quest{margin-top:0}
+#lqList{display:grid;gap:8px;margin-top:8px}
+.quest.lq .lq-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:linear-gradient(160deg,#ffb52e,#ff7a3d);font-size:26px}
+.quest.lq .lq-skip{background:var(--glass2);color:var(--ink);border:1px solid var(--line)}
+.quest.lq.ok{border-color:#ffcf3f;box-shadow:0 0 0 2px rgba(255,207,63,.45)}
+.hostp{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);font:400 22px/1 "Black Han Sans",sans-serif;color:#ffe36b;text-shadow:0 2px 0 #7a4b00,0 0 10px rgba(255,200,40,.8);animation:hostp 1.4s ease-out forwards}
+@keyframes hostp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-180%) scale(1)}}
 .gsheet .gmsg{position:sticky;top:0;z-index:2;margin:0 0 10px;background:light-dark(rgba(234,241,255,.92),rgba(28,42,77,.92))}
 #whoBody{display:grid;justify-items:center;gap:4px}
 .who-face{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--glass2);border:3px solid var(--edge)}
@@ -1049,7 +1055,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261221-140540'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261221-155800'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1079,30 +1085,31 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="gym-logic.js?v=20261221-140540"></script>
-<script src="gym-room.js?v=20261221-140540"></script>
-<script src="gym-life.js?v=20261221-140540"></script>
-<script src="gym-coach.js?v=20261221-140540"></script>
-<script src="gym-bgm.js?v=20261221-140540"></script>
-<script src="gym-sync.js?v=20261221-140540"></script>
-<script src="gym-world.js?v=20261221-140540"></script>
-<script src="profile-logic.js?v=20261221-140540"></script>
-<script src="community-logic.js?v=20261221-140540"></script>
-<script src="community-ui.js?v=20261221-140540"></script>
-<script src="photo-logic.js?v=20261221-140540"></script>
-<script src="settings-logic.js?v=20261221-140540"></script>
-<script src="room-chat.js?v=20261221-140540"></script>
-<script src="who-card.js?v=20261221-140540"></script>
-<script src="online-logic.js?v=20261221-140540"></script>
-<script src="online.js?v=20261221-140540"></script>
-<script src="mini-logic.js?v=20261221-140540"></script>
-<script src="mini-game.js?v=20261221-140540"></script>
-<script src="admin-ui.js?v=20261221-140540"></script>
-<script src="news.js?v=20261221-140540"></script>
-<script src="photo-ui.js?v=20261221-140540"></script>
-<script src="firebase-config.js?v=20261221-140540"></script>
-<script type="module" src="char3d.js?v=20261221-140540"></script>
-<script type="module" src="cloud.js?v=20261221-140540"></script>
+<script src="level-quest.js?v=20261221-155800"></script>
+<script src="gym-logic.js?v=20261221-155800"></script>
+<script src="gym-room.js?v=20261221-155800"></script>
+<script src="gym-life.js?v=20261221-155800"></script>
+<script src="gym-coach.js?v=20261221-155800"></script>
+<script src="gym-bgm.js?v=20261221-155800"></script>
+<script src="gym-sync.js?v=20261221-155800"></script>
+<script src="gym-world.js?v=20261221-155800"></script>
+<script src="profile-logic.js?v=20261221-155800"></script>
+<script src="community-logic.js?v=20261221-155800"></script>
+<script src="community-ui.js?v=20261221-155800"></script>
+<script src="photo-logic.js?v=20261221-155800"></script>
+<script src="settings-logic.js?v=20261221-155800"></script>
+<script src="room-chat.js?v=20261221-155800"></script>
+<script src="who-card.js?v=20261221-155800"></script>
+<script src="online-logic.js?v=20261221-155800"></script>
+<script src="online.js?v=20261221-155800"></script>
+<script src="mini-logic.js?v=20261221-155800"></script>
+<script src="mini-game.js?v=20261221-155800"></script>
+<script src="admin-ui.js?v=20261221-155800"></script>
+<script src="news.js?v=20261221-155800"></script>
+<script src="photo-ui.js?v=20261221-155800"></script>
+<script src="firebase-config.js?v=20261221-155800"></script>
+<script type="module" src="char3d.js?v=20261221-155800"></script>
+<script type="module" src="cloud.js?v=20261221-155800"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1387,6 +1394,10 @@ function onShop(e){
   if(at('eat')){eatBoost();return true}
   if(at('protein')){eatProtein();return true}
   if(at('quest')){questGo();return true}
+  if(id=at('lq')){const[k,i]=id.split(','),b=e.target.closest('[data-lq]').getBoundingClientRect(),q=S.gym.lq&&S.gym.lq[+i];if(!q)return true;
+    if(k==='claim'){putGym(LevelQuest.claim(S.gym,+i));coinFly([b.left+b.width/2,b.top],pillXY());FX.sound('coin')}
+    else ask('다른 퀘스트로 바꿀까요?\n지금까지 한 건 처음부터 다시 해요.','바꾸기').then(ok=>{if(ok&&S.gym.lq[+i]===q)putGym(LevelQuest.skip(S.gym,+i,myKinds()))});
+    return true}
   if(id=at('put')){const[kind,lv]=id.split(',');gm={mode:'placing',kind,lv:+lv};render();toStage();return true}
   if(id=at('bsell')){const[kind,l]=id.split(','),lv=+l;if(!G.inBag(S.gym,kind,lv))return true;
     const r=e.target.closest('[data-bsell]').getBoundingClientRect();
@@ -2036,9 +2047,27 @@ function greet(){
   coach({title:'환영해요!',last:gift?`${G.item(q.kind).price}P 받기`:'시작할게요!',lines:GymCoach.welcome(q),onEnd:()=>{seen();if(gift)questGo()},onClose:seen});
 }
 const QUEST={gift:['기구 살 포인트 받기',k=>`${G.item(k).price}P 받기`],buy:['상점에서 사기',()=>'사러 가기'],place:['체육관에 놓기',()=>'놓으러 가기'],use:['운동 방법 배우고 한 번 하기',()=>'배우러 가기']};
+// ---------- 근력 레벨 퀘스트 (규칙은 level-quest.js): 레벨이 오를 때마다 하나씩 ----------
+const myKinds=()=>[...new Set(S.gym.items.filter(i=>G.isGear(i.kind)).map(i=>i.kind))];
+const LQ_TEXT={gear:q=>`${G.item(q.kind).name} 운동 ${q.need}번`,day:q=>`오늘 운동 ${q.need}번 채우기`,visit:q=>`친구 체육관에서 운동 ${q.need}번`,game:()=>'미니게임 한 판 하기'};
+function lqCheck(){
+  if(!S.gym.quest||!S.gym.quest.seen)return; // 처음 환영 인사 전에는 안 줌
+  const g=LevelQuest.grant(S.gym,GymLife.strength(S.gym.str).lv,myKinds());if(g===S.gym)return;
+  S.gym=g;saveLocal();cloudSave({gym:g});renderQuest();setTimeout(()=>GymWorld.tell(`🎯 Lv.${g.lqLv} 새 퀘스트!`),3800);
+}
+function lqBump(ev){
+  const was=(S.gym.lq||[]).filter(LevelQuest.done).length,g=LevelQuest.bump(S.gym,ev);if(g===S.gym)return;
+  S.gym=g;strNew=true;saveLocal();renderQuest();
+  if(g.lq.filter(LevelQuest.done).length>was){syncStr();FX.sound('level');GymWorld.tell('🎯 퀘스트 완료! 보상을 받아요')}
+}
+function renderLq(){
+  const l=S.gym.lq||[];
+  $('lqList').innerHTML=l.map((q,i)=>{const ok=LevelQuest.done(q);return `<div class="quest lq${ok?' ok':''}"><span class="lq-ic" aria-hidden="true">💪</span><div><small>Lv.${q.lv} 퀘스트 · ${q.have}/${q.need}</small><b>${esc(LQ_TEXT[q.type](q))}</b><small>보상 ${q.prize}P</small></div>${ok?`<button type="button" data-lq="claim,${i}">${q.prize}P 받기</button>`:`<button type="button" class="lq-skip" data-lq="skip,${i}">바꾸기</button>`}</div>`}).join('');
+  return l.some(LevelQuest.done);
+}
 function renderQuest(){
   const q=S.gym.quest&&S.gym.quest.seen&&myQuest(),b=$('quest');b.hidden=!q;
-  if($('qNone')){$('qNone').hidden=!!q;$('qN').textContent=q&&QUEST[q.step]?'!':''} // 할 일이 있으면 퀘스트 단추에 !
+  if($('qNone')){const ready=renderLq();$('qNone').hidden=!!q||!!(S.gym.lq||[]).length;$('qN').textContent=(q&&QUEST[q.step])||ready?'!':''} // 할 일이 있으면 퀘스트 단추에 !
   if(!q)return;
   const[todo,btn]=QUEST[q.step]||[`${G.rankInfo(G.item(q.kind).tier).n} 등급이 되면 열려요`];
   b.innerHTML=`<img src="img/coach-hi.webp" alt=""><div><small>🎯 퀘스트 ${q.done+1}/${q.total}</small><b>${gearName(q.kind)}</b><small>${q.step==='use'&&heard.has(q.kind)?'이제 운동을 한 번 마치면 돼요':todo}</small></div>${btn?`<button type="button" data-quest="go">${q.step==='use'&&heard.has(q.kind)?'운동하기':btn(q.kind)}</button>`:''}`;
@@ -2075,6 +2104,7 @@ function lesson(id,again){
 }
 // 운동을 한 번 마쳤을 때 (gym-world.js)
 function gearDone(k){
+  lqBump({t:'rep',kind:k,away:!!visit});
   if(visit||!heard.has(k)||((S.gym.quest&&S.gym.quest.learned)||[]).includes(k))return;
   heard.delete(k);putGym(G.learn(S.gym,k));FX.sound('level');if(co)return;
   const q=myQuest(),gift=q&&q.step==='gift',go=q&&q.step!=='locked';
@@ -2089,7 +2119,7 @@ function lifeBack(){myLife=GymLife.load(localStorage.getItem(LIFE),Date.now());G
 let strBit=0,strNew=false,strLv=0;
 function showStr(){
   const s=GymLife.strength(S.gym.str),r=$('hudStr');r.style.setProperty('--v',s.now/s.need);r.querySelector('b').textContent='Lv.'+s.lv;
-  r.title=s.lv===99?'최고 레벨':`다음 레벨까지 ${s.need-s.now}`;strLv=s.lv;
+  r.title=s.lv===99?'최고 레벨':`다음 레벨까지 ${s.need-s.now}`;strLv=s.lv;lqCheck();
 }
 function syncStr(){if(strNew){strNew=false;saveLocal();cloudSave({gym:S.gym})}}
 function addStr(got){
@@ -2107,7 +2137,7 @@ function showDay(){
   r.dataset.v=n;r.style.setProperty('--v',n/max);r.classList.toggle('full',n>=max);r.firstChild.textContent=n>=max?'✅ 오늘':'🔥 오늘';r.querySelector('b').textContent=`${n}/${max}`;
 }
 function addDay(part){
-  S.gym={...S.gym,day:GymLife.addDay(S.gym.day,today(),part)};strNew=true;
+  S.gym={...S.gym,day:GymLife.addDay(S.gym.day,today(),part)};strNew=true;lqBump({t:'day',n:GymLife.dayCount(S.gym.day,today())});
   if(!dayFull())return;
   syncStr();GymWorld.tell('🎉 오늘 운동 완료!');FX.sound('level');if(gm.mode==='idle')gymMsg(`🎉 오늘 운동 ${GymLife.DAILY}번을 다 했어요! 프로틴을 먹으면 30번 더 할 수 있어요.`);
 }
@@ -2116,6 +2146,17 @@ function onLife(l,_,got,part){
   for(const[k,id,low]of[['hp','hudHp',GymLife.TIRED],['wt','hudWt',GymLife.THIRSTY]]){const v=Math.round(l[k]),r=$(id);if(r.dataset.v===''+v)continue;r.dataset.v=v;r.style.setProperty('--v',v/100);r.querySelector('b').textContent=v;r.classList.toggle('low',v<low)}
   if(Date.now()-lifeAt>2000){lifeAt=Date.now();saveLife();if(strNew)saveLocal()}
 }
+// 손님 포인트: 내 체육관에 같이 있는 사람 한 명당 1분마다 3P (내가 내 체육관을 보고 있을 때만, 규칙은 level-quest.js)
+let hostAcc={},hostAt=performance.now();
+function hostPop(x,y,t){const s=$('stage'),r=s.getBoundingClientRect(),e=document.createElement('div');e.className='hostp';e.textContent=t;e.style.left=x-r.left+'px';e.style.top=y-r.top+'px';s.append(e);setTimeout(()=>e.remove(),1500)}
+setInterval(()=>{
+  const now=performance.now(),dt=(now-hostAt)/1000;hostAt=now;
+  if(visit||!me||$('s-gym').hidden||document.hidden){hostAcc={};return}
+  const ps=GymWorld.pals.filter(p=>p.live&&p.shown),r=LevelQuest.hostTick(hostAcc,ps.map(p=>p.uid),dt);hostAcc=r.acc;
+  if(!r.got.length)return;
+  const per=LevelQuest.HOST.per;putGym({...S.gym,host:(S.gym.host||0)+per*r.got.length});FX.sound('coin');
+  for(const u of r.got){const p=ps.find(x=>x.uid===u),[x,y]=GymWorld.screenOf(p.x,p.y);hostPop(x,y-125,`+${per}P`);coinFly([x,y-110],pillXY(),4)}
+},1000);
 GymWorld.init($('stage'),{life:myLife,onLife,onDone:gearDone,isFull:dayFull,canLift,onLift,onPut,onAct:a=>RoomChat.act(a),uid:()=>me?me.uid:''});
 $('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-label="캐릭터 상태"><div id="hudHp">❤️ 체력<i></i><b></b></div><div id="hudWt">💧 수분<i></i><b></b></div><div id="hudStr">💪 근력<i></i><b></b></div><div id="hudDay">🔥 오늘<i></i><b></b></div></div>');
 onLife(myLife);showStr();
@@ -2123,8 +2164,8 @@ $('stage').insertAdjacentHTML('beforeend','<div class="gearm" id="gearMenu" role
 $('stage').append($('coach')); // 트레이너는 체육관 화면 안에 나온다
 $('stage').insertAdjacentHTML('beforeend','<div class="gctl bagb"><button type="button" data-sheet="shop" aria-controls="gSheet" aria-label="상점" title="상점"><i>🛒</i></button><button type="button" id="bagBtn" data-bag="toggle" aria-controls="gSheet" aria-expanded="false" aria-label="가방" title="가방"><i>🎒</i><b id="bagN"></b></button></div><div class="gctl bagb questb"><button type="button" id="questBtn" data-sheet="quest" aria-controls="gSheet" aria-label="퀘스트" title="퀘스트"><i>🎯</i><b id="qN"></b></button></div>');
 // 상점·가방·퀘스트는 아래에서 올라오는 창 안으로 옮김
-$('s-gym').insertAdjacentHTML('beforeend','<div class="gsheet" id="gSheet" role="region" aria-label="상점·가방·퀘스트" hidden><div class="gs-top"><button type="button" class="chip" data-sheet="shop" aria-label="상점" title="상점">🛒</button><button type="button" class="chip" data-sheet="bag" aria-label="가방" title="가방">🎒</button><button type="button" class="chip" data-sheet="quest" aria-label="퀘스트" title="퀘스트">🎯</button><button type="button" class="chip gs-x" data-sheet="x" aria-label="창 닫기">✕</button></div><div class="gs-body" id="gsBody"><div id="qWrap" hidden><p class="hint" id="qNone" hidden>지금은 할 퀘스트가 없어요. 등급이 오르면 새 퀘스트가 열려요.</p></div></div></div>');
-$('qWrap').prepend($('quest'));$('gsBody').append($('bag'),$('shopCard'));
+$('s-gym').insertAdjacentHTML('beforeend','<div class="gsheet" id="gSheet" role="region" aria-label="상점·가방·퀘스트" hidden><div class="gs-top"><button type="button" class="chip" data-sheet="shop" aria-label="상점" title="상점">🛒</button><button type="button" class="chip" data-sheet="bag" aria-label="가방" title="가방">🎒</button><button type="button" class="chip" data-sheet="quest" aria-label="퀘스트" title="퀘스트">🎯</button><button type="button" class="chip gs-x" data-sheet="x" aria-label="창 닫기">✕</button></div><div class="gs-body" id="gsBody"><div id="qWrap" hidden><div id="lqList"></div><p class="hint" id="qNone" hidden>지금은 할 퀘스트가 없어요. 근력 레벨이 오르면 새 퀘스트가 나와요.</p></div></div></div>');
+$('qWrap').prepend($('quest'));$('lqList').before($('quest'));$('gsBody').append($('bag'),$('shopCard'));
 $('stage').insertAdjacentHTML('beforeend','<div class="gctl chatb"><button type="button" id="rcBtn" aria-controls="rcBox" aria-expanded="false">💬 채팅</button><button type="button" id="sayBtn" aria-label="내 캐릭터의 한마디 쓰기">✏️ 한마디</button></div>');
 $('stage').insertAdjacentHTML('beforeend',`<section class="rc" id="rcBox" aria-label="같은 체육관 채팅" hidden><div class="rc-top"><p id="rcWho"></p><button type="button" id="rcX" aria-label="채팅 닫기">✕</button></div><p class="rc-why" id="rcWhy"></p><ul id="rcLog" aria-live="polite"></ul><form id="rcForm"><input id="rcIn" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="할 말 쓰기" aria-label="채팅"><button class="go gp-sm" type="submit">보내기</button></form><p class="err" id="rcErr" role="alert"></p></section>`);
 // 🎮 미니게임: 창 안은 mini-game.js 가 그린다
@@ -2276,7 +2317,7 @@ WhoCard.mount({$,esc,sound:k=>FX.sound(k),today,me:()=>me,
   visit:u=>visitGym(u,CommunityUI.cardOf(u)||RoomChat.card(u)),ask:u=>CommunityUI.askHere(u,RoomChat.info().room),accept:u=>CommunityUI.accept(u)});
 Online.mount({$,me:()=>me,sound:k=>FX.sound(k),changed:()=>CommunityUI.onlineChanged(),
   name:u=>CommunityUI.cardOf(u)?.id||'',need:u=>CommunityUI.needCard(u),face:u=>CommunityUI.faceOf(CommunityUI.cardOf(u)),visit:u=>visitGym(u,CommunityUI.cardOf(u))});
-MiniGame.mount({$,esc,sound:k=>FX.sound(k),gym:()=>S.gym,save:putGym,char:()=>charOpts(stats().cur),out:()=>!me,login:()=>openAccount('up',true),win:()=>{FX.sound('level');setTimeout(()=>FX.sound('coin'),350)}});
+MiniGame.mount({$,esc,sound:k=>FX.sound(k),gym:()=>S.gym,save:putGym,played:()=>lqBump({t:'game'}),char:()=>charOpts(stats().cur),out:()=>!me,login:()=>openAccount('up',true),win:()=>{FX.sound('level');setTimeout(()=>FX.sound('coin'),350)}});
 RoomChat.mount({$,changed:()=>MiniGame.sync(),leaving:()=>MiniGame.bye(),esc,ask,sound:k=>FX.sound(k),me:()=>me,openAccount:()=>openAccount('up',true),
   place:()=>$('s-gym').hidden?null:{room:visitUid},via:room=>room===me.uid?'':CommunityUI.roomVia(room),
   people:l=>{guests=l;drawPals()},cover:px=>GymWorld.cover(px),host:hostCard,clock:s=>GymWorld.clock(s),says:(uid,t)=>uid?GymWorld.palSays(uid,t):GymWorld.tell(t,GymWorld.CHAT_MS)});

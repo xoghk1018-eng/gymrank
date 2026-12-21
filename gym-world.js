@@ -367,7 +367,7 @@
   function arrive(now) {
     const it = me.target && gym.items.find(i => i.id === me.target && i.x === me.x && i.y === me.y);
     const sip = me.sip; me.target = me.sip = null; me.path = [];
-    if (it) { me.mode = 'ex'; me.ex = it.id; me.len = rand(7, 11); me.did = 0; me.told = false; me.until = now + me.len * 1000; }
+    if (it) { me.mode = 'ex'; me.ex = it.id; me.len = L.repLen(it.kind, Math.random()); me.did = 0; me.told = false; me.until = now + me.len * 1000; } // 무거운 기구는 한 번이 더 김 (gym-life.js 평준화)
     else if (sip && sip.to && gym.items.some(i => i.id === sip.id && i.x === sip.to[0] && i.y === sip.to[1])) { me.mode = 'drink'; me.ex = sip.id; me.to = sip.to; me.since = now; me.ang = Math.atan2(sip.to[0] - me.x, sip.to[1] - me.y); speak('drink', now + 1200); }
     else if (sip && sip.rest) { me.mode = 'rest'; me.ex = null; }
     else { me.mode = 'idle'; me.ex = null; me.until = now + rand(1800, 4500); }
@@ -464,7 +464,7 @@
       if (life.wt >= 100 && now - me.since > 3600) { me.mode = 'idle'; me.ex = null; me.until = now; }
     } else if (me.mode === 'ex' && me.did < 1) { // 한 번 운동에 쓸 만큼만 줄어듦
       const it = gym.items.find(i => i.id === me.ex), f = Math.min(1 - me.did, dt / me.len); me.did += f;
-      if (it) { life = L.work(life, it.kind, f); got = L.gain(it.kind, f); part = f; }
+      if (it) { life = L.work(life, it.kind, f); got = L.gain(it.kind, f); part = f * L.weight(it.kind); } // part: 하루 운동량 (무거운 기구는 더 씀)
     } else if (me.mode === 'idle') life = L.calm(life, dt);
     if (me.mode === 'ex' && now > me.until) {
       if (hold) me.until = now; // 트레이너가 설명하는 동안은 계속 시범

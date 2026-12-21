@@ -21,6 +21,10 @@
   const calm = (s, sec) => add(s, CALM, sec);
   // 근력: 운동하며 쓴 체력만큼 점수(gym.str)가 쌓이고, 레벨 n에서 다음 레벨까지 50×n점
   const gain = (kind, frac) => (COST[kind] || [0])[0] * frac, MAX_LV = 99;
+  // 평준화: 무거운 기구는 한 번에 근력이 더 오르지만 한 번이 더 길고(repLen) 하루 운동량도 더 씀(weight).
+  // 그래서 1초에 오르는 근력과 하루에 오르는 근력(운동량 1 = 18점)이 어느 기구든 같다. 평균 기구(체력 18)가 1
+  const AVG = 18, weight = kind => (COST[kind] ? COST[kind][0] / AVG : 1);
+  const repLen = (kind, r) => (7 + 4 * r) * weight(kind); // r: 0~1 무작위
   function strength(str) {
     let now = str > 0 ? str : 0, lv = 1;
     while (lv < MAX_LV && now >= lv * 50) now -= lv++ * 50;
@@ -76,7 +80,7 @@
     return list[Math.floor(rnd() * list.length)];
   }
 
-  const GymLife = { COST, TIRED, THIRSTY, LINES, full, work, rest, drink, calm, need, rested, gain, strength, DAILY, dayFull, dayCount, addDay, laterDay, load, spot, line };
+  const GymLife = { weight, repLen, COST, TIRED, THIRSTY, LINES, full, work, rest, drink, calm, need, rested, gain, strength, DAILY, dayFull, dayCount, addDay, laterDay, load, spot, line };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLife;
   else self.GymLife = GymLife;
 })();

@@ -1,6 +1,7 @@
 // 짐랭크 체육관 규칙. 브라우저(index.html)와 Node 테스트(tests/) 둘 다에서 쓴다.
 // 기구 값과 열리는 등급(tier = 아래 RANKS의 id)은 아래 ITEMS에서 고친다.
 (function () {
+  const LQ = typeof module !== 'undefined' && module.exports ? require('./level-quest.js') : self.LevelQuest; // 근력 레벨 퀘스트·손님 포인트
   // tall = 키 큰 기구 (그림이 세로로 1.5배)
   const ITEMS = [
     { kind: 'bench', name: '벤치프레스', price: 100, tier: 0, cat: 'chest' },
@@ -199,6 +200,7 @@
       const q = { gift: kinds(gym.quest.gift), learned: kinds(gym.quest.learned), seen: !!gym.quest.seen };
       if (q.seen || q.gift.length || q.learned.length) out.quest = q;
     }
+    Object.assign(out, LQ.clean(gym || {}));
     const say = cleanSay(gym && gym.say);
     if (say.length) out.say = say;
     return out;
@@ -219,7 +221,7 @@
   const WIN = 30, wonOf = gym => ((gym.game && gym.game.won) || 0) * WIN;
   const winGame = (gym, gid) => (gym.game && gym.game.last === gid ? gym : { ...gym, game: { ...gym.game, won: ((gym.game && gym.game.won) || 0) + 1, last: gid } });
   const bestGame = (gym, ex, n) => { const b = (gym.game && gym.game.top) || {}; return (b[ex] || 0) >= n ? gym : { ...gym, game: { ...gym.game, top: { ...b, [ex]: n } } }; };
-  const wallet = (totalPts, gym) => totalPts + giftOf(gym) + wonOf(gym) - spent(gym);
+  const wallet = (totalPts, gym) => totalPts + giftOf(gym) + wonOf(gym) + (gym.lqp || 0) + (gym.host || 0) - spent(gym); // 레벨 퀘스트 보상 lqp, 손님 포인트 host
   const unlocked = (kind, rankIdx) => !!item(kind) && rankIdx >= item(kind).tier;
 
   function canBuy(kind, totalPts, rankIdx, gym) {
