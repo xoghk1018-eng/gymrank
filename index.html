@@ -833,24 +833,25 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 #s-gym .stage{margin:0 -8px;height:var(--fit,min(64vh,560px,100vw))}
 #s-gym .visit{margin:0 0 8px}
 #s-gym>.card:first-child>.gmsg{position:absolute;z-index:4;left:2px;right:2px;bottom:142px;margin:0;background:light-dark(rgba(240,246,255,.96),rgba(22,34,61,.96));box-shadow:var(--shadow)}
-#s-gym .bagb button{flex-direction:column;justify-content:center;gap:1px;position:relative;height:56px;min-width:60px;padding:4px 8px;font-size:12px;line-height:1.2}
-#s-gym .bagb button i{font-style:normal;font-size:21px;line-height:1}
+#s-gym .bagb button{justify-content:center;position:relative;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#s-gym .bagb button i{font-style:normal;font-size:34px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #s-gym .bagb b{position:absolute;top:-7px;right:-7px}
-#s-gym .bagb button[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet))}
+#s-gym .bagb button[aria-pressed=true],#s-gym .bagb button[aria-expanded=true]{background:rgba(255,255,255,.22)}
 #qN:empty{display:none}
-.gctl.chatb{grid-auto-flow:column;bottom:74px}
+.gctl.chatb{grid-auto-flow:column;bottom:68px}
 .gsheet{position:fixed;z-index:9;left:50%;bottom:0;transform:translateX(-50%);width:min(480px,100%);box-sizing:border-box;max-height:min(66dvh,620px);display:flex;flex-direction:column;padding:10px 14px calc(96px + env(safe-area-inset-bottom));border:1px solid var(--edge);border-bottom:0;border-radius:26px 26px 0 0;color:var(--ink);
-  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.98),rgba(214,228,255,.98)),linear-gradient(160deg,rgba(22,34,61,.98),rgba(15,24,48,.98)));box-shadow:0 -14px 40px rgba(10,30,90,.3);animation:gsup .22s ease}
+  background:light-dark(rgba(240,246,255,.55),rgba(15,24,48,.55));backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:0 -14px 40px rgba(10,30,90,.25);animation:gsup .22s ease}
 .gsheet[hidden]{display:none}
 @keyframes gsup{from{transform:translate(-50%,30%);opacity:0}}
 .gs-top{display:flex;gap:6px;align-items:center;padding:0 0 10px}
-.gs-top .chip{padding:0 12px;white-space:nowrap}
+.gs-top .chip{width:52px;padding:0;font-size:22px;background:rgba(255,255,255,.35)}
+.gs-top .chip[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet))}
 .gs-top .gs-x{margin-left:auto;width:44px;padding:0}
 .gs-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding-bottom:6px}
 .gsheet .card{padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .gsheet #shopCard>.gymh,.gsheet #bag>h3{display:none}
 .gsheet .bag,.gsheet .quest{margin-top:0}
-.gsheet .gmsg{position:sticky;top:0;z-index:2;margin:0 0 10px;background:light-dark(#eaf1ff,#1c2a4d)}
+.gsheet .gmsg{position:sticky;top:0;z-index:2;margin:0 0 10px;background:light-dark(rgba(234,241,255,.92),rgba(28,42,77,.92))}
 #whoBody{display:grid;justify-items:center;gap:4px}
 .who-face{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--glass2);border:3px solid var(--edge)}
 .who-on{margin:0;color:var(--mute);font-weight:700}.who-on.on{color:#16a34a}
@@ -1047,7 +1048,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261221-135933'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261221-140254'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1077,30 +1078,30 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="gym-logic.js?v=20261221-135933"></script>
-<script src="gym-room.js?v=20261221-135933"></script>
-<script src="gym-life.js?v=20261221-135933"></script>
-<script src="gym-coach.js?v=20261221-135933"></script>
-<script src="gym-bgm.js?v=20261221-135933"></script>
-<script src="gym-sync.js?v=20261221-135933"></script>
-<script src="gym-world.js?v=20261221-135933"></script>
-<script src="profile-logic.js?v=20261221-135933"></script>
-<script src="community-logic.js?v=20261221-135933"></script>
-<script src="community-ui.js?v=20261221-135933"></script>
-<script src="photo-logic.js?v=20261221-135933"></script>
-<script src="settings-logic.js?v=20261221-135933"></script>
-<script src="room-chat.js?v=20261221-135933"></script>
-<script src="who-card.js?v=20261221-135933"></script>
-<script src="online-logic.js?v=20261221-135933"></script>
-<script src="online.js?v=20261221-135933"></script>
-<script src="mini-logic.js?v=20261221-135933"></script>
-<script src="mini-game.js?v=20261221-135933"></script>
-<script src="admin-ui.js?v=20261221-135933"></script>
-<script src="news.js?v=20261221-135933"></script>
-<script src="photo-ui.js?v=20261221-135933"></script>
-<script src="firebase-config.js?v=20261221-135933"></script>
-<script type="module" src="char3d.js?v=20261221-135933"></script>
-<script type="module" src="cloud.js?v=20261221-135933"></script>
+<script src="gym-logic.js?v=20261221-140254"></script>
+<script src="gym-room.js?v=20261221-140254"></script>
+<script src="gym-life.js?v=20261221-140254"></script>
+<script src="gym-coach.js?v=20261221-140254"></script>
+<script src="gym-bgm.js?v=20261221-140254"></script>
+<script src="gym-sync.js?v=20261221-140254"></script>
+<script src="gym-world.js?v=20261221-140254"></script>
+<script src="profile-logic.js?v=20261221-140254"></script>
+<script src="community-logic.js?v=20261221-140254"></script>
+<script src="community-ui.js?v=20261221-140254"></script>
+<script src="photo-logic.js?v=20261221-140254"></script>
+<script src="settings-logic.js?v=20261221-140254"></script>
+<script src="room-chat.js?v=20261221-140254"></script>
+<script src="who-card.js?v=20261221-140254"></script>
+<script src="online-logic.js?v=20261221-140254"></script>
+<script src="online.js?v=20261221-140254"></script>
+<script src="mini-logic.js?v=20261221-140254"></script>
+<script src="mini-game.js?v=20261221-140254"></script>
+<script src="admin-ui.js?v=20261221-140254"></script>
+<script src="news.js?v=20261221-140254"></script>
+<script src="photo-ui.js?v=20261221-140254"></script>
+<script src="firebase-config.js?v=20261221-140254"></script>
+<script type="module" src="char3d.js?v=20261221-140254"></script>
+<script type="module" src="cloud.js?v=20261221-140254"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -2119,9 +2120,9 @@ $('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-la
 onLife(myLife);showStr();
 $('stage').insertAdjacentHTML('beforeend','<div class="gearm" id="gearMenu" role="group" aria-label="고른 기구" hidden></div>'); // 기구를 누르면 나오는 메뉴
 $('stage').append($('coach')); // 트레이너는 체육관 화면 안에 나온다
-$('stage').insertAdjacentHTML('beforeend','<div class="gctl bagb"><button type="button" data-sheet="shop" aria-controls="gSheet"><i>🛒</i>상점</button><button type="button" id="bagBtn" data-bag="toggle" aria-controls="gSheet" aria-expanded="false"><i>🎒</i>가방<b id="bagN"></b></button><button type="button" id="questBtn" data-sheet="quest" aria-controls="gSheet"><i>🎯</i>퀘스트<b id="qN"></b></button></div>');
+$('stage').insertAdjacentHTML('beforeend','<div class="gctl bagb"><button type="button" data-sheet="shop" aria-controls="gSheet" aria-label="상점" title="상점"><i>🛒</i></button><button type="button" id="bagBtn" data-bag="toggle" aria-controls="gSheet" aria-expanded="false" aria-label="가방" title="가방"><i>🎒</i><b id="bagN"></b></button><button type="button" id="questBtn" data-sheet="quest" aria-controls="gSheet" aria-label="퀘스트" title="퀘스트"><i>🎯</i><b id="qN"></b></button></div>');
 // 상점·가방·퀘스트는 아래에서 올라오는 창 안으로 옮김
-$('s-gym').insertAdjacentHTML('beforeend','<div class="gsheet" id="gSheet" role="region" aria-label="상점·가방·퀘스트" hidden><div class="gs-top"><button type="button" class="chip" data-sheet="shop">🛒 상점</button><button type="button" class="chip" data-bag="toggle">🎒 가방</button><button type="button" class="chip" data-sheet="quest">🎯 퀘스트</button><button type="button" class="chip gs-x" data-sheet="x" aria-label="창 닫기">✕</button></div><div class="gs-body" id="gsBody"><div id="qWrap" hidden><p class="hint" id="qNone" hidden>지금은 할 퀘스트가 없어요. 등급이 오르면 새 퀘스트가 열려요.</p></div></div></div>');
+$('s-gym').insertAdjacentHTML('beforeend','<div class="gsheet" id="gSheet" role="region" aria-label="상점·가방·퀘스트" hidden><div class="gs-top"><button type="button" class="chip" data-sheet="shop" aria-label="상점" title="상점">🛒</button><button type="button" class="chip" data-sheet="bag" aria-label="가방" title="가방">🎒</button><button type="button" class="chip" data-sheet="quest" aria-label="퀘스트" title="퀘스트">🎯</button><button type="button" class="chip gs-x" data-sheet="x" aria-label="창 닫기">✕</button></div><div class="gs-body" id="gsBody"><div id="qWrap" hidden><p class="hint" id="qNone" hidden>지금은 할 퀘스트가 없어요. 등급이 오르면 새 퀘스트가 열려요.</p></div></div></div>');
 $('qWrap').prepend($('quest'));$('gsBody').append($('bag'),$('shopCard'));
 $('stage').insertAdjacentHTML('beforeend','<div class="gctl chatb"><button type="button" id="rcBtn" aria-controls="rcBox" aria-expanded="false">💬 채팅</button><button type="button" id="sayBtn" aria-label="내 캐릭터의 한마디 쓰기">✏️ 한마디</button></div>');
 $('stage').insertAdjacentHTML('beforeend',`<section class="rc" id="rcBox" aria-label="같은 체육관 채팅" hidden><div class="rc-top"><p id="rcWho"></p><button type="button" id="rcX" aria-label="채팅 닫기">✕</button></div><p class="rc-why" id="rcWhy"></p><ul id="rcLog" aria-live="polite"></ul><form id="rcForm"><input id="rcIn" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="할 말 쓰기" aria-label="채팅"><button class="go gp-sm" type="submit">보내기</button></form><p class="err" id="rcErr" role="alert"></p></section>`);
