@@ -613,12 +613,14 @@
     const [wx, wy] = pos(i.x, i.y); cam.z = Math.min(ZMAX, Math.max(cam.z, 1.25));
     cam.x = st.clientWidth * 0.63 - wx * cam.z; cam.y = st.clientHeight * 0.42 - wy * cam.z; clampCam(); applyCam();
   }
-  // 화면의 (x, y)를 누르면 거기 있는 같이 있는 사람의 uid (없으면 null). 앞에 선 사람부터
+  // 화면의 (x, y)를 누르면 거기 있는 같이 있는 사람의 uid (없으면 null). 앞에 선 사람부터.
+  // 기구로 운동 중인 사람은 몸 윗부분만 (기구 바닥 쪽을 누르면 기구 메뉴가 뜨게)
   function palAt(x, y) {
     if (!st || !p3) return null;
     const r = st.getBoundingClientRect(), hit = [...pals].filter(p => p.el).sort((a, b) => (b.x + b.y) - (a.x + a.y)).find(p => {
       const [wx, wy] = pos(p.x, p.y), sx = r.left + cam.x + wx * cam.z, sy = r.top + cam.y + wy * cam.z;
-      return Math.abs(x - sx) < 0.32 * W * cam.z && y < sy + 0.12 * W * cam.z && y > sy - 1.15 * W * cam.z;
+      const low = p.mode === 'ex' ? -0.3 : 0.12;
+      return Math.abs(x - sx) < 0.32 * W * cam.z && y < sy + low * W * cam.z && y > sy - 1.15 * W * cam.z;
     });
     return hit ? hit.uid : null;
   }
