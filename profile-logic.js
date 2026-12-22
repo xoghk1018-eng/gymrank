@@ -57,12 +57,12 @@
   const LOOK = {
     gender: opts([['male', '남자'], ['female', '여자']]),
     skin: ['#f8dcc4', '#f0c39c', '#d9a066', '#b9784a', '#8d5532', '#5a3620'],
-    hair: opts([['short', '짧은 머리'], ['twoblock', '투블럭'], ['dandy', '가르마'], ['slick', '포마드'], ['buzz', '반삭'], ['spiky', '삐죽 머리'], ['perm', '곱슬 파마'],
+    hair: opts([['layered', '레이어드 컷'], ['short', '짧은 머리'], ['twoblock', '투블럭'], ['dandy', '가르마'], ['slick', '포마드'], ['buzz', '반삭'], ['spiky', '삐죽 머리'], ['perm', '곱슬 파마'],
       ['bob', '단발'], ['long', '긴 생머리'], ['ponytail', '포니테일'], ['bun', '똥머리'], ['pigtails', '양갈래'], ['bald', '민머리']]),
     hairColor: ['#2a211c', '#0e0e10', '#6b4226', '#a8743f', '#e2c27a', '#b7472a', '#c9c9cf', '#4c6ef5'],
-    outfit: opts([['tee-shorts', '반팔 + 반바지'], ['tank-shorts', '민소매 + 반바지'], ['tee-pants', '반팔 + 긴 바지'], ['hoodie-joggers', '후드티 + 조거']]),
-    top: ['#3b5bdb', '#f8f9fa', '#212529', '#e03131', '#2f9e44', '#f08c00', '#ae3ec9', '#66d9e8'],
-    bottom: ['#24272d', '#495057', '#1c3a6e', '#f8f9fa', '#7a5a3a', '#2b8a3e', '#c2255c', '#adb5bd'],
+    outfit: opts([['varsity-jeans', '야구점퍼 + 청바지'], ['tee-jeans', '반팔 + 청바지'], ['hoodie-jeans', '후드티 + 청바지'], ['tee-shorts', '반팔 + 반바지'], ['tank-shorts', '민소매 + 반바지'], ['tee-pants', '반팔 + 긴 바지'], ['hoodie-joggers', '후드티 + 조거']]),
+    top: ['#b9b9c0', '#f8f9fa', '#212529', '#5b2333', '#3b5bdb', '#e03131', '#2f9e44', '#f08c00', '#ae3ec9', '#66d9e8'],
+    bottom: ['#4a6d9c', '#3a4a63', '#24272d', '#495057', '#1c3a6e', '#f8f9fa', '#7a5a3a', '#2b8a3e', '#c2255c', '#adb5bd'],
     // 얼굴은 부위별로 고른다 (2026-12-19 사용자 "얼굴형도 여러 가지, 부위별로 + 랜덤 조합")
     faceShape: opts([['oval', '달걀형'], ['round', '동글'], ['vline', '갸름'], ['square', '각진 턱'], ['chubby', '통통 볼']]),
     eyes: opts([['round', '동그란 눈'], ['almond', '또렷한 눈'], ['smile', '웃는 눈'], ['sleepy', '졸린 눈'], ['sharp', '날카로운 눈'], ['dot', '점 눈'], ['none', '없음']]),
@@ -118,6 +118,53 @@
     return { ...list[Math.min(list.length - 1, Math.floor(rand() * list.length))] };
   }
 
+  // ---------- 만들기 화면 (2026-12-22): 아래 탭 → 부위 → 동그란 그림 ----------
+  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['skin']], ['옷', ['outfit', 'top', 'bottom']], ['소품', ['glasses']]].map(([name, parts]) => ({ name, parts }));
+  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', outfit: '옷 종류', top: '윗옷 색', bottom: '바지 색', glasses: '안경' };
+  const LOOK_PRESETS = { // 머리·머리색·옷·윗옷·바지·얼굴형·눈·눈썹·코·입·안경·피부
+    male: [
+      ['campus', '캠퍼스', 'layered', '#2a211c', 'varsity-jeans', '#b9b9c0', '#4a6d9c', 'oval', 'almond', 'soft', 'high', 'flat', 'none', '#f0c39c'],
+      ['daily', '데일리', 'dandy', '#2a211c', 'tee-jeans', '#f8f9fa', '#3a4a63', 'vline', 'round', 'soft', 'small', 'smile', 'none', '#f8dcc4'],
+      ['street', '스트릿', 'twoblock', '#0e0e10', 'hoodie-jeans', '#212529', '#3a4a63', 'oval', 'sharp', 'straight', 'high', 'smirk', 'none', '#f0c39c'],
+      ['gym', '헬스인', 'short', '#0e0e10', 'tank-shorts', '#212529', '#24272d', 'square', 'sharp', 'thick', 'high', 'flat', 'none', '#d9a066'],
+      ['classic', '포마드', 'slick', '#0e0e10', 'varsity-jeans', '#5b2333', '#24272d', 'square', 'almond', 'thick', 'high', 'smile', 'none', '#f0c39c'],
+      ['warm', '훈남', 'perm', '#6b4226', 'tee-pants', '#b9b9c0', '#7a5a3a', 'oval', 'smile', 'soft', 'small', 'smile', 'round', '#f8dcc4'],
+      ['runner', '러너', 'spiky', '#a8743f', 'tee-shorts', '#3b5bdb', '#24272d', 'round', 'round', 'soft', 'round', 'grin', 'none', '#f0c39c'],
+      ['tough', '터프', 'buzz', '#0e0e10', 'hoodie-joggers', '#b9b9c0', '#24272d', 'square', 'sharp', 'thick', 'round', 'flat', 'none', '#b9784a'],
+      ['idol', '무대', 'layered', '#c9c9cf', 'varsity-jeans', '#212529', '#24272d', 'vline', 'almond', 'soft', 'high', 'smile', 'none', '#f8dcc4'],
+    ],
+    female: [
+      ['campus', '캠퍼스', 'long', '#2a211c', 'varsity-jeans', '#5b2333', '#3a4a63', 'oval', 'almond', 'soft', 'small', 'smile', 'none', '#f8dcc4'],
+      ['daily', '데일리', 'bob', '#2a211c', 'tee-jeans', '#f8f9fa', '#4a6d9c', 'vline', 'round', 'soft', 'small', 'smile', 'none', '#f8dcc4'],
+      ['street', '스트릿', 'ponytail', '#0e0e10', 'hoodie-jeans', '#212529', '#3a4a63', 'oval', 'sharp', 'straight', 'high', 'flat', 'none', '#f0c39c'],
+      ['gym', '헬스인', 'ponytail', '#6b4226', 'tee-shorts', '#212529', '#24272d', 'oval', 'almond', 'soft', 'high', 'smile', 'none', '#d9a066'],
+      ['bun', '똥머리', 'bun', '#6b4226', 'hoodie-joggers', '#b9b9c0', '#24272d', 'round', 'round', 'soft', 'small', 'smile', 'none', '#f8dcc4'],
+      ['fresh', '상큼', 'pigtails', '#a8743f', 'varsity-jeans', '#66d9e8', '#4a6d9c', 'round', 'smile', 'soft', 'round', 'grin', 'none', '#f8dcc4'],
+      ['chic', '시크', 'bob', '#0e0e10', 'varsity-jeans', '#212529', '#24272d', 'vline', 'sharp', 'straight', 'high', 'flat', 'none', '#f0c39c'],
+      ['study', '모범생', 'long', '#6b4226', 'tee-jeans', '#b9b9c0', '#3a4a63', 'oval', 'round', 'soft', 'small', 'smile', 'round', '#f8dcc4'],
+      ['idol', '무대', 'long', '#e2c27a', 'varsity-jeans', '#f8f9fa', '#4a6d9c', 'vline', 'almond', 'soft', 'high', 'smile', 'none', '#f8dcc4'],
+    ],
+  };
+  for (const g of Object.keys(LOOK_PRESETS)) LOOK_PRESETS[g] = LOOK_PRESETS[g].map(([id, name, hair, hairColor, outfit, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, skin]) =>
+    ({ id, name, look: { gender: g, skin, hair, hairColor, outfit, top, bottom, faceShape, eyes, brows, nose, mouth, glasses } }));
+  const presetOf = look => (LOOK_PRESETS[look.gender].find(p => Object.keys(p.look).every(k => p.look[k] === look[k])) || {}).id || null;
+  // 동그란 그림표(human/thumbs-m.webp, thumbs-f.webp): 이 순서대로 왼쪽 위부터 채운다. blender/human/thumbs.html 로 찍는다
+  const THUMB_COLS = 9;
+  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'hair', 'outfit'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
+  function thumbAt(g, key, id) {
+    const list = thumbs(g), i = list.findIndex(([k, v]) => k === key && v === id);
+    return i < 0 ? null : { col: i % THUMB_COLS, row: Math.floor(i / THUMB_COLS), cols: THUMB_COLS, rows: Math.ceil(list.length / THUMB_COLS) };
+  }
+
+  // 카메라(세로 화각 30도): 화면 높이 h 에서 위 top, 아래 bottom 픽셀을 비우고, 높이 lo~hi 가 그 사이에 꼭 맞는 거리와 가운데 높이
+  // 만들기 화면: 고르는 부위마다 얼마나 다가가는지와, 그때 보이는 높이 [아래, 위] (키 175cm 기준)
+  const LOOK_FACE = ['faceShape', 'eyes', 'brows', 'nose', 'glasses', 'hair', 'hairColor', 'skin'], LOOK_FRAME = { full: [-0.05, 2.52], face: [1.84, 2.56], mouth: [2.0, 2.4] };
+  const lookZoom = part => part === 'mouth' ? 'mouth' : LOOK_FACE.includes(part) ? 'face' : 'full', lookFrame = zoom => LOOK_FRAME[zoom] || LOOK_FRAME.full;
+  function fitView(h, top, bottom, lo, hi) {
+    const f = Math.max(0.2, (h - top - bottom) / h), seen = (hi - lo) / f; // seen = 화면 전체에 보이는 높이
+    return { dist: seen / 2 / Math.tan(15 * Math.PI / 180), z: (lo + hi) / 2 + (top - bottom) / 2 / h * seen };
+  }
+
   // 체형 (꾸미기에서는 못 바꾸고 내 정보를 따른다)
   // tall: 키 (175cm = 1), wide: 체중/키²(BMI 22 = 1) 굵기,
   // fat: 체지방 (18% = 0, 35% = 1, 모름이면 BMI로), muscle: 3대 합 ÷ 체중 (1.5배 = 0, 6배 = 1, 기록 없으면 0.2)
@@ -133,7 +180,7 @@
     return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
   }
 
-  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape };
+  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, bodyShape, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

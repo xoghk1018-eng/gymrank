@@ -7,7 +7,7 @@ import {
   WebGLRenderer, Scene, Group, Mesh, SphereGeometry, CylinderGeometry, BoxGeometry, ConeGeometry, CircleGeometry,
   TorusGeometry, LatheGeometry, PlaneGeometry, TubeGeometry, ShapeGeometry, BufferGeometry, Float32BufferAttribute,
   CatmullRomCurve3, Shape, Raycaster, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, ShadowMaterial,
-  HemisphereLight, DirectionalLight, OrthographicCamera, PerspectiveCamera, PMREMGenerator,
+  HemisphereLight, DirectionalLight, OrthographicCamera, PerspectiveCamera, PMREMGenerator, Texture,
   Vector2, Vector3, Matrix4, Euler, DoubleSide, ACESFilmicToneMapping, PCFSoftShadowMap, RoomEnvironment,
 } from './vendor/three-lite.js';
 
@@ -396,7 +396,7 @@ class Mascot {
   // 옷 종류에 따라 색·보이기
   dress() {
     const M = this.M, L = this.L, o = this.look.outfit;
-    const hoodie = o === 'hoodie-joggers', tank = o === 'tank-shorts', long = o === 'tee-pants' || hoodie;
+    const hoodie = /^(hoodie|varsity)-/.test(o), tank = o === 'tank-shorts', long = !/-shorts$/.test(o);
     this.hoodie.visible = hoodie; this.collar.visible = !hoodie;
     this.shirt.scale.set(hoodie ? 1.05 : 1, hoodie ? 1.07 : 1, 1);
     for (const d of this.delts) { d.material = tank ? M.skin : M.top; const r = tank ? this.R.ua * 1.02 : this.deltR(this.R.ua) * 0.95; d.scale.set(r, r, r * 0.9); }
@@ -845,17 +845,21 @@ function createView(canvas, mode = 'orbit') {
   key.position.copy(b2t(-3, -4.5, 9)); key.castShadow = true;
   const sc = key.shadow.camera; sc.left = sc.bottom = -3.4; sc.right = sc.top = 3.4; sc.near = 1; sc.far = 25;
   key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
-  scene.add(key);
+  scene.add(key); scene.add(key.target); let lit = '';
   const rim = new DirectionalLight(0xdfe8ff, 1.2); rim.position.copy(b2t(4, 6, 4)); scene.add(rim);
   let ch = new Mascot(mode === 'iso');
   const cast = [ch]; // 화면 하나로 여러 사람을 번갈아 그릴 때 (who)
   const base = new Group(), place = new Group(); // 체육관: 기구 방향(base) → 기구 위 자리(place) → 캐릭터
   world.add(base); base.add(place); place.add(ch.outer);
+  let shade = null;
   if (mode !== 'iso') { // 바닥 그림자 (바닥은 안 보이고 그림자만)
     const floor = new Mesh(new PlaneGeometry(8, 8), new ShadowMaterial({ opacity: 0.2 }));
     floor.receiveShadow = true; world.add(floor);
-    const blob = new Mesh(new CircleGeometry(0.5, 40), new MeshBasicMaterial({ color: 0x0a1a40, transparent: true, opacity: 0.12, depthWrite: false }));
-    blob.position.z = 0.004; blob.scale.y = 0.75; world.add(blob);
+    const blob = new Mesh(new CircleGeometry(0.5, 40), new MeshBasicMaterial({ color: 0x0a1a40, transparent: true, opacity: 0.12, depthWrite: false })); blob.position.z = 0.004; blob.scale.y = 0.75; world.add(blob);
+    // 진짜 사람 모습: 발밑에서 가장 진하고 바깥으로 풀리는 그늘
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 2, 32, 32, 32); q.addColorStop(0, 'rgba(20,19,26,.62)'); q.addColorStop(0.5, 'rgba(20,19,26,.26)'); q.addColorStop(1, 'rgba(20,19,26,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64);
+    const t = new Texture(c); t.needsUpdate = true; const soft = new Mesh(new PlaneGeometry(1.5, 1.05), new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); soft.position.z = 0.005; world.add(soft);
+    shade = [floor.material, blob, soft];
   }
 
   let camera;
@@ -909,7 +913,19 @@ function createView(canvas, mode = 'orbit') {
     size,
     render() {
       const real = !!ch.human && !ch.oldOn; // 진짜 사람 모습은 그늘이 있어야 얼굴이 또렷하다
-      sky.intensity = real ? 0.45 : 0.9; key.intensity = real ? 1.9 : 2.1; scene.environmentIntensity = real ? 0.4 : 0.55;
+      renderer.toneMapping = real ? 6 : ACESFilmicToneMapping; renderer.toneMappingExposure = real ? 1.12 : 1.08; // 6 = AgX: 사진처럼 차분한 색
+      sky.intensity = real ? 0.34 : 0.9; key.intensity = real ? 4 : 2.1; rim.intensity = real ? 2.6 : 1.2; scene.environmentIntensity = real ? 0.28 : 0.55;
+      if (shade) { shade[0].opacity = real ? 0.17 : 0.2; shade[1].visible = !real; shade[2].visible = real; }
+      if (real) { // 조명 자리와 그림자 범위 (human3d.js studioLight)
+        const l = ch.human.light(mode, orbit), id = JSON.stringify(l), at = b2t(...l.at);
+        if (id !== lit) {
+          lit = id; key.target.position.copy(at); key.position.copy(b2t(...l.key)).multiplyScalar(9).add(at); rim.position.copy(b2t(...l.rim)).multiplyScalar(8);
+          sc.left = sc.bottom = -l.half; sc.right = sc.top = l.half; sc.near = 4; sc.far = 14; sc.updateProjectionMatrix(); key.shadow.normalBias = l.bias;
+        }
+      } else if (lit) { // 예전 모습으로 돌아가면 예전 조명
+        lit = ''; key.target.position.set(0, 0, 0); key.position.copy(b2t(-3, -4.5, 9)); rim.position.copy(b2t(4, 6, 4));
+        sc.left = sc.bottom = -3.4; sc.right = sc.top = 3.4; sc.near = 1; sc.far = 25; sc.updateProjectionMatrix(); key.shadow.normalBias = 0.02;
+      }
       if (camera.isPerspectiveCamera) aimOrbit(); renderer.render(scene, camera);
     },
     dispose() { cast.forEach(c => c && c.free()); scene.environment?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },

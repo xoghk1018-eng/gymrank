@@ -505,7 +505,7 @@
       pals.forEach((p, i) => {
         if (!p.el) return;
         const u = p.mode === 'ex' && gym.items.find(q => q.id === p.ex), [px, py] = pos(p.x, p.y), shot = turn === i || p.fresh;
-        say(now, p, p.bub, p.talk, p.char.shape, (p.live && now >= p.talk.until ? '🟢 ' : '') + p.name);
+        say(now, p, p.bub, p.talk, p.char && p.char.shape, (p.live && now >= p.talk.until ? '🟢 ' : '') + p.name);
         p3.who(p.slot); paint3d(p3, p, p.el, p.sh, now, px, py, u, Math.round((p.x + p.y) * 10) + 26, shot);
         if (shot) { const g = p.el.getContext('2d'), s = p3.renderer.domElement; p.fresh = false; g.clearRect(0, 0, p.el.width, p.el.height); g.drawImage(s, 0, 0, p.el.width, p.el.height); }
       });
