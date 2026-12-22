@@ -11,11 +11,11 @@
   const kind = () => {
     const m = me();
     return self.SettingsLogic.pushKind({ server: !!cfg(), me: !!m, verified: !!m?.verified, api: api(), perm: api() ? Notification.permission : '', mine: !!m && saved().uid === m.uid,
-      ua: navigator.userAgent, standalone: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone });
+      ua: navigator.userAgent, touch: navigator.maxTouchPoints, standalone: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone });
   };
   const TEXT = {
     mail: ['이메일 인증을 마치면 켤 수 있어요.'],
-    home: ['아이폰은 짐랭크를 홈 화면에 추가한 뒤, 홈 화면의 짐랭크에서 켤 수 있어요. (사파리 공유 단추 → 홈 화면에 추가)'],
+    home: ['아이폰·아이패드는 짐랭크를 홈 화면에 추가한 뒤, 홈 화면의 짐랭크에서 켤 수 있어요. (사파리 공유 단추 → 홈 화면에 추가)'],
     no: ['이 브라우저에서는 알림을 받을 수 없어요. 크롬이나 삼성 인터넷으로 열어 주세요.'],
     deny: ['알림이 막혀 있어요. 휴대폰 설정에서 짐랭크(또는 브라우저) 알림을 허용한 뒤 다시 열어 주세요.'],
     off: ['누가 내 체육관에 놀러 오면 앱이 꺼져 있어도 휴대폰으로 알려 드려요.', '🔔 방문 알림 켜기'],

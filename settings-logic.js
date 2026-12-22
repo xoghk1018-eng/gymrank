@@ -14,9 +14,11 @@
 
   // 앱 설치 안내를 어떤 모양으로 보여 줄지
   // app 이미 앱으로 열림 / have 설치돼 있음 / prompt 설치 창을 띄울 수 있음 / inapp·iosapp 카카오톡 같은 앱 안 / samsung·menu·ios 방법 안내 / pc 컴퓨터
-  function installKind({ ua = '', standalone, prompt, installed } = {}) {
+  // 아이패드 사파리는 맥이라고 말한다. 맥에는 손가락 터치가 없으므로 터치 수(navigator.maxTouchPoints)로 가른다
+  const isIos = (ua, touch) => /iphone|ipad/i.test(ua) || (/Macintosh/.test(ua) && touch > 1);
+  function installKind({ ua = '', touch = 0, standalone, prompt, installed } = {}) {
     if (standalone) return 'app';
-    const ios = /iphone|ipad/i.test(ua), and = /android/i.test(ua);
+    const ios = isIos(ua, touch), and = /android/i.test(ua);
     if ((ios || and) && /KAKAOTALK|NAVER\(|DaumApps|Instagram|FBAN|FBAV|\bLine\/|; wv\)/i.test(ua)) return ios ? 'iosapp' : 'inapp';
     if (installed) return 'have';
     if (prompt) return and || ios ? 'prompt' : 'pc';
@@ -28,10 +30,10 @@
   }
 
   // 방문 알림 스위치: hide 안 보임 / mail 이메일 인증 먼저 / home 아이폰 홈 화면에 추가 먼저 / no 안 되는 브라우저 / deny 막아 둠 / off · on
-  function pushKind({ server, me, verified, api, perm, mine, ua = '', standalone }) {
+  function pushKind({ server, me, verified, api, perm, mine, ua = '', touch = 0, standalone }) {
     if (!server || !me) return 'hide';
     if (!verified) return 'mail';
-    if (!api) return /iphone|ipad/i.test(ua) && !standalone ? 'home' : 'no';
+    if (!api) return isIos(ua, touch) && !standalone ? 'home' : 'no';
     if (perm === 'denied') return 'deny';
     return perm === 'granted' && mine ? 'on' : 'off';
   }
