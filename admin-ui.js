@@ -5,6 +5,7 @@
   let D = null;        // {$, esc, ask, me, today, rankName, notice}
   let tab = 'members';
   let list = [], next = null, counts = null, q = '', seq = 0; // 회원
+  let mails = {};      // 누른 회원의 이메일 {uid: 글}. 창을 닫으면 잊는다
   let bans = [], reports = null, stops = [];
   let msg = '';
 
@@ -31,7 +32,7 @@
     draw(); load(true);
     Cloud.memberCounts(D.today()).then(c => { counts = c; if (tab === 'members') draw(); }, fail);
   }
-  function stop() { stops.forEach(f => f()); stops = []; }
+  function stop() { stops.forEach(f => f()); stops = []; mails = {}; body().innerHTML = ''; }
   function fail(e) { msg = errText(e); if (open()) D.$('adMsg').textContent = msg; }
 
   async function load(first) {
@@ -62,7 +63,7 @@
   const banned = uid => bans.some(b => b.uid === uid);
   function drawMembers() {
     const esc = D.esc, t = D.today(), typing = document.activeElement?.id === 'adQ', was = D.$('adQ') ? D.$('adQ').value : q;
-    const row = (uid, name, sub) => `<li><div class="gp-row"><b>${esc(name || '이름 없음')}</b><small>${sub}</small></div>${uid === D.me().uid ? '<span class="ad-me">나</span>' : `<button class="ghost gp-sm" type="button" data-ad="${banned(uid) ? 'unban' : 'ban'}" data-uid="${esc(uid)}" data-name="${esc(name)}">${banned(uid) ? '풀기' : '막기'}</button>`}</li>`;
+    const row = (uid, name, sub) => `<li><div class="gp-row"><b>${esc(name || '이름 없음')}</b><small>${sub}</small>${uid in mails ? `<small class="ad-addr">📧 ${esc(mails[uid] || '아직 없어요. 이 회원이 새 버전을 켜면 보여요.')}</small>` : `<button class="ad-mail" type="button" data-ad="mail" data-uid="${esc(uid)}" aria-label="${esc(name)} 이메일 보기">📧 이메일 보기</button>`}</div>${uid === D.me().uid ? '<span class="ad-me">나</span>' : `<button class="ghost gp-sm" type="button" data-ad="${banned(uid) ? 'unban' : 'ban'}" data-uid="${esc(uid)}" data-name="${esc(name)}">${banned(uid) ? '풀기' : '막기'}</button>`}</li>`;
     const off = bans.filter(b => !list.some(m => m.uid === b.uid)); // 목록에 안 나온 막힌 회원도 풀 수 있게
     body().innerHTML = `<div class="ad-sum"><div><b>${counts ? counts.all : '…'}</b><span>전체 회원</span></div><div><b>${counts ? counts.today : '…'}</b><span>오늘 운동</span></div><div><b>${bans.length}</b><span>막힌 회원</span></div></div>
       <div class="ad-find"><input id="adQ" maxlength="12" placeholder="이름으로 찾기" aria-label="이름으로 찾기" value="${esc(was)}"><button class="go gp-sm" type="button" data-ad="find">찾기</button></div>
@@ -96,6 +97,7 @@
     const text = D.$('adText') ? D.$('adText').value.trim() : '';
     const jobs = { // [확인 질문, 확인 단추, 할 일, 끝난 뒤 말]
       more: [null, '', () => load(false), ''],
+      mail: [null, '', async () => { const m = await Cloud.emailOf(uid); if (open()) mails[uid] = m; }, ''],
       ban: [`${name}님을 막을까요?\n친구·그룹·글쓰기를 못 하게 돼요. 출석과 체육관은 쓸 수 있어요.`, '막기', () => Cloud.ban(uid, name), `${name}님을 막았어요.`],
       unban: [`${name}님을 풀어 줄까요?`, '풀기', () => Cloud.unban(uid), `${name}님을 풀었어요.`],
       post: [`이 공지를 모든 사람에게 보여 줄까요?\n\n${text}`, '올리기', () => Cloud.setNotice(text), '공지를 올렸어요.'],

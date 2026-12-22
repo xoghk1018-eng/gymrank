@@ -1,12 +1,12 @@
 // 짐랭크 오프라인 캐시. 인터넷 주소(https)로 열었을 때만 동작한다.
 // 파일을 바꾸면 VERSION 숫자를 올려야 휴대폰에 새 버전이 받아진다.
-const VERSION = 'gymrank-20261222-211300';
+const VERSION = 'gymrank-20261222-212434';
 // 📸 사진 확인용 AI 파일(약 13MB): 카메라를 처음 열 때만 받고, 앱 버전이 바뀌어도 다시 안 받는다.
 // vendor/gym-eye.onnx, ort-*.* 를 새로 만들면 아래 숫자를 올린다.
 const EYE = 'gymrank-eye-1', EYE_FILES = /\/vendor\/(gym-eye\.onnx|ort-wasm\.gz|ort-lite\.mjs)$/;
 const FILES = [
-  './', './index.html', './level-quest.js?v=20261222-211300', './gym-logic.js?v=20261222-211300', './gym-room.js?v=20261222-211300', './gym-world.js?v=20261222-211300', './gym-life.js?v=20261222-211300', './gym-bgm.js?v=20261222-211300', './gym-coach.js?v=20261222-211300', './char3d.js?v=20261222-211300', './vendor/three-lite.js', './profile-logic.js?v=20261222-211300', './manifest.webmanifest',
-  './community-logic.js?v=20261222-211300', './community-ui.js?v=20261222-211300', './cloud.js?v=20261222-211300', './firebase-config.js?v=20261222-211300', './photo-logic.js?v=20261222-211300', './photo-ui.js?v=20261222-211300', './settings-logic.js?v=20261222-211300', './admin-ui.js?v=20261222-211300', './room-chat.js?v=20261222-211300', './who-card.js?v=20261222-211300', './gym-sync.js?v=20261222-211300', './online-logic.js?v=20261222-211300', './online.js?v=20261222-211300', './push.js?v=20261222-211300', './mini-logic.js?v=20261222-211300', './mini-game.js?v=20261222-211300', './news.js?v=20261222-211300', './vendor/firebase-lite.js',
+  './', './index.html', './level-quest.js?v=20261222-212434', './gym-logic.js?v=20261222-212434', './gym-room.js?v=20261222-212434', './gym-world.js?v=20261222-212434', './gym-life.js?v=20261222-212434', './gym-bgm.js?v=20261222-212434', './gym-coach.js?v=20261222-212434', './char3d.js?v=20261222-212434', './vendor/three-lite.js', './profile-logic.js?v=20261222-212434', './manifest.webmanifest',
+  './community-logic.js?v=20261222-212434', './community-ui.js?v=20261222-212434', './cloud.js?v=20261222-212434', './firebase-config.js?v=20261222-212434', './photo-logic.js?v=20261222-212434', './photo-ui.js?v=20261222-212434', './settings-logic.js?v=20261222-212434', './admin-ui.js?v=20261222-212434', './room-chat.js?v=20261222-212434', './who-card.js?v=20261222-212434', './gym-sync.js?v=20261222-212434', './online-logic.js?v=20261222-212434', './online.js?v=20261222-212434', './push.js?v=20261222-212434', './mini-logic.js?v=20261222-212434', './mini-game.js?v=20261222-212434', './news.js?v=20261222-212434', './vendor/firebase-lite.js',
   './img/coach-hi.webp', './img/coach-tip.webp', './img/coach-good.webp', './img/floor.png', './img/floor2.png',
   './img/emoji-dumbbell.png', './img/emoji-scale.png', './img/icon-192.png', './img/icon-512.png',
   ...[0, 1, 2, 3, 4].map(r => `./img/avatar-${r}.png`),

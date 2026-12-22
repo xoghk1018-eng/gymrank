@@ -32,7 +32,7 @@ if (!ready) {
     ready: false, emu, errText,
     onUser(cb) { cb(null); return () => {}; },
     signUp: no, signIn: no, signOut: no, resetPw: no, putAll: no, saveMe: no, claimFriendCode: no,
-    sendVerify: no, checkVerified: no, dropNew: no, isAdmin: no,
+    sendVerify: no, checkVerified: no, dropNew: no, isAdmin: no, saveEmail: no,
     watchMe() { return () => {}; }, watchBan() { return () => {}; }, watchNotice() { return () => {}; },
     _net() {},
   };
@@ -236,6 +236,9 @@ if (!ready) {
       return F.setDoc(d('reports', self.CommunityLogic.reportId(gid, pid, cid)), { gid, pid, cid: cid || '', author, text, by: uid, at: F.serverTimestamp() })
         .catch(e => { throw e.code === 'permission-denied' ? fail('reported') : e; }); // 이미 있는 신고에 쓰면 '고치기'라서 막힌다
     },
+    // 가입 이메일을 관리자만 보는 칸에 적는다 (emails/{uid}). 못 적었으면 다음에 켤 때 다시
+    saveEmail: (uid, email) => F.setDoc(d('emails', uid), { email }),
+    emailOf: uid => F.getDoc(d('emails', uid)).then(s => (s.exists() ? s.data().email : '')),
     isAdmin: uid => F.getDoc(d('admins', uid)).then(s => s.exists()),
     watchBan: (uid, cb) => F.onSnapshot(d('bans', uid), s => cb(s.exists()), () => {}),
     watchNotice: cb => F.onSnapshot(d('notice', 'now'), s => { const n = s.data({ serverTimestamps: 'estimate' }); cb(n ? { text: n.text, at: n.at.toMillis() } : null); }, () => {}),

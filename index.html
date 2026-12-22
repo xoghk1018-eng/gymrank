@@ -615,6 +615,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .ad-sum b{display:block;font-size:22px}.ad-sum span{font-size:13px;color:var(--mute)}
 .ad-find{display:flex;gap:6px}.ad-find input{flex:1;min-width:0}
 #admDlg .gp-row{flex-direction:column;align-items:flex-start;gap:2px}#admDlg .gp-row b{flex:none;max-width:100%}
+#admDlg .ad-mail{border:0;background:none;padding:6px 0;min-height:32px;color:var(--blue);font:inherit;font-size:13px;font-weight:700;text-align:left}#admDlg .ad-mail:disabled{opacity:.6}#admDlg small.ad-addr{white-space:normal;overflow-wrap:anywhere;text-align:left;user-select:text;-webkit-user-select:text;color:var(--ink)}
 .ad-me{flex:none;width:52px;text-align:center;color:var(--mute);font-size:14px}
 .ad-now{margin:10px 0;padding:12px;border-radius:14px;background:var(--glass2);white-space:pre-wrap;overflow-wrap:anywhere}
 .ad-reps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -708,6 +709,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <div class="acctabs" role="tablist" aria-label="가입 또는 로그인"><button type="button" role="tab" id="jTabUp" aria-selected="true">회원가입</button><button type="button" role="tab" id="jTabIn" aria-selected="false">로그인</button></div>
       <label for="jEmail">이메일 (로그인 아이디)</label>
       <input id="jEmail" type="email" inputmode="email" autocomplete="email" placeholder="예: me@example.com">
+      <p class="hint">다른 회원에게는 안 보이고, 짐랭크 관리자만 볼 수 있어요.</p>
       <label for="jPw">비밀번호</label>
       <input id="jPw" type="password" autocomplete="new-password" placeholder="8자 이상">
       <div id="jPw2Row"><label for="jPw2">비밀번호 확인</label><input id="jPw2" type="password" autocomplete="new-password" placeholder="한 번 더"></div>
@@ -1070,7 +1072,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261222-211300'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261222-212434'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1102,32 +1104,32 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261222-211300"></script>
-<script src="gym-logic.js?v=20261222-211300"></script>
-<script src="gym-room.js?v=20261222-211300"></script>
-<script src="gym-life.js?v=20261222-211300"></script>
-<script src="gym-coach.js?v=20261222-211300"></script>
-<script src="gym-bgm.js?v=20261222-211300"></script>
-<script src="gym-sync.js?v=20261222-211300"></script>
-<script src="gym-world.js?v=20261222-211300"></script>
-<script src="profile-logic.js?v=20261222-211300"></script>
-<script src="community-logic.js?v=20261222-211300"></script>
-<script src="community-ui.js?v=20261222-211300"></script>
-<script src="photo-logic.js?v=20261222-211300"></script>
-<script src="settings-logic.js?v=20261222-211300"></script>
-<script src="room-chat.js?v=20261222-211300"></script>
-<script src="who-card.js?v=20261222-211300"></script>
-<script src="online-logic.js?v=20261222-211300"></script>
-<script src="online.js?v=20261222-211300"></script>
-<script src="push.js?v=20261222-211300"></script>
-<script src="mini-logic.js?v=20261222-211300"></script>
-<script src="mini-game.js?v=20261222-211300"></script>
-<script src="admin-ui.js?v=20261222-211300"></script>
-<script src="news.js?v=20261222-211300"></script>
-<script src="photo-ui.js?v=20261222-211300"></script>
-<script src="firebase-config.js?v=20261222-211300"></script>
-<script type="module" src="char3d.js?v=20261222-211300"></script>
-<script type="module" src="cloud.js?v=20261222-211300"></script>
+<script src="level-quest.js?v=20261222-212434"></script>
+<script src="gym-logic.js?v=20261222-212434"></script>
+<script src="gym-room.js?v=20261222-212434"></script>
+<script src="gym-life.js?v=20261222-212434"></script>
+<script src="gym-coach.js?v=20261222-212434"></script>
+<script src="gym-bgm.js?v=20261222-212434"></script>
+<script src="gym-sync.js?v=20261222-212434"></script>
+<script src="gym-world.js?v=20261222-212434"></script>
+<script src="profile-logic.js?v=20261222-212434"></script>
+<script src="community-logic.js?v=20261222-212434"></script>
+<script src="community-ui.js?v=20261222-212434"></script>
+<script src="photo-logic.js?v=20261222-212434"></script>
+<script src="settings-logic.js?v=20261222-212434"></script>
+<script src="room-chat.js?v=20261222-212434"></script>
+<script src="who-card.js?v=20261222-212434"></script>
+<script src="online-logic.js?v=20261222-212434"></script>
+<script src="online.js?v=20261222-212434"></script>
+<script src="push.js?v=20261222-212434"></script>
+<script src="mini-logic.js?v=20261222-212434"></script>
+<script src="mini-game.js?v=20261222-212434"></script>
+<script src="admin-ui.js?v=20261222-212434"></script>
+<script src="news.js?v=20261222-212434"></script>
+<script src="photo-ui.js?v=20261222-212434"></script>
+<script src="firebase-config.js?v=20261222-212434"></script>
+<script type="module" src="char3d.js?v=20261222-212434"></script>
+<script type="module" src="cloud.js?v=20261222-212434"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -2266,6 +2268,8 @@ function roles(uid){
   if(banStop){banStop();banStop=null}
   if(!uid)return;
   seeAdmin();
+  const mail=me.email,key=uid+' '+mail; // 관리자가 볼 수 있게 한 번만 적음
+  if(mail&&localStorage.getItem('gymrank-email')!==key)Cloud.saveEmail(uid,mail).then(()=>localStorage.setItem('gymrank-email',key),()=>{});
   banStop=Cloud.watchBan(uid,on=>{if(me?.uid!==uid||!!me.banned===on)return;me={...me,banned:on};CommunityUI.refresh();RoomChat.sync();Online.sync()});
 }
 // 공지: 모든 사람의 홈 위. ✕를 누르면 그 공지는 이 기기에서 다시 안 보인다
