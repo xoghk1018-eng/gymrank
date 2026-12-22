@@ -529,7 +529,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 
 <!-- ---------- 가입 / 내 정보 고치기 ---------- -->
 <style>
-#join{width:min(420px,calc(100% - 24px));border:1px solid var(--edge);border-radius:28px;padding:0;color:var(--ink);background:light-dark(linear-gradient(160deg,rgba(240,246,255,.92) 0%,rgba(214,228,255,.92) 100%),linear-gradient(160deg,rgba(22,34,61,.95) 0%,rgba(15,24,48,.95) 100%));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(10,30,90,.4)}
+#join{width:min(420px,calc(100% - 24px));border:1px solid var(--edge);border-radius:28px;padding:0;color:var(--ink);background:linear-gradient(160deg,light-dark(rgba(240,246,255,.92),rgba(22,34,61,.95)) 0%,light-dark(rgba(214,228,255,.92),rgba(15,24,48,.95)) 100%);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(10,30,90,.4)}
 #join::backdrop{background:linear-gradient(160deg,rgba(40,90,220,.6),rgba(70,50,200,.7));backdrop-filter:blur(6px)}
 #join form{padding:24px 22px 20px}
 .emo{display:block;width:120px;height:120px;margin:-8px auto 4px;filter:drop-shadow(0 10px 12px rgba(20,60,160,.28));animation:bob 2.6s ease-in-out infinite}
@@ -605,7 +605,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .err.ok{color:var(--blue)}
 /* 가운데 확인 창 (ask) */
 #askDlg{width:min(360px,calc(100% - 32px));border:1px solid var(--edge);border-radius:24px;padding:22px 20px 18px;color:var(--ink);
-  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.97),rgba(214,228,255,.97)),linear-gradient(160deg,rgba(22,34,61,.98),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
+  background:linear-gradient(160deg,light-dark(rgba(240,246,255,.97),rgba(22,34,61,.98)),light-dark(rgba(214,228,255,.97),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
 #askDlg::backdrop{background:rgba(20,40,110,.45);backdrop-filter:blur(4px)}
 #askDlg p{margin:0 0 16px;font-size:16px;line-height:1.5;white-space:pre-line}
 #askDlg .jbtns .ghost,#askDlg .jbtns .go{min-height:50px;font-size:16px}
@@ -634,8 +634,8 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 #insDlg .ghost{margin-top:8px}
 </style>
 <style>
-#lookDlg{width:min(460px,calc(100% - 16px));max-height:calc(100dvh - 16px);border:1px solid var(--edge);border-radius:28px;padding:0;color:var(--ink);overflow:hidden;
-  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.96),rgba(214,228,255,.96)),linear-gradient(160deg,rgba(22,34,61,.97),rgba(15,24,48,.97)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
+#lookDlg{width:min(460px,calc(100% - 16px));max-height:calc(100dvh - 16px);border:1px solid var(--edge);border-radius:28px;padding:0;color:var(--ink);overflow:hidden auto;
+  background:linear-gradient(160deg,light-dark(rgba(240,246,255,.96),rgba(22,34,61,.97)),light-dark(rgba(214,228,255,.96),rgba(15,24,48,.97)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
 #lookDlg[open]{display:flex;flex-direction:column}
 #lookDlg::backdrop{background:linear-gradient(160deg,rgba(40,90,220,.6),rgba(70,50,200,.7));backdrop-filter:blur(6px)}
 .lk-head{padding:18px 20px 8px;text-align:center}
@@ -644,7 +644,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .lk-head .steps{display:flex;gap:6px;margin-bottom:12px}
 .lk-head .steps[hidden]{display:none}
 .lk-head .steps i{height:6px;flex:1;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--violet))}
-.lk-stage{position:relative;margin:0 14px;border-radius:22px;height:min(38dvh,330px);flex:none;
+.lk-stage{position:relative;margin:0 14px;border-radius:22px;height:clamp(150px,38dvh,330px);flex:none;
   background:radial-gradient(70% 60% at 50% 40%,#ffffff 0,#cfdcff 70%,#b7c8f5 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
 .lk-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;border-radius:22px}
 .lk-stage canvas:active{cursor:grabbing}
@@ -653,16 +653,18 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .lk-views button{min-height:34px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.72);backdrop-filter:blur(8px);color:#1b2b55;font-weight:700;font-size:13px}
 .lk-views button[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border-color:transparent}
 .lk-hint{position:absolute;top:16px;left:14px;text-align:left;font-size:12px;color:#4a5a85;pointer-events:none}
-.lk-opts{flex:1;min-height:0;overflow:auto;padding:10px 18px 4px}
+.lk-opts{flex:1 1 300px;min-height:118px;overflow:auto;padding:4px 18px 4px}
+.lk-tabs{display:flex;gap:6px;flex:none;padding:10px 14px 4px}
+.lk-tabs button{flex:1;min-height:42px;padding:0;border-radius:14px;border:1px solid var(--line);background:var(--glass2);font-weight:800;font-size:15px;color:var(--ink)}
+.lk-tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border-color:transparent}
 .lk-row{margin:8px 0 12px}
-.lk-sec{margin:16px 0 4px;font-size:13px;font-weight:800;color:var(--blue);letter-spacing:.02em}
 .lk-dice{width:100%;min-height:46px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 16px rgba(60,90,220,.28)}
 .lk-row h3{margin:0 0 7px;font-size:15px}
 .lk-row h3 small{font-weight:500;color:var(--mute);margin-left:6px}
 .sws{display:flex;flex-wrap:wrap;gap:8px}
 .sw{position:relative;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.9);padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .sw[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:2px}
-.sw.custom{display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden;cursor:pointer}
+.sw.custom{margin:0;display:grid;place-items:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden;cursor:pointer}
 .sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .sw.custom b{font-size:20px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
 .chs{display:flex;flex-wrap:wrap;gap:8px}
@@ -671,12 +673,18 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .lk-body{margin:0 0 6px;font-size:13px;color:var(--mute)}
 .lk-foot{padding:8px 18px calc(16px + env(safe-area-inset-bottom))}
 .lk-foot .jbtns{margin-top:0}
+/* 낮은 화면(크롬 주소창, 작은 휴대폰): 제목과 그림을 줄여 고르는 칸을 넓힌다 */
+@media(max-height:680px){.lk-head{padding:12px 16px 6px}.lk-head h2{font-size:19px;margin:0}.lk-head .steps{margin-bottom:8px}.lk-stage{height:clamp(150px,32dvh,330px)}.lk-hint,.lk-views [data-view=top],.lk-views [data-view=bottom]{display:none}
+  .lk-views,.lk-views.lk-tools{flex-direction:column;flex-wrap:nowrap;top:8px;bottom:auto}.lk-views{right:auto}.lk-views.lk-tools{right:8px}
+  .lk-foot{padding:6px 16px calc(10px + env(safe-area-inset-bottom))}.lk-foot button{min-height:46px;padding-block:0}}
+/* 가로로 눕힌 휴대폰: 왼쪽 그림, 오른쪽 고르기 */
+@media(max-height:460px) and (min-width:560px){#lookDlg{width:min(860px,calc(100% - 16px))}#lookDlg[open]{display:grid;grid-template:auto minmax(0,1fr) auto/42% 1fr;height:calc(100dvh - 16px)}
+  .lk-head{display:none}.lk-stage{grid-area:1/1/4/2;height:auto;margin:10px 0 10px 10px}.lk-opts{min-height:0}}
 </style>
 <dialog id="lookDlg" aria-labelledby="lkTitle">
   <div class="lk-head">
     <div class="steps" id="lkSteps" hidden><i></i><i></i><i></i><i></i></div>
     <h2 id="lkTitle">캐릭터 꾸미기</h2>
-    <p class="lead" id="lkLead">끌어서 돌려 보세요. 몸은 내 정보(키·체중·체지방·3대)를 따라가요.</p>
   </div>
   <div class="lk-stage">
     <canvas id="lkCv" aria-label="내 캐릭터 3D 미리보기. 끌어서 돌릴 수 있어요."></canvas>
@@ -686,6 +694,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
     </div>
     <div class="lk-views lk-tools" role="group" aria-label="보기 도구"><button type="button" data-view="zoom" aria-pressed="false">얼굴 크게</button><button type="button" data-view="play" aria-pressed="false">▶ 동작</button></div>
   </div>
+  <div class="lk-tabs" id="lkTabs" role="group" aria-label="꾸밀 곳"><button type="button" data-lktab="몸">몸</button><button type="button" data-lktab="얼굴">얼굴</button><button type="button" data-lktab="머리">머리</button><button type="button" data-lktab="옷">옷</button></div>
   <div class="lk-opts" id="lkOpts"></div>
   <div class="lk-foot"><div class="jbtns"><button class="ghost" type="button" id="lkCancel">취소</button><button class="go" type="button" id="lkSave">저장하기</button></div></div>
 </dialog>
@@ -765,7 +774,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .cm-btns{display:grid;gap:8px;margin-top:14px}
 .cm-btns .go{margin-top:0}
 .cmDlg{width:min(400px,calc(100% - 24px));border:1px solid var(--edge);border-radius:26px;padding:22px 20px 18px;color:var(--ink);
-  background:light-dark(linear-gradient(160deg,rgba(240,246,255,.97),rgba(214,228,255,.97)),linear-gradient(160deg,rgba(22,34,61,.98),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
+  background:linear-gradient(160deg,light-dark(rgba(240,246,255,.97),rgba(22,34,61,.98)),light-dark(rgba(214,228,255,.97),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
 .cmDlg::backdrop{background:rgba(20,40,110,.45);backdrop-filter:blur(4px)}
 .cmDlg h2{text-align:center;margin-bottom:4px}
 .cmDlg .lead{margin:0 0 6px;color:var(--mute);font-size:15px;text-align:center}
@@ -1061,7 +1070,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261222-205208'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261222-211300'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1093,32 +1102,32 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261222-205208"></script>
-<script src="gym-logic.js?v=20261222-205208"></script>
-<script src="gym-room.js?v=20261222-205208"></script>
-<script src="gym-life.js?v=20261222-205208"></script>
-<script src="gym-coach.js?v=20261222-205208"></script>
-<script src="gym-bgm.js?v=20261222-205208"></script>
-<script src="gym-sync.js?v=20261222-205208"></script>
-<script src="gym-world.js?v=20261222-205208"></script>
-<script src="profile-logic.js?v=20261222-205208"></script>
-<script src="community-logic.js?v=20261222-205208"></script>
-<script src="community-ui.js?v=20261222-205208"></script>
-<script src="photo-logic.js?v=20261222-205208"></script>
-<script src="settings-logic.js?v=20261222-205208"></script>
-<script src="room-chat.js?v=20261222-205208"></script>
-<script src="who-card.js?v=20261222-205208"></script>
-<script src="online-logic.js?v=20261222-205208"></script>
-<script src="online.js?v=20261222-205208"></script>
-<script src="push.js?v=20261222-205208"></script>
-<script src="mini-logic.js?v=20261222-205208"></script>
-<script src="mini-game.js?v=20261222-205208"></script>
-<script src="admin-ui.js?v=20261222-205208"></script>
-<script src="news.js?v=20261222-205208"></script>
-<script src="photo-ui.js?v=20261222-205208"></script>
-<script src="firebase-config.js?v=20261222-205208"></script>
-<script type="module" src="char3d.js?v=20261222-205208"></script>
-<script type="module" src="cloud.js?v=20261222-205208"></script>
+<script src="level-quest.js?v=20261222-211300"></script>
+<script src="gym-logic.js?v=20261222-211300"></script>
+<script src="gym-room.js?v=20261222-211300"></script>
+<script src="gym-life.js?v=20261222-211300"></script>
+<script src="gym-coach.js?v=20261222-211300"></script>
+<script src="gym-bgm.js?v=20261222-211300"></script>
+<script src="gym-sync.js?v=20261222-211300"></script>
+<script src="gym-world.js?v=20261222-211300"></script>
+<script src="profile-logic.js?v=20261222-211300"></script>
+<script src="community-logic.js?v=20261222-211300"></script>
+<script src="community-ui.js?v=20261222-211300"></script>
+<script src="photo-logic.js?v=20261222-211300"></script>
+<script src="settings-logic.js?v=20261222-211300"></script>
+<script src="room-chat.js?v=20261222-211300"></script>
+<script src="who-card.js?v=20261222-211300"></script>
+<script src="online-logic.js?v=20261222-211300"></script>
+<script src="online.js?v=20261222-211300"></script>
+<script src="push.js?v=20261222-211300"></script>
+<script src="mini-logic.js?v=20261222-211300"></script>
+<script src="mini-game.js?v=20261222-211300"></script>
+<script src="admin-ui.js?v=20261222-211300"></script>
+<script src="news.js?v=20261222-211300"></script>
+<script src="photo-ui.js?v=20261222-211300"></script>
+<script src="firebase-config.js?v=20261222-211300"></script>
+<script type="module" src="char3d.js?v=20261222-211300"></script>
+<script type="module" src="cloud.js?v=20261222-211300"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1821,8 +1830,11 @@ let lk=null; // {draft, view, aim:{yaw,pitch}, play, raf}
 function lkOpts(){
   const d=lk.draft,p=S.prof,lift=p?(+p.sq||0)+(+p.bp||0)+(+p.dl||0):0;
   const body=p?`키 ${p.h}cm · 체중 ${p.bw}kg · 체지방 ${P.fatText(p.fat)}${lift?` · 3대 ${lift}kg`:''} 몸이에요. 바꾸려면 '내 정보 고치기'에서 고쳐요.`:'';
-  $('lkOpts').innerHTML=`<p class="lk-body">${esc(body)}</p>`+LK_ROWS.map(([k,name,type])=>{
-    if(k==='#')return `<h3 class="lk-sec">${name}</h3>`;
+  for(const b of document.querySelectorAll('[data-lktab]'))b.setAttribute('aria-pressed',b.dataset.lktab===lk.tab);
+  let sec=''; // 고른 탭의 줄만 보여 준다
+  $('lkOpts').innerHTML=(lk.tab==='몸'?`<p class="lk-body">${esc(body)}</p>`:'')+LK_ROWS.map(([k,name,type])=>{
+    if(k==='#')sec=name;
+    if(k==='#'||sec!==lk.tab)return '';
     if(k==='dice')return `<div class="lk-row"><button type="button" class="lk-dice" data-lkdice>🎲 어울리는 얼굴 랜덤</button></div>`;
     if(type==='choice')return `<div class="lk-row"><h3>${name}</h3><div class="chs">${P.LOOK[k].map(o=>`<button type="button" data-lk="${k}" data-v="${o.id}" aria-pressed="${d[k]===o.id}">${o.name}</button>`).join('')}</div></div>`;
     const list=P.LOOK[k],own=!list.includes(d[k]);
@@ -1835,7 +1847,7 @@ function openLook(first){
   if(!self.Char3D){alert('3D 캐릭터를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}
   const dlg=$('lookDlg'),cv=$('lkCv'),cur=stats().cur;
   if(!lk){const v=Char3D.createView(cv,'orbit');lk={view:v,aim:{yaw:v.orbit.yaw,pitch:v.orbit.pitch,zoom:'full'},play:false,t0:0}}
-  lk.first=first;lk.draft={...charOpts(cur).look};lk.view.set({...charOpts(cur),look:lk.draft});
+  lk.first=first;lk.tab='몸';lk.draft={...charOpts(cur).look};lk.view.set({...charOpts(cur),look:lk.draft});
   $('lkSteps').hidden=!first;$('lkTitle').textContent=first?'내 캐릭터를 꾸며 주세요':'캐릭터 꾸미기';
   $('lkCancel').textContent=first?'건너뛰기':'취소';
   lkOpts();lkZoom('full');if(!dlg.open)dlg.showModal();
@@ -1864,6 +1876,7 @@ for(const box of document.querySelectorAll('.lk-views'))box.addEventListener('cl
   if(k==='zoom'){lkZoom(lk.aim.zoom==='face'?'full':'face');return}
   const[y,p]=LK_VIEWS[k];lk.aim={...lk.aim,yaw:y===null?lk.view.orbit.yaw:y,pitch:p};
 });
+$('lkTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lktab]');if(!b||!lk)return;lk.tab=b.dataset.lktab;lkOpts();$('lkOpts').scrollTop=0;lkZoom(lk.tab==='얼굴'||lk.tab==='머리'?'face':'full')});
 $('lkOpts').addEventListener('click',e=>{
   if(e.target.closest('[data-lkdice]')){lk.draft={...lk.draft,...P.randomFace(Math.random,lk.draft)};lk.view.set({look:lk.draft});lkOpts();lkZoom('face');return}
   const b=e.target.closest('[data-lk]');if(b)lkSet(b.dataset.lk,b.dataset.v)});
