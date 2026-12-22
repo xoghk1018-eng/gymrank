@@ -563,7 +563,7 @@
 
   // ---------- 얼굴 사진 ----------
   // 카드의 캐릭터를 3D로 찍은 그림. 키 = JSON.stringify([look, shape, rank]), 이 기기에 30개까지 기억
-  const FACE_KEY = 'gymrank-faces', FACE_MAX = 30;
+  const FACE_KEY = 'gymrank-faces2', FACE_MAX = 30;
   let faceMem = null;
   const faceQ = [], faceCard = new Map();
   let faceBusy = false;
@@ -582,8 +582,8 @@
   function pumpFaces() { // 한 번에 하나씩, 화면이 멈추지 않게
     if (faceBusy || !faceQ.length) return;
     faceBusy = true;
-    setTimeout(() => {
-      const k = faceQ.shift(), c = faceCard.get(k);
+    const k = faceQ.shift(), c = faceCard.get(k);
+    Char3D.prepare(self.ProfileLogic.normLook(c.look)).then(() => setTimeout(() => {
       let url = null;
       try { url = Char3D.snapshot({ look: self.ProfileLogic.normLook(c.look), rank: c.rank || 0, shape: c.shape }, 128); } catch (e) { /* 예전 그림 그대로 */ }
       if (url) {
@@ -594,7 +594,7 @@
         document.querySelectorAll(`img[data-fk="${h}"]`).forEach(i => { i.src = url; });
       }
       faceBusy = false; pumpFaces();
-    }, 30);
+    }, 30));
   }
   function face(u, cls) {
     const c = cardOf(u), src = faceOf(c);

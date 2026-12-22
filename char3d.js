@@ -163,9 +163,27 @@ const DEFAULT_LOOK = {
   faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none',
 };
 
+// ---------- 사실적인 캐릭터 (human3d.js) ----------
+// 재료(약 1MB)를 다 받으면 그때부터 진짜 사람 모습으로 바뀐다. 못 받거나 휴대폰이 느리면 이 파일의 캐릭터를 그대로 쓴다.
+const LITE_KEY = 'gymrank-char-lite', LITE_MS = 3 * 864e5;   // 느려서 가벼운 캐릭터로 바꾼 때 (3일 뒤 다시 해 봄)
+let H = null, hWait = null, lite = false;
+try { lite = Date.now() - (+localStorage.getItem(LITE_KEY) || 0) < LITE_MS || new URLSearchParams(location.search).has('oldchar'); } catch (e) { /* 저장을 못 쓰는 브라우저 */ }
+const loadH = () => hWait || (hWait = import('./human3d.js' + new URL(import.meta.url).search).then(m => (H = m)));
+const ready = look => lite || !!(H && H.isReady(look));
+// 재료 받기. 실패해도 멈추지 않는다 (예전 캐릭터로 보임)
+const prepare = look => (ready(look) ? Promise.resolve() : loadH().then(() => H.load(look)).catch(e => console.warn('새 캐릭터를 못 받았어요. 예전 캐릭터로 보여 줘요.', e)));
+let frames = [];
+function frame(ms) { // 체육관에서 화면 한 장마다 걸린 시간: 계속 느리면 가벼운 캐릭터로
+  if (lite || !H || !(ms > 0 && ms < 1000)) return;
+  frames.push(ms); if (frames.length < 150) return;
+  if (H.tooSlow(frames)) { lite = true; try { localStorage.setItem(LITE_KEY, String(Date.now())); } catch (e) { /* 이번에만 */ } }
+  frames = [];
+}
+
 // ---------- 캐릭터 ----------
 class Mascot {
-  constructor() {
+  constructor(small = false) {
+    this.small = small;
     this.outer = new Group();  // 놓는 자리·크기(체육관에서 K)
     this.root = new Group();   // 키(tall) 크기
     this.outer.add(this.root);
@@ -308,7 +326,23 @@ class Mascot {
     this.dress();
     this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.faceG.traverse(o => { if (o.isMesh) o.castShadow = false; });
+    if (rank !== undefined) this.rank = rank;
+    const on = this.oldOn; this.oldOn = null; this.showOld(on !== false); // dress()가 다시 보이게 한 예전 몸 조각을 숨김
+    this.humanize();
   }
+
+  humanize() {
+    if (lite || !this.root) return;
+    const look = { ...this.look };
+    if (!ready(look)) { prepare(look).then(() => { if (!this.dead && ready(look) && JSON.stringify(look) === JSON.stringify(this.look)) this.humanize(); }); return; }
+    try {
+      if (!this.human) { this.human = new H.Human(this.small); this.root.add(this.human.group); }
+      this.human.set(look, this.shape, RANKS[this.rank] || RANKS[0]);
+      if (this.lastPose) this.pose(...this.lastPose);
+    } catch (e) { console.warn('새 캐릭터를 못 만들었어요.', e); if (this.human) this.root.remove(this.human.group); this.human = null; this.showOld(true); }
+  }
+  showOld(on) { if (this.oldOn === on) return; this.oldOn = on; this.torso.visible = on; for (const k in this.L) this.L[k].visible = on; if (on) this.dress(); if (this.human) this.human.group.visible = !on; }
+  free() { this.dead = true; if (this.human) this.human.dispose(); }
 
   // 체형: 키는 길이(root 크기). 성별·굵기·체지방·근육으로 몸통·팔다리 모양을 새로 만든다
   buildBody() {
@@ -652,6 +686,15 @@ class Mascot {
   }
   // body: 가슴 가운데, pitch: 앞뒤로 기울기, hands·feet: [왼, 오른] 목표 자리, nod: 고개 숙이기(+)·들기(-)
   pose(body, pitch, hands, feet, elbowPole, kneePole, nod = 0) {
+    this.lastPose = [body, pitch, hands, feet, elbowPole, kneePole, nod];
+    this.showOld(lite || !this.human);
+    if (!this.oldOn) {
+      const r = this.human.pose(this.kind || 'idle', body, pitch, hands, feet, elbowPole, kneePole, nod), P = this.P;
+      if (r.bar) P.barbell.position.copy(r.bar);
+      if (this.kind === 'curl') P.dbs.forEach((d, i) => d.position.copy(r.palm[i]));
+      if (this.kind === 'drink') P.cup.position.copy(r.palm[1]).add(V(-0.03, -0.05, 0.03));
+      return;
+    }
     const T = this.torso, L = this.L;
     T.position.copy(body); T.rotation.set(pitch, 0, 0);
     this.neck.rotation.x = nod;
@@ -679,6 +722,7 @@ class Mascot {
 
   // 동작: idle, walk, run, bench, deadlift, squat, pullup, curl / t: 0~1 한 바퀴. frames: 로딩용 벤치·턱걸이 틀을 보일지
   act(kind, t, frames = false) {
+    this.kind = kind;
     const P = this.P, w = this.shape.wide, f = Math.max(0, this.shape.fat), deg = Math.PI / 180;
     P.barbell.visible = ['bench', 'deadlift', 'squat'].includes(kind);
     P.dbs.forEach(d => (d.visible = kind === 'curl'));
@@ -796,14 +840,14 @@ function createView(canvas, mode = 'orbit') {
   const pm = new PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
   scene.environmentIntensity = 0.55;
-  scene.add(new HemisphereLight(0xf4f7ff, 0x7a7f90, 0.9));
+  const sky = new HemisphereLight(0xf4f7ff, 0x7a7f90, 0.9); scene.add(sky);
   const key = new DirectionalLight(0xfff6ec, 2.1);
   key.position.copy(b2t(-3, -4.5, 9)); key.castShadow = true;
   const sc = key.shadow.camera; sc.left = sc.bottom = -3.4; sc.right = sc.top = 3.4; sc.near = 1; sc.far = 25;
   key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   scene.add(key);
   const rim = new DirectionalLight(0xdfe8ff, 1.2); rim.position.copy(b2t(4, 6, 4)); scene.add(rim);
-  let ch = new Mascot();
+  let ch = new Mascot(mode === 'iso');
   const cast = [ch]; // 화면 하나로 여러 사람을 번갈아 그릴 때 (who)
   const base = new Group(), place = new Group(); // 체육관: 기구 방향(base) → 기구 위 자리(place) → 캐릭터
   world.add(base); base.add(place); place.add(ch.outer);
@@ -846,7 +890,7 @@ function createView(canvas, mode = 'orbit') {
     char: ch, orbit, renderer,
     // 체육관: 지금 그릴 사람을 바꿈 (0번부터). 사람마다 3D 화면을 켜면 휴대폰이 버거워서 한 화면을 돌려 쓴다
     who(i) {
-      if (!cast[i]) { cast[i] = new Mascot(); cast[i].outer.scale.copy(ch.outer.scale); place.add(cast[i].outer); }
+      if (!cast[i]) { cast[i] = new Mascot(mode === 'iso'); cast[i].outer.scale.copy(ch.outer.scale); place.add(cast[i].outer); }
       ch = cast[i]; cast.forEach(c => { if (c) c.outer.visible = c === ch; });
     },
     set: o => ch.set(o),
@@ -854,7 +898,7 @@ function createView(canvas, mode = 'orbit') {
     pose: (kind, t) => ch.act(kind, t, mode !== 'iso'),
     // 꾸미기 화면: 몸 전체 / 얼굴 가까이 볼 때 카메라 거리·높이
     framing: zoom => zoom === 'face'
-      ? { dist: 1.55 * ch.shape.tall, z: (HEAD_Z - 0.05) * ch.shape.tall }
+      ? { dist: (ch.human && !ch.oldOn ? 1.95 : 1.55) * ch.shape.tall, z: (HEAD_Z - 0.05) * ch.shape.tall }
       : { dist: 7.2, z: 1.22 * ch.shape.tall },
     // 체육관: rot = 기구 방향(0~3) 또는 face = 걷는 방향 각도, loc·turn = 기구 위 자리
     placeIso({ rot = 0, loc = [0, 0, 0], turn = 0, face = null } = {}) {
@@ -863,8 +907,12 @@ function createView(canvas, mode = 'orbit') {
       place.rotation.z = face === null ? turn : face;
     },
     size,
-    render() { if (camera.isPerspectiveCamera) aimOrbit(); renderer.render(scene, camera); },
-    dispose() { scene.environment?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    render() {
+      const real = !!ch.human && !ch.oldOn; // 진짜 사람 모습은 그늘이 있어야 얼굴이 또렷하다
+      sky.intensity = real ? 0.45 : 0.9; key.intensity = real ? 1.9 : 2.1; scene.environmentIntensity = real ? 0.4 : 0.55;
+      if (camera.isPerspectiveCamera) aimOrbit(); renderer.render(scene, camera);
+    },
+    dispose() { cast.forEach(c => c && c.free()); scene.environment?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }
 
@@ -879,5 +927,5 @@ function snapshot(opts, px = 256) {
   return url;
 }
 
-self.Char3D = { createView, snapshot, RANKS, K };
+self.Char3D = { createView, snapshot, RANKS, K, ready, prepare, frame };
 self.dispatchEvent(new Event('char3d-ready'));

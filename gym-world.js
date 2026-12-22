@@ -551,6 +551,7 @@
   function loop(t) {
     if (!active) { raf = 0; return; }
     raf = requestAnimationFrame(loop);
+    if (last && c3) self.Char3D.frame(t - last); // 느린 휴대폰인지 잼
     const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
     step(dt, t); giveWay(t); myAct(t); for (const p of pals) palStep(p, t); paint(t); liftEdge(dt);
   }
