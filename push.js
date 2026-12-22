@@ -21,15 +21,17 @@
     off: ['누가 내 체육관에 놀러 오면 앱이 꺼져 있어도 휴대폰으로 알려 드려요.', '🔔 방문 알림 켜기'],
     on: ['켜져 있어요. 같은 사람은 30분에 한 번만 알려 드려요.', '🔕 방문 알림 끄기'],
   };
+  const TEST_BTN = '📨 시험 알림 보내기';
   function draw(msg) {
     if (!D) return;
     const k = kind(), t = TEXT[k], b = D.$('pushBtn');
     D.$('pushCard').hidden = !t; if (!t) return;
     D.$('pushTxt').textContent = msg || t[0]; b.hidden = !t[1]; b.textContent = busy ? '잠시만요…' : t[1] || ''; b.disabled = busy;
+    const n = D.$('pushTest'); n.hidden = k !== 'on'; n.disabled = busy; n.textContent = TEST_BTN;
   }
   async function call(path, body) {
     const r = await fetch(cfg().url + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await Cloud.token() }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
-    if (!r.ok) throw Error('push ' + r.status);
+    if (!r.ok) throw Object.assign(Error('push ' + r.status), { status: r.status });
     return r.json();
   }
   const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -64,6 +66,16 @@
     } catch (e) { msg = k === 'on' ? '' : '알림을 켜지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; }
     busy = false; draw(msg);
   }
+  // 시험 알림: 10초 뒤에 이 계정의 기기로 (그 사이 앱을 끄고 기다려 봄)
+  async function trial() {
+    if (busy || kind() !== 'on') return;
+    busy = true; draw('보내는 중…'); let msg;
+    try {
+      if (!(await call('/test', {})).devices) { await register(me().uid); await call('/test', {}); } // 서버가 이 기기를 잊었으면 다시 알림
+      msg = '10초 뒤에 시험 알림이 와요. 지금 짐랭크를 끄고 기다려 보세요!';
+    } catch (e) { msg = e.status === 429 ? '방금 보냈어요. 1분 뒤에 다시 눌러 주세요.' : '시험 알림을 보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'; }
+    busy = false; draw(msg);
+  }
   // 켜질 때마다: 다른 계정으로 바뀌었으면 끄고, 주소가 바뀌었거나 일주일이 지났으면 서버에 다시 알린다
   async function sync() {
     if (!D) return;
@@ -86,6 +98,6 @@
     told.set(host, Date.now());
     try { await call('/visit', { host }); } catch (e) { told.delete(host); }
   }
-  function mount(deps) { D = deps; D.$('pushBtn').addEventListener('click', tap); sync(); }
+  function mount(deps) { D = deps; D.$('pushBtn').addEventListener('click', tap); D.$('pushTest').addEventListener('click', trial); sync(); }
   self.Push = { mount, sync, bye, visited };
 })();
