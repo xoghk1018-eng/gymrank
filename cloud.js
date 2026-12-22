@@ -63,6 +63,7 @@ if (!ready) {
     signUp: (email, pw) => F.createUserWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
     signIn: (email, pw) => F.signInWithEmailAndPassword(auth, String(email).trim(), pw).then(c => user(c.user)),
     signOut: () => F.signOut(auth),
+    token: () => auth.currentUser.getIdToken(), // 알림 서버(push.js)에 나라고 알릴 때
     // 이메일 주인인지 확인하는 메일. 링크를 누르면 인증되고, [계속]을 누르면 앱으로 돌아온다
     sendVerify: () => F.sendEmailVerification(auth.currentUser, { url: location.origin + location.pathname }),
     // 링크를 눌렀는지 서버에 묻는다 → true/false

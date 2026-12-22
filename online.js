@@ -1,5 +1,5 @@
 // 짐랭크 온라인 표시: 앱을 보고 있는 동안 온라인으로 알리고, 친구가 접속하면 화면 위에 알린다. 규칙은 online-logic.js, 막는 일은 firestore.rules
-// 앱이 꺼져 있을 때 오는 휴대폰 알림은 아니다 (그건 유료 서버가 있어야 함)
+// 앱이 꺼져 있을 때 오는 휴대폰 알림은 아니다 (그건 push.js)
 (function () {
   const O = self.OnlineLogic, BEAT = 2 * 60e3, TICK = 30e3, SHOW = 6000;
   let D = null;                 // mount 때 받은 것: {$, me, name, face, visit, sound, changed}

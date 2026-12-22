@@ -27,7 +27,16 @@
     return kind !== 'app' && kind !== 'pc' && !(now - Number(later || 0) < 3 * 864e5);
   }
 
-  const SettingsLogic = { loadSound, slide, toggle, level, gain, installKind, askInstall };
+  // 방문 알림 스위치: hide 안 보임 / mail 이메일 인증 먼저 / home 아이폰 홈 화면에 추가 먼저 / no 안 되는 브라우저 / deny 막아 둠 / off · on
+  function pushKind({ server, me, verified, api, perm, mine, ua = '', standalone }) {
+    if (!server || !me) return 'hide';
+    if (!verified) return 'mail';
+    if (!api) return /iphone|ipad/i.test(ua) && !standalone ? 'home' : 'no';
+    if (perm === 'denied') return 'deny';
+    return perm === 'granted' && mine ? 'on' : 'off';
+  }
+
+  const SettingsLogic = { pushKind, loadSound, slide, toggle, level, gain, installKind, askInstall };
   if (typeof module !== 'undefined' && module.exports) module.exports = SettingsLogic;
   else self.SettingsLogic = SettingsLogic;
 })();

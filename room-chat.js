@@ -87,6 +87,7 @@
     const was = r.people, now = r.people = who();
     for (const u of now) if (!was.includes(u)) line(r, `${name(r, u)}님이 ${r.first ? '여기 있어요' : '들어왔어요'}.`);
     for (const u of was) if (!now.includes(u)) line(r, `${name(r, u)}님이 나갔어요.`);
+    if (r.first && r.room !== r.uid && !now.includes(r.room)) D.visited(r.room); // 주인이 없으면 휴대폰 알림 (push.js)
     r.first = false;
     watchCards(r, now); flush();
     D.people(now.map(u => ({ uid: u, card: r.cards[u] || {}, act: self.GymSync.cleanAct(r.here.find(x => x.uid === u)?.act) })));

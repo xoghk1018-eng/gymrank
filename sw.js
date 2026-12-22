@@ -1,12 +1,12 @@
 // 짐랭크 오프라인 캐시. 인터넷 주소(https)로 열었을 때만 동작한다.
 // 파일을 바꾸면 VERSION 숫자를 올려야 휴대폰에 새 버전이 받아진다.
-const VERSION = 'gymrank-20261221-155800';
+const VERSION = 'gymrank-20261222-201858';
 // 📸 사진 확인용 AI 파일(약 13MB): 카메라를 처음 열 때만 받고, 앱 버전이 바뀌어도 다시 안 받는다.
 // vendor/gym-eye.onnx, ort-*.* 를 새로 만들면 아래 숫자를 올린다.
 const EYE = 'gymrank-eye-1', EYE_FILES = /\/vendor\/(gym-eye\.onnx|ort-wasm\.gz|ort-lite\.mjs)$/;
 const FILES = [
-  './', './index.html', './level-quest.js?v=20261221-155800', './gym-logic.js?v=20261221-155800', './gym-room.js?v=20261221-155800', './gym-world.js?v=20261221-155800', './gym-life.js?v=20261221-155800', './gym-bgm.js?v=20261221-155800', './gym-coach.js?v=20261221-155800', './char3d.js?v=20261221-155800', './vendor/three-lite.js', './profile-logic.js?v=20261221-155800', './manifest.webmanifest',
-  './community-logic.js?v=20261221-155800', './community-ui.js?v=20261221-155800', './cloud.js?v=20261221-155800', './firebase-config.js?v=20261221-155800', './photo-logic.js?v=20261221-155800', './photo-ui.js?v=20261221-155800', './settings-logic.js?v=20261221-155800', './admin-ui.js?v=20261221-155800', './room-chat.js?v=20261221-155800', './who-card.js?v=20261221-155800', './gym-sync.js?v=20261221-155800', './online-logic.js?v=20261221-155800', './online.js?v=20261221-155800', './mini-logic.js?v=20261221-155800', './mini-game.js?v=20261221-155800', './news.js?v=20261221-155800', './vendor/firebase-lite.js',
+  './', './index.html', './level-quest.js?v=20261222-201858', './gym-logic.js?v=20261222-201858', './gym-room.js?v=20261222-201858', './gym-world.js?v=20261222-201858', './gym-life.js?v=20261222-201858', './gym-bgm.js?v=20261222-201858', './gym-coach.js?v=20261222-201858', './char3d.js?v=20261222-201858', './vendor/three-lite.js', './profile-logic.js?v=20261222-201858', './manifest.webmanifest',
+  './community-logic.js?v=20261222-201858', './community-ui.js?v=20261222-201858', './cloud.js?v=20261222-201858', './firebase-config.js?v=20261222-201858', './photo-logic.js?v=20261222-201858', './photo-ui.js?v=20261222-201858', './settings-logic.js?v=20261222-201858', './admin-ui.js?v=20261222-201858', './room-chat.js?v=20261222-201858', './who-card.js?v=20261222-201858', './gym-sync.js?v=20261222-201858', './online-logic.js?v=20261222-201858', './online.js?v=20261222-201858', './push.js?v=20261222-201858', './mini-logic.js?v=20261222-201858', './mini-game.js?v=20261222-201858', './news.js?v=20261222-201858', './vendor/firebase-lite.js',
   './img/coach-hi.webp', './img/coach-tip.webp', './img/coach-good.webp', './img/floor.png', './img/floor2.png',
   './img/emoji-dumbbell.png', './img/emoji-scale.png', './img/icon-192.png', './img/icon-512.png',
   ...[0, 1, 2, 3, 4].map(r => `./img/avatar-${r}.png`),
@@ -21,6 +21,20 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== EYE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// 방문 알림 (push-server/worker.mjs 가 보냄). 아이폰은 알림을 안 띄우면 허용이 취소되므로 무슨 일이 있어도 띄운다
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json() || {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification('짐랭크', { body: `🏋️ ${d.name || '친구'}님이 내 체육관에 놀러 왔어요!`, icon: './img/icon-192.png', tag: 'visit-' + (d.name || ''), renotify: true, lang: 'ko' }));
+});
+// 알림을 누르면 체육관으로: 이미 열려 있으면 그 화면을, 아니면 새로 연다
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => {
+    if (!l.length) return self.clients.openWindow('./index.html#gym');
+    l[0].postMessage('go-gym'); return l[0].focus();
+  }));
 });
 
 // 먼저 저장해 둔 것을 보여 주고, 뒤에서 새 파일로 바꿔 둔다.
