@@ -29,6 +29,9 @@ export function girth({ wide = 1, fat = 0, muscle = 0.2 } = {}, fem = false) {
   };
 }
 
+// 몸에 살이 있으면 얼굴도 통통하게: 얼굴형 'chubby' 를 얼마나 섞을지 (0.05 단위라 레벨이 조금 올라도 얼굴을 매번 새로 만들지 않는다)
+export function facePuff(fat = 0, faceShape = '') { return Math.round(Math.max(0, fat) * (faceShape === 'chubby' ? 0.7 : 1.5) * 20) / 20; }
+
 // ---------- 뼈대 ----------
 const STANDING = ['idle', 'walk', 'run', 'squat', 'deadlift', 'curl', 'rest', 'drink'], HANG = ['pullup', 'pullbar'];
 const GRIP = 0.042;                              // 손 가운데에서 쥔 봉 가운데까지 (약 3cm)
@@ -170,8 +173,12 @@ const FOLD = `
 const BUMP = `
   { vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),r1=cross(sY,normal),r2=cross(normal,sX);float dt=dot(sX,r1);dt*=faceDirection;
     vec2 g=vec2(dFdx(cF),dFdy(cF))*1.42;normal=normalize(abs(dt)*normal-sign(dt)*(g.x*r1+g.y*r2)); }`;
-function cloth(m, U, { lite, part, top, weave = 620 }) {
-  m.vertexColors = true; m.customProgramCacheKey = () => ['cloth', lite, part, top, weave].join();
+// 바람막이 배색: 어깨판(가슴 위·팔 위쪽)은 짝색, 경계에는 빛을 되쏘는 밝은 줄. wD > 0 이면 어깨판 (단위 m)
+const PANEL = `
+  float wA=dot(vec3(abs(vP.x),vP.yz)-shoulder,normalize(elbow-shoulder)),wD=min(vP.z-(chest+.045-.22*abs(vP.x)),.150-wA);
+  float wQ=max(fwidth(wD),.0004),wY=smoothstep(-wQ,wQ,wD)*(1.-vPart.y),wL=(1.-smoothstep(.0022,.0022+wQ,abs(wD)))*(1.-vPart.y)*(1.-vPart.w);`;
+function cloth(m, U, { lite, part, top, wind, weave = 620 }) {
+  m.vertexColors = true; m.customProgramCacheKey = () => ['cloth', lite, part, top, wind, weave].join();
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     const put = (k, a, b) => { s[k] = s[k].replace(a, a + b); };
@@ -180,10 +187,10 @@ function cloth(m, U, { lite, part, top, weave = 620 }) {
     // 윗옷 밑단은 바지보다 조금 앞에 그린다: 숙이거나 앉아도 바지가 뚫고 나오지 않게
     if (top) put('vertexShader', '#include <project_vertex>', `
         { vec4 q = projectionMatrix * (mvPosition + vec4(0., 0., .008 * length(modelMatrix[0].xyz) * (1. - smoothstep(hem - .02, hem + .02, position.z)), 0.)); gl_Position.z = q.z / q.w * gl_Position.w; }`);
-    s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist; uniform float mid,chest; uniform vec2 side; uniform vec3 trim2; varying vec3 vP; ${part ? 'varying vec4 vPart;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
+    s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist,shoulder; uniform float mid,chest; uniform vec2 side; uniform vec3 trim2; varying vec3 vP; ${part ? 'varying vec4 vPart;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
     if (part) {
       put('fragmentShader', '#include <color_fragment>', `
-        vec3 cC=mix(mix(diffuse,trim,vPart.x),tee,vPart.z);
+        ${wind ? PANEL + 'vec3 cC=mix(diffuse,trim,abs(wY-vPart.x)); cC=mix(cC,vec3(.72,.74,.76),wL*(1.-vPart.x));' : 'vec3 cC=mix(mix(diffuse,trim,vPart.x),tee,vPart.z);'}
         diffuseColor.rgb=mix(cC,vec3(.5,.5,.52),vPart.w)*vColor.rgb;`);
       put('fragmentShader', '#include <roughnessmap_fragment>', '\n roughnessFactor=mix(roughnessFactor,.32,vPart.w);');
       put('fragmentShader', '#include <metalnessmap_fragment>', '\n metalnessFactor=vPart.w*.85;');
@@ -196,6 +203,7 @@ function cloth(m, U, { lite, part, top, weave = 620 }) {
       { vec3 ax=normalize(wrist-elbow),r=cP-elbow;float al=dot(r,ax);vec3 k=r-ax*al;float arm=step(length(k),.1)*step(.1,al);
         vec3 e1=normalize(cross(ax,vec3(0,1,0))),e2=cross(ax,e1);float an=mix(atan(vP.x,vP.y-mid)*(vP.z>chest?74.:132.),atan(dot(k,e1),dot(k,e2))*34.,arm);
         float rb=vPart.y*clamp(1.6-fwidth(an)*.9,0.,1.)*step(fwidth(an),3.);cF+=rb*(.5+.5*cos(an))*.0016;diffuseColor.rgb*=1.-rb*.3*(.5-.5*cos(an)); }` : '') + `
+      ${wind ? 'cF=cF*.55+cN(vP*vec3(15.,15.,24.)+cW*1.6)*(.0011+.0016*cJ)*(1.-vPart.y)*(1.-vPart.w)-exp(-pow((abs(wD)-.0042)/.0012,2.))*.0011*(1.-vPart.y)+wL*.0007;' : ''}
       cF+=cT*(cY-.5)*.00008; diffuseColor.rgb*=1.+cT*(cY-.5)*.05;` + BUMP);
   };
 }
@@ -324,13 +332,13 @@ export class Human {
     this.light = studioLight; this.lite = lite; this.group = new Group(); this.meshes = {}; this.keys = {};
     const std = o => new MeshStandardMaterial(o), M = this.M = {
       skin: std({ roughness: 0.62, vertexColors: true }), eye: std({ roughness: 0.18 }), brow: std({ roughness: 0.8, side: DoubleSide }), lash: std({ color: 0x1d1512, roughness: 0.8, side: DoubleSide }),
-      shoe: std({ roughness: 0.55 }), top: std({ roughness: 0.85, side: DoubleSide }), hoodie: std({ roughness: 0.92, side: DoubleSide }), wind: std({ roughness: 0.5, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), hair: std({ roughness: 0.8 }),
+      shoe: std({ roughness: 0.55 }), top: std({ roughness: 0.85, side: DoubleSide }), hoodie: std({ roughness: 0.92, side: DoubleSide }), wind: std({ roughness: 0.64, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), hair: std({ roughness: 0.8 }),
       band: std({ roughness: 0.5, side: DoubleSide }), frame: std({ color: 0x1e1c22, roughness: 0.3 }), gold: std({ color: 0xcaa24a, roughness: 0.28, metalness: 0.9 }), lens: new MeshPhysicalMaterial({ color: 0xdfe9ff, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }), white: std({ color: 0xf4f4f6, roughness: 0.28 }), dark: std({ color: 0x23242a, roughness: 0.42 }), pad: std({ color: 0x141519, roughness: 0.9 }), steel: std({ color: 0xb9bcc4, roughness: 0.3, metalness: 0.85 }),
       shades: new MeshPhysicalMaterial({ color: 0x0d0f14, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.94 }),
     };
-    const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() } };
+    const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), shoulder: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() } };
     skinShade(M.skin);
-    cloth(M.top, U, { lite, top: true }); cloth(M.hoodie, U, { lite, top: true, part: true, weave: 380 }); cloth(M.wind, U, { lite, top: true, part: true, weave: 900 }); cloth(M.bottom, U, { lite, weave: 700 });
+    cloth(M.top, U, { lite, top: true }); cloth(M.hoodie, U, { lite, top: true, part: true, weave: 380 }); cloth(M.wind, U, { lite, top: true, part: true, wind: true, weave: 900 }); cloth(M.bottom, U, { lite, weave: 700 });
     this.L = { lineW: { value: V() }, mouth: { value: new Vector2() } }; M.line = outline(this.L);
     strands(M.hair, lite); M.hair.envMapIntensity = 0.4;
   }
@@ -340,7 +348,7 @@ export class Human {
     if (k.sex !== n.s) {
       k.sex = n.s; k.face = k.body = k.top = k.bottom = k.hair = k.ear = null; this.p = P; this.L.mouth.value.set(P.meta.mouthZ, P.meta.noseY);
       this.rig = new Rig(P.meta, shape); { // 주름이 모이는 곳: 팔꿈치, 겨드랑이, 허리, 무릎
-        const U = this.U, r = P.meta.rest, h = k => V(...r[k][0]), z = P.meta.z0, H = P.meta.ht; U.hem.value = z + H * 0.585; U.elbow.value.copy(h('lowerarm_l')); U.wrist.value.copy(h('hand_l')); U.mid.value = h('spine_02').y; U.side.value.set(h('thigh_l').y, Math.abs(h('thigh_l').x) + 0.03); U.chest.value = z + H * 0.705;
+        const U = this.U, r = P.meta.rest, h = k => V(...r[k][0]), z = P.meta.z0, H = P.meta.ht; U.hem.value = z + H * 0.585; U.elbow.value.copy(h('lowerarm_l')); U.wrist.value.copy(h('hand_l')); U.shoulder.value.copy(h('upperarm_l')); U.mid.value = h('spine_02').y; U.side.value.set(h('thigh_l').y, Math.abs(h('thigh_l').x) + 0.03); U.chest.value = z + H * 0.705;
         const at = (i, p, q) => U.bend.value.set([p.x, p.y, p.z, q], i * 4); at(0, h('lowerarm_l'), 0.085); const s = h('upperarm_l'); s.z -= 0.09; s.x *= 0.95; at(1, s, 0.07); at(2, V(0.09, U.mid.value, z + H * 0.6), 0.10); at(3, h('calf_l'), 0.09);
       } this.base = P.pos('body.p');
       const sz = this.rig.shM.z + 0.035; let y = 0; for (let i = 0; i < this.base.length; i += 3) if (Math.abs(this.base[i + 2] - sz) < 0.012 && Math.abs(this.base[i]) < 0.06) y = Math.max(y, this.base[i + 1]); this.rig.trap = [0, y + 0.032, sz];
@@ -353,8 +361,8 @@ export class Human {
     M.skin.emissive.copy(lin(look.skin)).multiply(new Color(0.075, 0.035, 0.028)); // 살빛이 은은히 비쳐 그늘이 부드럽다
     for (const m of [M.top, M.hoodie, M.wind]) m.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); this.U.trim2.value.copy(stripeColor(look.bottom));
     M.hair.color.copy(lin(look.hairColor)).multiplyScalar(0.72).addScalar(0.002); M.brow.color.copy(lin(look.hairColor)).multiplyScalar(0.8).addScalar(0.006);
-    const face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join(), top = HIDE[look.upper] ? look.upper : 'tee', bot = HIDE[look.lower] ? look.lower : 'shorts', newFace = face !== k.face;
-    if (newFace) { k.face = face; this.buildFace(look); }
+    const puff = facePuff((shape || {}).fat, look.faceShape), face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join() + puff, top = HIDE[look.upper] ? look.upper : 'tee', bot = HIDE[look.lower] ? look.lower : 'shorts', newFace = face !== k.face;
+    if (newFace) { k.face = face; this.buildFace(look, puff); }
     if (newFace || k.body !== top + bot) { k.body = top + bot; this.buildBody(HIDE[top] | HIDE[bot], ['top.' + top, 'bot.' + bot].map(q => P.get(q + '.t'))); }
     if (k.top !== top) { k.top = top; this.part('top', 'top.' + top, M[top] || M.top); }
     if (k.bottom !== bot) { k.bottom = bot; this.part('bottom', 'bot.' + bot, M.bottom); }
@@ -386,11 +394,11 @@ export class Human {
     if (c) g.setAttribute('part', new BufferAttribute(pick(c, v, 4), 4, true));
     return this.skinned(name, g, mat);
   }
-  buildFace(look) {
+  buildFace(look, puff = 0) {
     const P = this.p, b = this.body = this.base.slice(), move = new Float32Array(b.length);
-    for (const part of ['faceShape', 'eyes', 'brows', 'nose', 'mouth']) {
-      const a = `m.${part}.${look[part]}`, id = P.get(a + '.i'); if (!id) continue;
-      const d = P.get(a + '.d'), s = P.meta.a[a + '.d'].sc; id.forEach((x, i) => { for (let c = 0; c < 3; c++) move[x * 3 + c] += d[i * 3 + c] * s; });
+    for (const [part, val, amt] of [...['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => [x, look[x], 1]), ['faceShape', 'chubby', puff]]) {
+      const a = `m.${part}.${val}`, id = P.get(a + '.i'); if (!id || !amt) continue;
+      const d = P.get(a + '.d'), s = P.meta.a[a + '.d'].sc * amt; id.forEach((x, i) => { for (let c = 0; c < 3; c++) move[x * 3 + c] += d[i * 3 + c] * s; });
     }
     for (let i = 0; i < b.length; i++) b[i] += move[i];
     // 눈·눈썹은 눈가의 점들을 따라간다
