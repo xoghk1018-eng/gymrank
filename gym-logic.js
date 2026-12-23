@@ -342,7 +342,19 @@
   const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
   const nextRank = id => RANKS.find(t => t.id > id) || null;
 
-  const GymLogic = { winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  // ---------- 체육관 안내 글 ----------
+  // 5초만 보이고 사라진다. 버튼이 있는 글은 눌러야 하니 그대로 둔다. until: 이 시각까지 보임(0이면 안 보임)
+  // idle: 화면을 그릴 때마다 오는 평소 안내. 같은 글(hint)은 한 번만 띄운다. seen: 지금 체육관을 보고 있나
+  const NOTE_MS = 5000;
+  function note(prev, html, { idle, seen } = {}, now) {
+    const p = prev || { html: '', hint: null, until: 0 };
+    if (idle && !seen) return { ...p, html: '', until: 0 };
+    const news = idle && html !== p.hint, hint = idle ? html : p.hint;
+    if (idle && !(news && html)) return now < p.until && p.until !== Infinity ? { ...p, hint } : { html, hint, until: 0 };
+    return { html, hint, until: !html ? 0 : html.includes('<button') ? Infinity : now + NOTE_MS };
+  }
+
+  const GymLogic = { note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();

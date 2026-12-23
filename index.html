@@ -883,6 +883,11 @@ html:has(#lookDlg[open]){overflow:hidden}
 #s-gym .stage{margin:0 -8px;height:var(--fit,min(64vh,560px,100vw))}
 #s-gym .visit{margin:0 0 8px}
 #s-gym>.card:first-child>.gmsg{position:absolute;z-index:4;left:2px;right:2px;bottom:142px;margin:0;background:light-dark(rgba(240,246,255,.96),rgba(22,34,61,.96));box-shadow:var(--shadow)}
+/* 5초 안내는 체육관 화면 위쪽(체력 막대 바로 밑)에 배경 없이 글씨만, 끝나면 서서히 흐려진다. 창(상점·가방) 안에서는 사라지지 않음 */
+#s-gym>.card:first-child>.gmsg.note{top:var(--stop,8px);bottom:auto;justify-content:center;min-height:0;padding:4px 12px;background:none;box-shadow:none;color:#fff;font-size:15px;font-weight:700;text-align:center;text-shadow:0 0 3px rgba(8,14,40,.95),0 1px 3px rgba(8,14,40,.9),0 0 12px rgba(8,14,40,.8);pointer-events:none;word-break:keep-all;transition:opacity 1s ease,visibility 1s;animation:noteIn .25s ease}
+#s-gym>.card:first-child>.gmsg.note.warn{color:#ffe08a}
+#s-gym>.card:first-child>.gmsg.off{opacity:0;visibility:hidden;animation:none}
+@keyframes noteIn{from{opacity:0;transform:translateY(-10px)}}
 #s-gym .bagb button{justify-content:center;position:relative;width:50px;height:50px;padding:0;border:0;border-radius:50%;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #s-gym .bagb button i{font-style:normal;font-size:34px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #s-gym .bagb b{position:absolute;top:-7px;right:-7px}
@@ -1104,7 +1109,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261223-003449'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261223-232805'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1136,32 +1141,32 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261223-003449"></script>
-<script src="gym-logic.js?v=20261223-003449"></script>
-<script src="gym-room.js?v=20261223-003449"></script>
-<script src="gym-life.js?v=20261223-003449"></script>
-<script src="gym-coach.js?v=20261223-003449"></script>
-<script src="gym-bgm.js?v=20261223-003449"></script>
-<script src="gym-sync.js?v=20261223-003449"></script>
-<script src="gym-world.js?v=20261223-003449"></script>
-<script src="profile-logic.js?v=20261223-003449"></script>
-<script src="community-logic.js?v=20261223-003449"></script>
-<script src="community-ui.js?v=20261223-003449"></script>
-<script src="photo-logic.js?v=20261223-003449"></script>
-<script src="settings-logic.js?v=20261223-003449"></script>
-<script src="room-chat.js?v=20261223-003449"></script>
-<script src="who-card.js?v=20261223-003449"></script>
-<script src="online-logic.js?v=20261223-003449"></script>
-<script src="online.js?v=20261223-003449"></script>
-<script src="push.js?v=20261223-003449"></script>
-<script src="mini-logic.js?v=20261223-003449"></script>
-<script src="mini-game.js?v=20261223-003449"></script>
-<script src="admin-ui.js?v=20261223-003449"></script>
-<script src="news.js?v=20261223-003449"></script>
-<script src="photo-ui.js?v=20261223-003449"></script>
-<script src="firebase-config.js?v=20261223-003449"></script>
-<script type="module" src="char3d.js?v=20261223-003449"></script>
-<script type="module" src="cloud.js?v=20261223-003449"></script>
+<script src="level-quest.js?v=20261223-232805"></script>
+<script src="gym-logic.js?v=20261223-232805"></script>
+<script src="gym-room.js?v=20261223-232805"></script>
+<script src="gym-life.js?v=20261223-232805"></script>
+<script src="gym-coach.js?v=20261223-232805"></script>
+<script src="gym-bgm.js?v=20261223-232805"></script>
+<script src="gym-sync.js?v=20261223-232805"></script>
+<script src="gym-world.js?v=20261223-232805"></script>
+<script src="profile-logic.js?v=20261223-232805"></script>
+<script src="community-logic.js?v=20261223-232805"></script>
+<script src="community-ui.js?v=20261223-232805"></script>
+<script src="photo-logic.js?v=20261223-232805"></script>
+<script src="settings-logic.js?v=20261223-232805"></script>
+<script src="room-chat.js?v=20261223-232805"></script>
+<script src="who-card.js?v=20261223-232805"></script>
+<script src="online-logic.js?v=20261223-232805"></script>
+<script src="online.js?v=20261223-232805"></script>
+<script src="push.js?v=20261223-232805"></script>
+<script src="mini-logic.js?v=20261223-232805"></script>
+<script src="mini-game.js?v=20261223-232805"></script>
+<script src="admin-ui.js?v=20261223-232805"></script>
+<script src="news.js?v=20261223-232805"></script>
+<script src="photo-ui.js?v=20261223-232805"></script>
+<script src="firebase-config.js?v=20261223-232805"></script>
+<script type="module" src="char3d.js?v=20261223-232805"></script>
+<script type="module" src="cloud.js?v=20261223-232805"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1311,10 +1316,18 @@ let sheet=null,bcat='all'; // 체육관 아래에서 올라오는 창(null|'shop
 const itemAt=(x,y)=>S.gym.items.find(i=>i.x===x&&i.y===y);
 const newId=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 // 기구를 고르거나 놓는 중이면 체육관 화면 안(#gearMenu), 아니면 화면 밑(#gmsg)에 보여 준다
-function gymMsg(html,warn){
+// 화면 밑 글은 체육관 위쪽에 5초만 뜬다 (G.note). idle: 화면을 그릴 때마다 오는 평소 안내
+let noteSt=null,noteT=0;
+function gymMsg(html,warn,idle){
   const sel=gm.mode==='sel',bar=!sel&&(gm.mode==='moving'||gm.mode==='placing'),m=$('gearMenu'),low=$('gmsg');
   if(bar&&warn)html=`<span>${html}</span><button data-gym="cancel">취소</button>`;
-  low.innerHTML=sel||bar?'':html;low.classList.toggle('warn',!!warn);
+  const was=noteSt,now=Date.now();
+  noteSt=G.note(was,sel||bar?'':html,{idle,seen:!$('s-gym').hidden},now);
+  if(!was||was.html!==noteSt.html)low.innerHTML=noteSt.html;
+  if(noteSt.html===html)low.classList.toggle('warn',!!warn);
+  clearTimeout(noteT);const left=noteSt.until-now,act=left===Infinity;
+  low.classList.toggle('note',!act);low.classList.toggle('off',left<=0);
+  if(left>0&&!act){noteTop();noteT=setTimeout(()=>low.classList.add('off'),left)}
   m.innerHTML=sel||bar?html:'';m.hidden=!(sel||bar);m.classList.toggle('gm-bar',bar);m.classList.toggle('ring',sel);m.classList.toggle('pop',sel&&m.dataset.id!==gm.id);m.dataset.id=sel?gm.id:'';m.classList.toggle('warn',bar&&!!warn);
   $('stage').classList.toggle('gear-sel',sel);$('stage').classList.toggle('gear-bar',bar);
   GymWorld.peek(sel?gm.id:null); // 고른 기구를 가운데로 (둘레에 버튼이 놓이게)
@@ -1331,7 +1344,7 @@ function drawPals(){
 function visitGym(uid,card){
   if(me&&uid===me.uid){endVisit();showTab('gym',true);return}
   if(!card)return;
-  coachEnd();visit=card;gm={mode:'idle'};
+  coachEnd();visit=card;gm={mode:'idle'};noteSt=null;
   $('s-gym').classList.add('visiting');$('visitBar').hidden=false;
   visitText();
   visitUid=uid;guests=[];GymWorld.setPals([]);drawPals();
@@ -1348,7 +1361,7 @@ function hostCard(c){
 }
 function endVisit(){
   if(!visit)return;
-  visit=visitUid=null;guests=[];gm={mode:'idle'};GymWorld.setPals([]);$('s-gym').classList.remove('visiting');$('visitBar').hidden=true;
+  visit=visitUid=null;guests=[];gm={mode:'idle'};noteSt=null;GymWorld.setPals([]);$('s-gym').classList.remove('visiting');$('visitBar').hidden=true;
   renderGym(stats());GymWorld.place0();
 }
 $('visitBack').addEventListener('click',()=>{endVisit();showTab('community',true)});
@@ -1391,7 +1404,8 @@ function renderBag(s){
 }
 function toStage(){if(sheet){sheet=null;renderSheet()}$('stage').scrollIntoView({block:'center',behavior:'smooth'})} // 체육관에서 할 일이 있으면 창을 닫고 체육관을 보여 줌
 // 체육관 화면을 위 제목줄과 아래 메뉴 사이에 꽉 차게
-function fitStage(){if($('s-gym').hidden)return;const s=$('stage'),bar=document.querySelector('.tabbar').getBoundingClientRect(),top=s.getBoundingClientRect().top+scrollY;s.style.setProperty('--fit',Math.max(340,Math.round(bar.top-10-top))+'px')}
+function fitStage(){if($('s-gym').hidden)return;const s=$('stage'),bar=document.querySelector('.tabbar').getBoundingClientRect(),top=s.getBoundingClientRect().top+scrollY;s.style.setProperty('--fit',Math.max(340,Math.round(bar.top-10-top))+'px');noteTop()}
+function noteTop(){const s=$('stage'),h=s.querySelector('.hud');s.parentNode.style.setProperty('--stop',s.offsetTop+(h?h.offsetTop+h.offsetHeight:0)+8+'px')}
 addEventListener('resize',fitStage);
 // 아래에서 올라오는 창(상점·가방·퀘스트). 메시지는 창이 열려 있으면 창 맨 위, 닫혀 있으면 체육관 화면 위에
 function renderSheet(){
@@ -1495,7 +1509,7 @@ function renderGym(s){
     renderSheet();const g=G.normalize(visit.gym),it=gm.mode==='sel'&&g.items.find(i=>i.id===gm.id);if(!it)gm={mode:'idle'};
     GymWorld.draw(g,s.cur,{guest:{say:S.gym.say},selId:it?it.id:null});
     if(it)gearRing(it,[WORK(it),SHUT]);
-    else gymMsg(g.items.some(i=>G.isGear(i.kind))?'👋 놀러 왔어요! 기구를 누르면 여기서 운동할 수 있어요.':'👋 놀러 왔어요! 아직 운동 기구가 없는 체육관이에요.');
+    else gymMsg(g.items.some(i=>G.isGear(i.kind))?'<span>👋 놀러 왔어요!<br>기구를 누르면 여기서 운동할 수 있어요.</span>':'<span>👋 놀러 왔어요!<br>아직 운동 기구가 없는 체육관이에요.</span>',false,true);
     return;
   }
   const w=G.wallet(s.pts,S.gym);
@@ -1522,8 +1536,8 @@ function renderGym(s){
   else if(gm.mode==='sel'){const it=S.gym.items.find(i=>i.id===gm.id),lv=G.lvOf(it),next=G.TIERS[lv],near=G.mates(S.gym,it.id).length,can=near||(next?G.inBag(S.gym,it.kind,lv):0);
     const gear=G.isGear(it.kind);
     gearRing(it,[can&&['merge','✨','합치기',`합치기, ${next} 단계로`,'mg'],WORK(it),['move','✋','옮기기'],['stow','🎒','가방','가방에 넣기'],['rotate','↻','돌리기'],gear&&['how','📖','방법','운동 방법'],['sell','💰','되팔기',`되팔기, ${G.back(it)}P 받기`],SHUT])}
-  else if(w<0)gymMsg('기록을 지워서 포인트가 모자라요. 운동을 더 기록하면 다시 살 수 있어요.',true);
-  else gymMsg(S.gym.items.length?'':S.gym.bag?'🎒 가방에 있는 기구를 꺼내 놓아 보세요.':'아래 상점에서 기구를 사면 🎒 가방에 들어가요. 꺼내서 체육관에 놓아 보세요.');
+  else if(w<0)gymMsg('기록을 지워서 포인트가 모자라요. 운동을 더 기록하면 다시 살 수 있어요.',true,true);
+  else gymMsg(S.gym.items.length?'':S.gym.bag?'🎒 가방에 있는 기구를 꺼내 놓아 보세요.':'아래 상점에서 기구를 사면 🎒 가방에 들어가요. 꺼내서 체육관에 놓아 보세요.',false,true);
 }
 function findXY(id){const i=S.gym.items.find(i=>i.id===id);return i?[i.x,i.y]:[-1,-1]}
 
@@ -1923,9 +1937,9 @@ function lkLoop(){
   // 키보드: 화살표로 돌리기
   cv.tabIndex=0;cv.addEventListener('keydown',e=>{if(!lk)return;const a=lk.aim,m={ArrowLeft:[.3,0],ArrowRight:[-.3,0],ArrowUp:[0,.3],ArrowDown:[0,-.3]}[e.key];if(!m)return;e.preventDefault();a.yaw+=m[0];a.pitch=Math.max(-1.5,Math.min(1.5,a.pitch+m[1]))});
 })();
-function lkDice(){ // 얼굴 탭이면 얼굴만, 나머지는 프리셋 하나를 통째로
-  const d=lk.draft,face=['얼굴','소품'].includes(lk.tab),list=P.LOOK_PRESETS[d.gender].filter(p=>p.id!==P.presetOf(d));
-  lkPut(face?{...d,...P.randomFace(Math.random,d)}:{...list[Math.floor(Math.random()*list.length)].look});lkOpts();lkZoom(face?'face':'full');
+function lkDice(){ // 얼굴 탭이면 얼굴만, 나머지는 머리·얼굴·옷을 통째로
+  const d=lk.draft,face=['얼굴','소품'].includes(lk.tab);
+  lkPut(face?{...d,...P.randomFace(Math.random,d)}:P.randomLook(Math.random,d));lkOpts();lkZoom(face?'face':'full');
 }
 for(const box of document.querySelectorAll('.lk-views'))box.addEventListener('click',e=>{
   const b=e.target.closest('[data-view]');if(!b||!lk)return;const k=b.dataset.view;

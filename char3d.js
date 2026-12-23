@@ -324,7 +324,7 @@ class Mascot {
     if (faceKey !== this.faceKey) { this.faceKey = faceKey; this.buildFace(); this.hairKey = null; }
     if (lk.hair !== this.hairKey) { this.hairKey = lk.hair; this.buildHair(); }
     this.dress();
-    this.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    this.root.traverse(o => { if (o.isMesh && !o.userData.line) { o.castShadow = true; o.receiveShadow = true; } });
     this.faceG.traverse(o => { if (o.isMesh) o.castShadow = false; });
     if (rank !== undefined) this.rank = rank;
     const on = this.oldOn; this.oldOn = null; this.showOld(on !== false); // dress()가 다시 보이게 한 예전 몸 조각을 숨김
