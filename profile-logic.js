@@ -60,6 +60,7 @@
     hair: opts([['layered', '레이어드 컷'], ['short', '짧은 머리'], ['twoblock', '투블럭'], ['dandy', '가르마'], ['slick', '포마드'], ['buzz', '반삭'], ['spiky', '삐죽 머리'], ['perm', '곱슬 파마'],
       ['bob', '단발'], ['long', '긴 생머리'], ['ponytail', '포니테일'], ['bun', '똥머리'], ['pigtails', '양갈래'], ['bald', '민머리']]),
     hairColor: ['#2a211c', '#0e0e10', '#6b4226', '#a8743f', '#e2c27a', '#b7472a', '#c9c9cf', '#4c6ef5'],
+    body: opts([['thin', '마른 몸'], ['fat', '뚱뚱한 몸']]), // 처음 몸. 운동하면 bodyShape 가 좋아지게 한다
     upper: opts([['tee', '반팔'], ['hoodie', '후드티'], ['wind', '바람막이']]), // 윗옷·바지를 따로 (2026-12-24 사용자). 예전 한 벌(outfit)은 normLook 이 나눈다
     lower: opts([['shorts', '반바지'], ['pants', '긴바지']]),
     top: ['#b9b9c0', '#f8f9fa', '#212529', '#5b2333', '#3b5bdb', '#e03131', '#2f9e44', '#f08c00', '#ae3ec9', '#66d9e8'],
@@ -73,11 +74,11 @@
     glasses: opts([['none', '없음'], ['glasses', '뿔테 안경'], ['round', '동그란 안경'], ['sunglasses', '각진 선글라스']]),
     ear: opts([['none', '없음'], ['headset', '헤드셋'], ['buds', '무선 이어폰'], ['wired', '줄 이어폰']]),
   };
-  const CHOICE = ['gender', 'hair', 'upper', 'lower', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear'];
+  const CHOICE = ['gender', 'body', 'hair', 'upper', 'lower', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear'];
   const COLOR_NAME = { '#f3cdab': '연한 피부', '#c98d5c': '중간 피부', '#754327': '어두운 피부' };
   const DEFAULT_LOOK = {
     gender: 'male', skin: '#f3cdab', hair: 'short', hairColor: '#2a211c', upper: 'tee', lower: 'shorts', top: '#3b5bdb', bottom: '#24272d',
-    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none',
+    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none', body: 'thin',
   };
   // 예전 얼굴(face) 하나짜리 값 → 새 부위 (새 값이 없을 때만)
   const OLD_FACE = {
@@ -129,8 +130,8 @@
   }
 
   // ---------- 만들기 화면 (2026-12-22): 아래 탭 → 부위 → 동그란 그림 ----------
-  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['skin']], ['옷', ['upper', 'top', 'lower', 'bottom']], ['소품', ['glasses', 'ear']]].map(([name, parts]) => ({ name, parts }));
-  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', upper: '윗옷', top: '윗옷 색', lower: '바지', bottom: '바지 색', glasses: '안경', ear: '이어폰' };
+  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['body', 'skin']], ['옷', ['upper', 'top', 'lower', 'bottom']], ['소품', ['glasses', 'ear']]].map(([name, parts]) => ({ name, parts }));
+  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', body: '체형', upper: '윗옷', top: '윗옷 색', lower: '바지', bottom: '바지 색', glasses: '안경', ear: '이어폰' };
   const LOOK_PRESETS = { // 머리·머리색·윗옷·윗옷 색·바지·바지 색·얼굴형·눈·눈썹·코·입·안경·피부
     male: [
       ['gym', '헬스인', 'short', '#0e0e10', 'tee', '#212529', 'shorts', '#24272d', 'square', 'sharp', 'thick', 'high', 'flat', 'none', '#c98d5c'],
@@ -140,16 +141,16 @@
     ],
   };
   for (const g of Object.keys(LOOK_PRESETS)) LOOK_PRESETS[g] = LOOK_PRESETS[g].map(([id, name, hair, hairColor, upper, top, lower, bottom, faceShape, eyes, brows, nose, mouth, glasses, skin]) =>
-    ({ id, name, look: { gender: g, skin, hair, hairColor, upper, lower, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, ear: 'none' } }));
-  const presetOf = look => (LOOK_PRESETS[look.gender].find(p => Object.keys(p.look).every(k => p.look[k] === look[k])) || {}).id || null;
-  // 주사위(전체): 성별·피부는 두고 머리·얼굴·옷·색을 새로
+    ({ id, name, look: { gender: g, skin, hair, hairColor, upper, lower, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, ear: 'none', body: 'thin' } }));
+  const presetOf = look => (LOOK_PRESETS[look.gender].find(p => Object.keys(p.look).every(k => k === 'body' || p.look[k] === look[k])) || {}).id || null;
+  // 주사위(전체): 성별·피부·체형은 두고 머리·얼굴·옷·색을 새로
   function randomLook(rand = Math.random, cur = DEFAULT_LOOK) {
     const one = (list, not) => { const l = list.filter(x => x !== not); return l[Math.min(l.length - 1, Math.floor(rand() * l.length))]; }, ids = k => LOOK[k].map(o => o.id);
     return { ...cur, ...randomFace(rand, cur), hair: one(ids('hair').filter(h => h !== 'bald'), cur.hair), hairColor: one(LOOK.hairColor.slice(0, 5)), upper: one(ids('upper')), lower: one(ids('lower')), ear: rand() < 0.3 ? one(ids('ear')) : 'none', top: one(LOOK.top), bottom: one(LOOK.bottom) };
   }
   // 동그란 그림표(human/thumbs-m.webp, thumbs-f.webp): 이 순서대로 왼쪽 위부터 채운다. blender/human/thumbs.html 로 찍는다
   const THUMB_COLS = 9;
-  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear', 'hair', 'upper', 'lower'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
+  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear', 'hair', 'body', 'upper', 'lower'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
   function thumbAt(g, key, id) {
     const list = thumbs(g), i = list.findIndex(([k, v]) => k === key && v === id);
     return i < 0 ? null : { col: i % THUMB_COLS, row: Math.floor(i / THUMB_COLS), cols: THUMB_COLS, rows: Math.ceil(list.length / THUMB_COLS) };
@@ -165,21 +166,24 @@
   }
 
   // 체형 (꾸미기에서는 못 바꾸고 내 정보를 따른다)
-  // tall: 키 (175cm = 1), wide: 체중/키²(BMI 22 = 1) 굵기,
-  // fat: 체지방 (18% = 0, 35% = 1, 모름이면 BMI로), muscle: 3대 합 ÷ 체중 (1.5배 = 0, 6배 = 1, 기록 없으면 0.2)
-  function bodyShape(prof) {
-    const h = prof && +prof.h, bw = prof && +prof.bw;
-    if (!(h > 0 && bw > 0)) return { tall: 1, wide: 1, fat: 0, muscle: 0.2 };
-    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), r3 = v => Math.round(v * 1000) / 1000;
-    const bmi = bw / (h / 100) ** 2;
-    const wide = bmi <= 22 ? 1 + (bmi - 22) * 0.0375 : 1 + (bmi - 22) * (0.4 / 13);
-    const f = +prof.fat, fat = f > 0 ? (f - 18) / 17 : (bmi - 22) / 16;
-    const lift = ['sq', 'bp', 'dl'].reduce((a, k) => a + (+prof[k] > 0 ? +prof[k] : 0), 0);
-    const muscle = lift > 0 ? (lift / bw - 1.5) / 4.5 : 0.2;
-    return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
+  // 몸 (2026-12-24 사용자): 마른 몸·뚱뚱한 몸으로 시작해서, 근력 레벨 10부터 5레벨마다 한 단계씩 좋아진다.
+  // tall: 키 (175cm = 1), wide: 굵기, fat: 살(-0.6 마름 ~ 1 뚱뚱), muscle: 근육 0~1. [처음, 다 큰 몸]
+  const BODY = { thin: [{ wide: 0.86, fat: -0.6, muscle: 0 }, { wide: 1.12, fat: -0.3, muscle: 1 }], fat: [{ wide: 1.32, fat: 1, muscle: 0.04 }, { wide: 1.2, fat: -0.15, muscle: 1 }] };
+  const TOP_STAGE = 18; // 95레벨
+  const bodyStage = lv => (lv >= 10 ? Math.min(TOP_STAGE, Math.floor((lv - 5) / 5)) : 0);
+  // 고른 체형. 아직 안 골랐으면 체지방(없으면 BMI)으로
+  function bodyType(prof) {
+    const b = prof && prof.look && prof.look.body; if (LOOK.body.some(o => o.id === b)) return b;
+    const h = prof && +prof.h, bw = prof && +prof.bw, f = prof && +prof.fat;
+    return (f > 0 ? f >= 25 : h > 0 && bw > 0 && bw / (h / 100) ** 2 >= 25) ? 'fat' : 'thin';
+  }
+  const lookOf = prof => ({ ...normLook(prof && prof.look), body: bodyType(prof) });
+  function bodyShape(prof, lv = 1) {
+    const h = prof && +prof.h, [a, b] = BODY[bodyType(prof)], t = 1 - (1 - bodyStage(lv) / TOP_STAGE) ** 1.8, r3 = v => Math.round(v * 1000) / 1000; // 처음 단계일수록 많이 좋아진다
+    return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, ...Object.fromEntries(['wide', 'fat', 'muscle'].map(k => [k, r3(a[k] + (b[k] - a[k]) * t)])) };
   }
 
-  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
+  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

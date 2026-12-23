@@ -162,7 +162,7 @@ const MOUTH = {
 };
 const DEFAULT_LOOK = {
   gender: 'male', skin: '#f0c39c', hair: 'short', hairColor: '#2a211c', upper: 'tee', lower: 'shorts', top: '#3b5bdb', bottom: '#24272d',
-  faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none',
+  faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none', body: 'thin',
 };
 
 // ---------- 사실적인 캐릭터 (human3d.js) ----------
@@ -171,6 +171,7 @@ const LITE_KEY = 'gymrank-char-lite', LITE_MS = 3 * 864e5;   // 느려서 가벼
 let H = null, hWait = null, lite = false;
 try { lite = Date.now() - (+localStorage.getItem(LITE_KEY) || 0) < LITE_MS || new URLSearchParams(location.search).has('oldchar'); } catch (e) { /* 저장을 못 쓰는 브라우저 */ }
 const loadH = () => hWait || (hWait = import('./human3d.js' + new URL(import.meta.url).search).then(m => (H = m)));
+let SHAPES = null; // 체육관 기구 모양 (gear-shapes.js): 기구 뒤로 간 팔다리를 가리는 보이지 않는 가림판
 const ready = look => lite || !!(H && H.isReady(look));
 // 재료 받기. 실패해도 멈추지 않는다 (예전 캐릭터로 보임)
 const prepare = look => (ready(look) ? Promise.resolve() : loadH().then(() => H.load(look)).catch(e => console.warn('새 캐릭터를 못 받았어요. 예전 캐릭터로 보여 줘요.', e)));
@@ -725,7 +726,7 @@ class Mascot {
   // 동작: idle, walk, run, bench, deadlift, squat, pullup, curl / t: 0~1 한 바퀴. frames: 로딩용 벤치·턱걸이 틀을 보일지
   act(kind, t, frames = false) {
     this.kind = kind;
-    const P = this.P, w = this.shape.wide, f = Math.max(0, this.shape.fat), deg = Math.PI / 180;
+    const P = this.P, w = this.shape.wide, f = Math.max(0, this.shape.fat), mu = this.shape.muscle || 0, deg = Math.PI / 180;
     P.barbell.visible = ['bench', 'deadlift', 'squat'].includes(kind);
     P.dbs.forEach(d => (d.visible = kind === 'curl'));
     P.bench.visible = frames && kind === 'bench';
@@ -754,7 +755,8 @@ class Mascot {
         const fwd = (i === 0 ? a : -a) * stride;
         const up = Math.max(0, Math.cos(2 * Math.PI * t + (i === 0 ? 0 : Math.PI))) * lift;
         ft.push([sx * (fx - 0.02), -fwd, 0.08 + up]);
-        hands.push([sx * (hx - 0.02), fwd * swing / stride * (run ? 1.6 : 1), bz + 0.3 - (run ? 0.7 : 0.88)]);
+        const q = fwd / stride; // -1 앞 ~ 1 뒤. 달릴 때는 팔꿈치를 굽혀 앞손은 가슴, 뒷손은 옆구리로
+        hands.push(run ? [sx * (hx - 0.02), -0.26 + 0.34 * q, bz + 0.3 - 0.5 - 0.18 * q] : [sx * (hx - 0.02), fwd * swing / stride, bz + 0.3 - 0.88]);
       });
       this.pose(V(0, 0, bz), (run ? 10 : 3) * deg, hands, ft, run ? [0, 1, -0.3] : [0, 1, 0], [0, -1, 0], run ? -0.08 : 0);
     } else if (kind === 'squat') {
@@ -765,7 +767,7 @@ class Mascot {
       this.pose(V(0, by, bz), pitch, [[-0.58, b.y, b.z], [0.58, b.y, b.z]], feet(0.22 + 0.06 * w), [1, 1, -0.8], [0.25, -1, 0], -pitch * 0.7);
     } else if (kind === 'deadlift') {
       const bz = 1.07 + 0.53 * s, pitch = 40 * deg * (1 - s), by = 0.1 * (1 - s);
-      const barz = 0.42 + 0.54 * s, bary = -0.25 + 0.09 * s - 0.03 * f;
+      const barz = 0.42 + 0.54 * s, bary = -0.27 + 0.06 * s ** 4 - 0.05 * f - 0.03 * mu - 0.05 * Math.sin(Math.PI * s); // 봉은 정강이·허벅지 바로 앞
       P.barbell.position.set(0, bary, barz);
       this.pose(V(0, by, bz), pitch, [[-0.42, bary, barz], [0.42, bary, barz]], feet(), [1, 0.3, 0], [0.15, -1, 0], -pitch * 0.6);
     } else if (kind === 'bench') {
@@ -777,7 +779,7 @@ class Mascot {
       this.pose(V(0, 0, bz), 0, [[-0.5, 0, 3.3], [0.5, 0, 3.3]], [[-0.14, 0.3, bz - 1.42], [0.14, 0.3, bz - 1.42]], [1, 0.5, 0], [0, -1, 0], -0.12);
     } else if (kind === 'pullbar') { // 체육관 턱걸이 바 (봉 높이 2.91)
       const bz = 1.72 + 0.46 * s;
-      this.pose(V(0, 0.17, bz), -4 * deg, [[-0.49, 0, 2.89], [0.49, 0, 2.89]], [[-0.13, 0.42, bz - 1.4], [0.13, 0.42, bz - 1.4]], [1, 0.5, 0], [0, -1, 0], -0.15);
+      this.pose(V(0, 0.27, bz), -4 * deg, [[-0.49, 0, 2.89], [0.49, 0, 2.89]], [[-0.13, 0.42, bz - 1.4], [0.13, 0.42, bz - 1.4]], [1, 0.5, 0], [0, -1, 0], -0.15);
     } else if (kind === 'chestpress' || kind === 'shoulder') { // 앉아서 앞으로 / 위로 밀기
       const up = kind === 'shoulder', hx = up ? 0.5 : 0.44, hy = up ? -0.06 : -0.3 - 0.5 * s, hz = up ? 1.74 + 0.58 * s : 1.42;
       this.pose(V(0, 0.06, 1.3), 0, [[-hx, hy, hz], [hx, hy, hz]], [[-0.24, -0.5, 0.08], [0.24, -0.5, 0.08]], up ? [1, 0.2, -0.6] : [1, 0.2, -0.3], [0.2, -1, 0.3], 0);
@@ -788,33 +790,33 @@ class Mascot {
       });
     } else if (kind === 'latpull') { // 봉을 가슴까지 당기기
       const bz = 2.3 - 0.62 * s, by = 0.1 - 0.12 * s;
-      this.pose(V(0, 0.24 + 0.05 * s, 1.3), -8 * deg * s, [[-0.48, by, bz], [0.48, by, bz]], [[-0.24, -0.34, 0.08], [0.24, -0.34, 0.08]], [1, 0.4, -0.6], [0.2, -1, 0.3], -0.12);
+      this.pose(V(0, 0.24 + 0.05 * s, 1.3), -8 * deg * s, [[-0.48, by, bz], [0.48, by, bz]], [[-0.24, -0.26, 0.08], [0.24, -0.26, 0.08]], [1, 0.4, -0.6], [0.2, -1, 0.3], -0.12);
       P.lat.bar.position.set(0, by, bz); Mascot.seg(P.lat.cable, V(0, 0.145, 2.65), V(0, by, bz));
       P.lat.ends.forEach((e, i) => { const sx = i ? 1 : -1; Mascot.seg(e, V(sx * 0.55, by, bz), V(sx * 0.75, by, bz - 0.12)); });
     } else if (kind === 'rower') { // 밀면서 당기기: 다리 → 몸 → 팔
       const leg = smooth(0, 0.75, s), arm = smooth(0.45, 1, s), hipY = 0.14 + 0.5 * leg, pitch = (24 - 40 * smooth(0.2, 1, s)) * deg;
       const body = V(0, hipY - 0.5 * Math.sin(pitch), 0.63 + 0.5 * Math.cos(pitch)), hy = body.y - lerp(0.82, 0.24, arm), hz = 1.0 + 0.08 * s;
-      this.pose(body, pitch, [[-0.2, hy, hz], [0.2, hy, hz]], [[-0.18, -0.36, 0.5], [0.18, -0.36, 0.5]], [0.5, 0.6, -0.8], [0.15, -0.3, 1], -pitch * 0.6);
+      this.pose(body, pitch, [[-0.2, hy, hz], [0.2, hy, hz]], [[-0.18, -0.225, 0.45], [0.18, -0.225, 0.45]], [0.5, 0.6, -0.8], [0.15, -0.3, 1], -pitch * 0.6);
       P.row.seat.position.set(0, hipY, 0.46); P.row.bar.position.set(0, hy, hz); Mascot.seg(P.row.cable, V(0, -0.62, 0.7), V(0, hy, hz));
     } else if (kind === 'legpress') { // 기대앉아 발판 밀기
-      const hip = V(0, 0.34, 0.6), p = -40 * deg, body = V(0, hip.y - 0.5 * Math.sin(p), hip.z + 0.5 * Math.cos(p)), len = 0.66 + 0.38 * s;
+      const hip = V(0, 0.31 - 0.04 * f - 0.03 * mu, 0.635 + 0.04 * f + 0.03 * mu), p = -40 * deg, body = V(0, hip.y - 0.5 * Math.sin(p), hip.z + 0.5 * Math.cos(p)), len = 0.66 + 0.38 * s;
       const fy = hip.y - 0.88 * len, fz = hip.z + 0.48 * len;
       this.pose(body, p, [[-0.42, 0.3, 0.52], [0.42, 0.3, 0.52]], [[-0.18, fy, fz], [0.18, fy, fz]], [1, 0.4, 0], [0.25, 0.2, 1], 0.35);
-      P.sled.position.set(0, fy - 0.07, fz + 0.06);
+      P.sled.position.set(0, fy - 0.115, fz + 0.085);
     } else if (kind === 'bike') { // 페달 밟기
       const ft = [];
       P.bike.forEach((q, i) => {
         const a = 2 * Math.PI * t + (i ? Math.PI : 0), sx = i ? 1 : -1, y = -0.07 - 0.18 * Math.sin(a), z = 0.45 + 0.18 * Math.cos(a);
         q.pedal.position.set(sx * 0.24, y, z); Mascot.seg(q.arm, V(sx * 0.13, -0.07, 0.45), V(sx * 0.14, y, z)); ft.push([sx * 0.24, y + 0.04, z + 0.1]);
       });
-      const p = 26 * deg, hip = V(0, 0.33, 1.17);
+      const p = 26 * deg, hip = V(0, 0.33, 1.19);
       this.pose(V(0, hip.y - 0.5 * Math.sin(p), hip.z + 0.5 * Math.cos(p)), p, [[-0.34, -0.38, 1.46], [0.34, -0.38, 1.46]], ft, [0.8, 0.4, -0.6], [0.1, -1, 0.3], -0.3);
     } else if (kind === 'curl') {
-      const bz = STAND, a = (10 + 130 * s) * deg, hands = [];
+      const bz = STAND, a = (18 + 108 * s) * deg, hands = [];
       [-1, 1].forEach((sx, i) => {
-        const el = V(sx * (this.shx + 0.04 + 0.04 * f), 0.03, bz + SHOULDER_Z - UA);
+        const el = V(sx * (this.shx + 0.06 + (0.05 + 0.06 * f) * (1 - s) + 0.03 * f + 0.03 * mu), 0.01, bz + SHOULDER_Z - UA);
         const hd = el.clone().add(V(0, -Math.sin(a) * FA, -Math.cos(a) * FA));
-        hands.push([hd.x, hd.y, hd.z]); P.dbs[i].position.copy(hd);
+        hands.push([hd.x, hd.y, hd.z]); P.dbs[i].position.copy(hd); P.dbs[i].rotation.z = sx * Math.PI / 2 * (1 - smooth(0.3, 0.7, s)); // 내렸을 때는 덤벨이 앞뒤로(허벅지에 안 닿게), 올리며 손바닥이 위로 돈다
       });
       this.pose(V(0, 0, bz), 0, hands, feet(), [0, 1, -0.2], [0, -1, 0], 0.1);
     }
@@ -851,6 +853,21 @@ function createView(canvas, mode = 'orbit') {
   const rim = new DirectionalLight(0xdfe8ff, 1.2); rim.position.copy(b2t(4, 6, 4)); scene.add(rim);
   let ch = new Mascot(mode === 'iso');
   const cast = [ch]; // 화면 하나로 여러 사람을 번갈아 그릴 때 (who)
+  if (mode === 'iso' && !SHAPES) import('./gear-shapes.js' + new URL(import.meta.url).search).then(m => { SHAPES = m.default; }).catch(() => { /* 없으면 가리지 않을 뿐 */ });
+  const walls = {}; let wall = null, nowall = null; // 기구 종류 → 가림판 묶음
+  function wallFor(kind) {
+    const L = SHAPES && SHAPES[kind]; if (!L) return null;
+    if (!walls[kind]) {
+      nowall = nowall || new MeshBasicMaterial({ colorWrite: false }); const g = walls[kind] = new Group(); base.add(g);
+      for (const s of L) {
+        const box = s[0] === 'b', [x, y, z, ...q] = s.slice(box ? 4 : 3), geo = box ? new BoxGeometry(s[1], s[2], s[3]) : new CylinderGeometry(s[1], s[1], s[2], 16);
+        if (s[0] === 'x') geo.rotateZ(Math.PI / 2); else if (s[0] === 'z') geo.rotateX(Math.PI / 2);
+        const o = new Mesh(geo, nowall); o.position.set(x, y, z); if (q.length) o.quaternion.set(...q); o.renderOrder = -10; g.add(o); // 캐릭터보다 먼저: 깊이만 적는다
+      }
+    }
+    return walls[kind];
+  }
+  const hideBehind = kind => { const w = kind ? wallFor(kind) : null; if (w === wall) return; if (wall) wall.visible = false; wall = w; if (w) w.visible = true; };
   const base = new Group(), place = new Group(); // 체육관: 기구 방향(base) → 기구 위 자리(place) → 캐릭터
   world.add(base); base.add(place); place.add(ch.outer);
   let shade = null;
@@ -900,7 +917,8 @@ function createView(canvas, mode = 'orbit') {
       ch = cast[i]; cast.forEach(c => { if (c) c.outer.visible = c === ch; });
     },
     set: o => ch.set(o),
-    gear: (lv, kind) => ch.gear(lv, kind),
+    gear: (lv, kind) => { ch.gear(lv, kind); if (mode === 'iso') hideBehind(kind); },
+    walls: () => wall, // 검사용 (blender/human/gear-check.html)
     pose: (kind, t) => ch.act(kind, t, mode !== 'iso'),
     // 꾸미기 화면: 몸 전체 / 얼굴 가까이 볼 때 카메라 거리·높이
     framing: zoom => zoom === 'face'
@@ -908,7 +926,7 @@ function createView(canvas, mode = 'orbit') {
       : { dist: 7.2, z: 1.22 * ch.shape.tall },
     // 체육관: rot = 기구 방향(0~3) 또는 face = 걷는 방향 각도, loc·turn = 기구 위 자리
     placeIso({ rot = 0, loc = [0, 0, 0], turn = 0, face = null } = {}) {
-      base.rotation.z = face === null ? rot * Math.PI / 2 : 0;
+      base.rotation.z = face === null ? rot * Math.PI / 2 : 0; if (face !== null) hideBehind(null);
       place.position.set(...loc);
       place.rotation.z = face === null ? turn : face;
     },

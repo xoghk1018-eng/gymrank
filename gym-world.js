@@ -29,7 +29,7 @@
     bench: { name: '벤치프레스', pose: 'bench', loc: [0, -0.15, 0], turn: 0, period: 1 },
     squat: { name: '스쿼트', pose: 'squat', loc: [0, 0, 0.03], turn: 0, period: 1 },
     dumbbell: { name: '덤벨 컬', pose: 'curl', loc: [0, -0.5, 0], turn: 0, period: 1 },
-    treadmill: { name: '러닝', pose: 'run', loc: [0, -0.06, 0.1], turn: Math.PI, period: 8 / 14 },
+    treadmill: { name: '러닝', pose: 'run', loc: [0, -0.06, 0.14], turn: Math.PI, period: 8 / 14 },
     pullup: { name: '턱걸이', pose: 'pullbar', loc: [0, 0, 0], turn: 0, period: 1.9 },
     deadlift: { name: '데드리프트', pose: 'deadlift', loc: [0, 0, 0.03], turn: 0, period: 1.7 },
     chestpress: { name: '체스트프레스', pose: 'chestpress', loc: [0, 0, 0], turn: 0, period: 1.6 },

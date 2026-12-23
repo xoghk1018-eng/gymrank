@@ -1135,7 +1135,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261224-030006'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261224-034224'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1167,33 +1167,33 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261224-030006"></script>
-<script src="gym-logic.js?v=20261224-030006"></script>
-<script src="gym-room.js?v=20261224-030006"></script>
-<script src="gym-life.js?v=20261224-030006"></script>
-<script src="gym-coach.js?v=20261224-030006"></script>
-<script src="gym-bgm.js?v=20261224-030006"></script>
-<script src="gym-sync.js?v=20261224-030006"></script>
-<script src="gym-world.js?v=20261224-030006"></script>
-<script src="profile-logic.js?v=20261224-030006"></script>
-<script src="community-logic.js?v=20261224-030006"></script>
-<script src="community-ui.js?v=20261224-030006"></script>
-<script src="photo-logic.js?v=20261224-030006"></script>
-<script src="settings-logic.js?v=20261224-030006"></script>
-<script src="room-chat.js?v=20261224-030006"></script>
-<script src="who-card.js?v=20261224-030006"></script>
-<script src="picker.js?v=20261224-030006"></script>
-<script src="online-logic.js?v=20261224-030006"></script>
-<script src="online.js?v=20261224-030006"></script>
-<script src="push.js?v=20261224-030006"></script>
-<script src="mini-logic.js?v=20261224-030006"></script>
-<script src="mini-game.js?v=20261224-030006"></script>
-<script src="admin-ui.js?v=20261224-030006"></script>
-<script src="news.js?v=20261224-030006"></script>
-<script src="photo-ui.js?v=20261224-030006"></script>
-<script src="firebase-config.js?v=20261224-030006"></script>
-<script type="module" src="char3d.js?v=20261224-030006"></script>
-<script type="module" src="cloud.js?v=20261224-030006"></script>
+<script src="level-quest.js?v=20261224-034224"></script>
+<script src="gym-logic.js?v=20261224-034224"></script>
+<script src="gym-room.js?v=20261224-034224"></script>
+<script src="gym-life.js?v=20261224-034224"></script>
+<script src="gym-coach.js?v=20261224-034224"></script>
+<script src="gym-bgm.js?v=20261224-034224"></script>
+<script src="gym-sync.js?v=20261224-034224"></script>
+<script src="gym-world.js?v=20261224-034224"></script>
+<script src="profile-logic.js?v=20261224-034224"></script>
+<script src="community-logic.js?v=20261224-034224"></script>
+<script src="community-ui.js?v=20261224-034224"></script>
+<script src="photo-logic.js?v=20261224-034224"></script>
+<script src="settings-logic.js?v=20261224-034224"></script>
+<script src="room-chat.js?v=20261224-034224"></script>
+<script src="who-card.js?v=20261224-034224"></script>
+<script src="picker.js?v=20261224-034224"></script>
+<script src="online-logic.js?v=20261224-034224"></script>
+<script src="online.js?v=20261224-034224"></script>
+<script src="push.js?v=20261224-034224"></script>
+<script src="mini-logic.js?v=20261224-034224"></script>
+<script src="mini-game.js?v=20261224-034224"></script>
+<script src="admin-ui.js?v=20261224-034224"></script>
+<script src="news.js?v=20261224-034224"></script>
+<script src="photo-ui.js?v=20261224-034224"></script>
+<script src="firebase-config.js?v=20261224-034224"></script>
+<script type="module" src="char3d.js?v=20261224-034224"></script>
+<script type="module" src="cloud.js?v=20261224-034224"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1635,7 +1635,7 @@ function status(msg){
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 // 남에게 보이는 카드 (키·체중 같은 숫자는 안 들어감)
-function myCard(){const s=stats();return CL.toCard(S,{cur:s.cur,count:s.count,dates:s.dates},today())}
+function myCard(){const s=stats();return CL.toCard(S,{cur:s.cur,lv:myLv(),count:s.count,dates:s.dates},today())}
 // 계정에도 저장. 인터넷이 끊겨 있으면 기기에 두었다가 연결되면 Firebase가 올린다.
 function cloudSave(patch){if(me&&self.Cloud?.ready)Cloud.saveMe(me.uid,patch,myCard()).catch(()=>status('저장에 실패했어요. 잠시 후 다시 시도해 주세요.'))}
 function putLog(l){S.logs[l.date]=l;saveLocal();render();cloudSave({logs:{[l.date]:l}})}
@@ -1891,7 +1891,8 @@ $('meBtn').addEventListener('click',()=>openJoin(true));
 
 // ---------- 캐릭터 꾸미기 (char3d.js의 3D 캐릭터) ----------
 // 꾸민 모습·등급 색 손목 밴드·키와 체중으로 정한 체형을 한 번에
-function charOpts(rank){return{look:P.normLook(S.prof&&S.prof.look),rank,shape:P.bodyShape(S.prof)}}
+const myLv=()=>GymLife.strength(S.gym.str).lv; // 근력 레벨
+function charOpts(rank){return{look:P.lookOf(S.prof),rank,shape:P.bodyShape(S.prof,myLv())}}
 let avKey='',avUrl='';
 function avatar(rank){ // 내 정보 사진: 꾸민 캐릭터를 찍은 그림 (3D 준비 전엔 예전 그림)
   if(!self.Char3D)return `img/avatar-${rank}.png`;
@@ -1900,7 +1901,7 @@ function avatar(rank){ // 내 정보 사진: 꾸민 캐릭터를 찍은 그림 (
   return avUrl;
 }
 addEventListener('char3d-ready',()=>render());
-const LK_PIC=['preset','faceShape','eyes','brows','nose','mouth','glasses','ear','hair','upper','lower'];
+const LK_PIC=['preset','faceShape','eyes','brows','nose','mouth','glasses','ear','hair','body','upper','lower'];
 const LK_VIEWS={front:[0,.1],side:[Math.PI/2,.1],back:[Math.PI,.1],top:[null,1.5],bottom:[null,-1.5]};
 const PLAY=['walk','curl','squat','bench','deadlift'];
 let lk=null; // {draft, log, tab, part, view, aim:{yaw,pitch}, play, raf}
@@ -1914,7 +1915,7 @@ function lkOpts(){
   if(!tab.parts.includes(lk.part))lk.part=tab.parts[0];
   for(const b of document.querySelectorAll('[data-lktab]'))b.setAttribute('aria-pressed',b.dataset.lktab===lk.tab);
   document.querySelector('[data-view="undo"]').disabled=!lk.log.length;
-  $('lkInfo').innerHTML=`<p class="lk-q">${p?esc(p.id)+'님은<br>':''}어떤 모습인가요?</p><dl>${p?`<div><dt>이름</dt><dd>${esc(p.id)}</dd></div>`:''}<div><dt>성별</dt><dd>${lkSeg(d)}</dd></div>${p?`<div><dt>키 · 체중</dt><dd>${p.h}cm · ${p.bw}kg</dd></div><div><dt>체지방</dt><dd>${P.fatText(p.fat)}</dd></div>${lift?`<div><dt>3대 합계</dt><dd>${lift}kg</dd></div>`:''}`:''}</dl>${p?`<p>체형은 '내 정보 고치기'의 키·체중을 따라가요.</p>`:''}`;
+  $('lkInfo').innerHTML=`<p class="lk-q">${p?esc(p.id)+'님은<br>':''}어떤 모습인가요?</p><dl>${p?`<div><dt>이름</dt><dd>${esc(p.id)}</dd></div>`:''}<div><dt>성별</dt><dd>${lkSeg(d)}</dd></div>${p?`<div><dt>키 · 체중</dt><dd>${p.h}cm · ${p.bw}kg</dd></div><div><dt>체지방</dt><dd>${P.fatText(p.fat)}</dd></div>${lift?`<div><dt>3대 합계</dt><dd>${lift}kg</dd></div>`:''}`:''}</dl>${p?`<p>몸은 '몸' 칸에서 고르고, 근력이 오르면 점점 좋아져요.</p>`:''}`;
   $('lkParts').innerHTML=(lk.tab==='프리셋'||lk.tab==='몸'?lkSeg(d):'')+(tab.parts.length>1?tab.parts:[]).map(k=>`<button type="button" data-lkpart="${k}" aria-pressed="${k===lk.part}">${P.PART_NAME[k]}</button>`).join('');
   $('lkParts').hidden=!$('lkParts').innerHTML;
   const k=lk.part,now=k==='preset'?P.presetOf(d):d[k],one=(id,name,style)=>`<button type="button" class="lk-t" data-lk="${k}" data-v="${id}" aria-pressed="${now===id}"${name?'':` aria-label="${P.PART_NAME[k]} ${id}"`}><i style="${style}"></i>${name}</button>`;
@@ -1922,15 +1923,15 @@ function lkOpts(){
   if(k==='preset')h=P.LOOK_PRESETS[d.gender].map(o=>one(o.id,o.name,lkPic(d.gender,k,o.id))).join('');
   else if(LK_PIC.includes(k))h=P.LOOK[k].map(o=>one(o.id,o.name,lkPic(d.gender,k,o.id))).join('');
   else{const own=!P.LOOK[k].includes(now);h=P.LOOK[k].map(c=>one(c,P.COLOR_NAME[c]||'','background:'+c)).join('');if(k!=='skin')h+=`<label class="lk-t custom" aria-pressed="${own}"><i${own?` style="background:${now}"`:''}></i>직접 고르기<input type="color" data-lkc="${k}" value="${now}" aria-label="${P.PART_NAME[k]} 직접 고르기"></label>`}
-  $('lkOpts').innerHTML=`<div class="lk-grid">${h}</div>`+(lk.tab==='몸'&&p?`<p class="lk-body">키 ${p.h}cm · 체중 ${p.bw}kg · 체지방 ${P.fatText(p.fat)}${lift?` · 3대 ${lift}kg`:''} 몸이에요. 바꾸려면 '내 정보 고치기'에서 고쳐요.</p>`:'');
+  $('lkOpts').innerHTML=`<div class="lk-grid">${h}</div>`+(lk.tab==='몸'&&p?`<p class="lk-body">고른 몸에서 시작해요. 근력 레벨 10부터 5레벨마다 몸이 좋아져요. (지금 Lv.${myLv()}) 키는 '내 정보 고치기'의 ${p.h}cm를 따라가요.</p>`:'');
 }
 function lkZoom(z){if(!lk)return;lk.aim.zoom=z;$('lookDlg').classList.toggle('near',z==='mouth');const b=document.querySelector('[data-view="zoom"]'),t=z==='full'?'얼굴 크게':'몸 전체 보기';b.setAttribute('aria-pressed',z!=='full');b.title=t;b.setAttribute('aria-label',t)}
 function lkPut(look,keep){ // 겉모습 바꾸기. keep = 되돌리기에 안 남김
   if(!keep&&JSON.stringify(look)!==JSON.stringify(lk.draft))lk.log=[...lk.log,lk.draft].slice(-40);
-  lk.draft=look;lk.view.set({look});
+  lk.draft=look;lk.view.set({look,shape:P.bodyShape({...S.prof,look},myLv())});
 }
 function lkSet(k,v){
-  lkPut(k==='preset'?{...P.LOOK_PRESETS[lk.draft.gender].find(p=>p.id===v).look}:{...lk.draft,[k]:v});
+  lkPut(k==='preset'?{...P.LOOK_PRESETS[lk.draft.gender].find(p=>p.id===v).look,body:lk.draft.body}:{...lk.draft,[k]:v});
   lkOpts();lkZoom(P.lookZoom(k));
 }
 function openLook(first){
@@ -1938,8 +1939,8 @@ function openLook(first){
   const dlg=$('lookDlg'),cv=$('lkCv'),cur=stats().cur,had=S.prof&&S.prof.look;
   if(!lk){const v=Char3D.createView(cv,'orbit');lk={view:v,aim:{yaw:.28,pitch:.03,zoom:'full'},play:false,t0:0};
     new ResizeObserver(()=>{if(dlg.open&&cv.clientWidth&&cv.clientHeight)lkSize()}).observe(cv)}
-  lk.first=first;lk.tab='프리셋';lk.part='preset';lk.log=[];
-  lk.draft=first&&!had?{...P.LOOK_PRESETS.male[0].look}:{...charOpts(cur).look};lk.view.set({...charOpts(cur),look:lk.draft});
+  lk.first=first;lk.tab=first?'몸':'프리셋';lk.part=first?'body':'preset';lk.log=[];
+  lk.draft=first&&!had?{...P.LOOK_PRESETS.male[0].look,body:P.bodyType(S.prof)}:{...charOpts(cur).look};lk.view.set({...charOpts(cur),look:lk.draft});
   lk.aim={...lk.aim,yaw:.28,pitch:.03};
   $('lkSteps').hidden=!first;$('lkCancel').lastElementChild.textContent=first?'건너뛰기':'돌아가기';
   lkOpts();lkZoom('full');if(!dlg.open)dlg.showModal();$('lkOpts').scrollTop=0;
@@ -2250,7 +2251,7 @@ function syncStr(){if(strNew){strNew=false;saveLocal();cloudSave({gym:S.gym})}}
 function addStr(got){
   strBit+=got;const n=Math.floor(strBit);if(!n)return;
   strBit-=n;S.gym={...S.gym,str:(S.gym.str||0)+n};strNew=true;const was=strLv;showStr();
-  if(strLv>was){syncStr();GymWorld.tell(`💪 근력 Lv.${strLv} 달성!`);FX.sound('level');const r=$('hudStr');r.classList.remove('up');r.offsetWidth;r.classList.add('up')}
+  if(strLv>was){syncStr();const up=P.bodyStage(strLv)>P.bodyStage(was);if(up){GymWorld.setChar(charOpts(stats().cur));GymWorld.effect('grow')}GymWorld.tell(up?`💪 Lv.${strLv}! 몸이 더 좋아졌어요`:`💪 근력 Lv.${strLv} 달성!`);FX.sound('level');const r=$('hudStr');r.classList.remove('up');r.offsetWidth;r.classList.add('up')}
 }
 // 하루 운동량 S.gym.day: 다 채우면 캐릭터가 스스로 운동을 멈추고, 그날은 근력이 안 오른다 (근력과 같이 저장)
 const dayFull=()=>GymLife.dayFull(S.gym.day,today());

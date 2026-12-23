@@ -21,16 +21,17 @@ export function unpack(buf) {
 export function girth({ wide = 1, fat = 0, muscle = 0.2 } = {}, fem = false) {
   const g = 1 + (wide - 1) * 0.75, f = Math.max(0, fat), thin = Math.min(0, fat), m = muscle, l = 0.85 + 0.15 * wide, c = v => clamp(v, 0.74, 1.7);
   return {
-    chest: [c(g * (0.965 + 0.07 * m + 0.03 * fat)), c(g * (0.95 + 0.12 * m + 0.05 * fat))],
-    waist: [c(g * (0.99 + 0.14 * f + 0.05 * thin - 0.09 * m)), c(g * (0.98 + 0.3 * f + 0.05 * thin))],
-    hip: [c(g * (0.99 + 0.08 * f + 0.03 * thin)), c(g * (0.99 + 0.12 * f))],
-    arm: c(l * (0.9 + (fem ? 0.22 : 0.32) * m + 0.12 * f)), fore: c(l * (0.94 + 0.18 * m + 0.08 * f)),
-    leg: c(l * (0.95 + 0.16 * m + 0.14 * f)), calf: c(l * (0.96 + 0.14 * m + 0.07 * f)), neck: c(0.95 + 0.12 * m + 0.12 * f),
+    chest: [c(g * (0.965 + (fem ? 0.07 : 0.15) * m - 0.09 * f + 0.03 * thin)), c(g * (0.95 + (fem ? 0.08 : 0.17) * m + 0.02 * f + 0.05 * thin))],
+    waist: [c(g * (0.99 + 0.25 * f + 0.05 * thin - 0.11 * m)), c(g * (0.98 + 0.52 * f + 0.05 * thin - 0.05 * m))],
+    hip: [c(g * (0.99 + 0.13 * f + 0.03 * thin)), c(g * (0.99 + 0.2 * f))],
+    arm: c(l * (0.86 + (fem ? 0.3 : 0.52) * m + 0.2 * f)), fore: c(l * (0.92 + (fem ? 0.18 : 0.3) * m + 0.12 * f)),
+    leg: c(l * (0.92 + 0.24 * m + 0.28 * f)), calf: c(l * (0.94 + 0.24 * m + 0.16 * f)), neck: c(0.93 + (fem ? 0.1 : 0.2) * m + 0.14 * f),
   };
 }
 
 // ---------- 뼈대 ----------
 const STANDING = ['idle', 'walk', 'run', 'squat', 'deadlift', 'curl', 'rest', 'drink'], HANG = ['pullup', 'pullbar'];
+const GRIP = 0.042;                              // 손 가운데에서 쥔 봉 가운데까지 (약 3cm)
 const DROP = 0.13;                               // 어깨를 내리는 각도(라디안)
 const FREE = ['idle', 'walk', 'run', 'drink'];   // 손이 아무것도 안 잡고 있는 동작
 const basis = (dir, side) => { const z = dir.clone().normalize(), y = side.clone().addScaledVector(z, -side.dot(z)).normalize(); return new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z); };
@@ -99,16 +100,27 @@ export class Rig {
       const fm = M[I['foot_' + s]].makeTranslation(L.end.x, L.end.y, L.end.z).multiply(sole).scale(V(k, k, k)).multiply(new Matrix4().makeTranslation(-h['foot_' + s].x, -h['foot_' + s].y, -h['foot_' + s].z)); M[I['ball_' + s]].copy(fm);
       out.hip[i] = a; out.knee[i] = L.joint; out.ankle[i] = L.end;
       // 팔
-      const S = at('clavicle_' + s, up), target = H[i];
+      const S = at('clavicle_' + s, up), target = H[i]; let tuck = 1;
       if (FREE.includes(kind) && !(kind === 'drink' && i === 1)) { const os = old(sx * 0.3, 0, OLD.shZ); target.sub(os).multiplyScalar(armK * 0.985).add(S); target.x = S.x + sx * (0.1 + 0.05 * Math.max(0, g.waist[0] - 1)); }
       if (kind === 'rest') target.copy(L.joint).add(V(sx * 0.01, 0.02, 0.09));
       if (kind === 'drink' && i === 1) target.y += 0.07;
+      if (!FREE.includes(kind) && kind !== 'rest') { // 봉은 손 가운데가 아니라 손바닥에 닿는다: 손을 그만큼 손등 쪽으로
+        const a0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]), d0 = h['middle_01_' + s].clone().sub(hd), n0 = new Vector3().crossVectors(d0, a0), side = Math.sign(h['thumb_03_' + s].clone().sub(hd).dot(n0)) || 1;
+        const f = Rig.ik(S, target, this.ua, this.fa, V(elbowPole[0] * sx, elbowPole[1], elbowPole[2])), dir = f.end.clone().sub(f.joint).normalize(); if (kind === 'curl') tuck = clamp((dir.z + 0.65) / 0.7, 0, 1);
+        const w = kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : V(-sx, 0, 0); target.addScaledVector(new Vector3().crossVectors(dir, w).normalize(), -side * GRIP);
+      }
       const A = Rig.ik(S, target, this.ua, this.fa, V(elbowPole[0] * sx, elbowPole[1], elbowPole[2])), flex = A.pole.clone().negate();
       const u0 = lo.clone().sub(up), f0 = hd.clone().sub(lo), f1 = A.end.clone().sub(A.joint).normalize();
-      this.put('upperarm_' + s, S, rot(u0, fwd, A.joint.clone().sub(S), flex), u0, fwd, g.arm, A.f);
+      // 위팔 비틀림: 어깨에서 다 돌면 겨드랑이 옷이 꼬이므로, 많이 돌 때는 조금만 돌고 나머지는 팔꿈치가 맡는다
+      const u1 = A.joint.clone().sub(S).normalize(), ur = u0.clone().normalize().applyMatrix4(Rp), ax = new Vector3().crossVectors(ur, u1), Ru = rot(u0, fwd, u1, flex);
+      if (ax.length() > 1e-4) {
+        const v0 = fwd.clone().applyMatrix4(Rp).applyMatrix4(about(ax.normalize(), ur.angleTo(u1))), v1 = fwd.clone().applyMatrix4(Ru); for (const q of [v0, v1]) q.addScaledVector(u1, -q.dot(u1)).normalize();
+        const a = Math.atan2(new Vector3().crossVectors(v0, v1).dot(u1), v0.dot(v1)), over = Math.max(0, Math.abs(a) - 0.5); if (over) Ru.premultiply(about(u1, -Math.sign(a) * over * 0.85)); (out.twist = out.twist || [])[i] = a;
+      }
+      this.put('upperarm_' + s, S, Ru, u0, fwd, g.arm, A.f);
       // 손: 잡는 방향에 맞춰 돌리고, 아래팔이 절반을 나눠 돈다
       const hd0 = h['middle_01_' + s].clone().sub(hd), ac0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]);
-      const want = kind === 'curl' ? V(sx, 0, 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
+      const want = kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
       const Rh = rot(hd0, ac0, f1, want), Rf = rot(f0, fwd, f1, flex);
       const q0 = ac0.clone().applyMatrix4(rot(hd0, fwd, f1, flex)), q1 = ac0.clone().applyMatrix4(Rh); for (const q of [q0, q1]) q.addScaledVector(f1, -q.dot(f1)).normalize();
       const tw = Math.atan2(new Vector3().crossVectors(q0, q1).dot(f1), q0.dot(q1));
@@ -122,7 +134,7 @@ export class Rig {
   }
   // 발바닥이 향하는 방향
   sole(kind, f) {
-    const a = kind === 'legpress' ? -2.07 : kind === 'rower' ? -0.87 : HANG.includes(kind) ? 0.95 : kind === 'walk' || kind === 'run' ? clamp((f.z - 0.08) * 3.2 + Math.max(0, f.y - 0.12) * 0.8, 0, 0.7) - Math.max(0, -f.y - 0.18) * 1.2 : 0;
+    const a = kind === 'legpress' ? -2.07 : kind === 'rower' ? -0.96 : HANG.includes(kind) ? 0.95 : kind === 'walk' || kind === 'run' ? clamp((f.z - 0.08) * 3.2 + Math.max(0, f.y - 0.12) * 0.8, 0, 0.7) - Math.max(0, -f.y - 0.18) * 1.2 : 0;
     return new Matrix4().makeRotationX(a);
   }
   // 손가락 오므리기 (amount 1 = 봉을 쥠)
@@ -191,6 +203,9 @@ function cloth(m, U, { lite, part, top, weave = 620 }) {
 function skinShade(m) {
   m.customProgramCacheKey = () => 'skin';
   m.onBeforeCompile = s => {
+    // 옷에 덮인 살(cover)은 그릴 때 천보다 조금 뒤에 있는 것으로 친다: 몸을 크게 움직여도 천이 이긴다
+    s.vertexShader = 'attribute float cover;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (cover > 0.) { vec4 far = projectionMatrix * (mvPosition - vec4(0., 0., .035 * cover * length(modelMatrix[0].xyz), 0.)); gl_Position.z = far.z / far.w * gl_Position.w; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float e=1.-max(0.,dot(normal,normalize(vViewPosition))); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.16,.07,.05)*e*e; }`);
   };
@@ -328,7 +343,7 @@ export class Human {
         const U = this.U, r = P.meta.rest, h = k => V(...r[k][0]), z = P.meta.z0, H = P.meta.ht; U.hem.value = z + H * 0.585; U.elbow.value.copy(h('lowerarm_l')); U.wrist.value.copy(h('hand_l')); U.mid.value = h('spine_02').y; U.side.value.set(h('thigh_l').y, Math.abs(h('thigh_l').x) + 0.03); U.chest.value = z + H * 0.705;
         const at = (i, p, q) => U.bend.value.set([p.x, p.y, p.z, q], i * 4); at(0, h('lowerarm_l'), 0.085); const s = h('upperarm_l'); s.z -= 0.09; s.x *= 0.95; at(1, s, 0.07); at(2, V(0.09, U.mid.value, z + H * 0.6), 0.10); at(3, h('calf_l'), 0.09);
       } this.base = P.pos('body.p');
-      const sz = this.rig.shM.z + 0.035; let y = 0; for (let i = 0; i < this.base.length; i += 3) if (Math.abs(this.base[i + 2] - sz) < 0.012 && Math.abs(this.base[i]) < 0.06) y = Math.max(y, this.base[i + 1]); this.rig.trap = [0, y + 0.02, sz];
+      const sz = this.rig.shM.z + 0.035; let y = 0; for (let i = 0; i < this.base.length; i += 3) if (Math.abs(this.base[i + 2] - sz) < 0.012 && Math.abs(this.base[i]) < 0.06) y = Math.max(y, this.base[i + 1]); this.rig.trap = [0, y + 0.032, sz];
       this.bones = P.meta.bones.map(() => { const b = new Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new Skeleton(this.bones, P.meta.bones.map(() => new Matrix4()));
       M.skin.map = T(`skin-${n.s}`); M.eye.map = T('eye'); M.shoe.map = T('shoe'); for (const m of Object.values(M)) m.needsUpdate = true;
       this.part('shoes', 'shoes', M.shoe); 
@@ -404,7 +419,8 @@ export class Human {
     const N = normals(this.body, all), col = this.blush(), S = P.get('body.s'); this.softNormals(N, all);
     for (let a = 0; a < S.length; a++) { const s = S[a] / 255; col[a * 3] *= s ** 0.4; col[a * 3 + 1] *= s ** 0.7; col[a * 3 + 2] *= s ** 0.8; } // 눈가·코 옆·귀·턱 밑의 은은한 그늘
     const g = this.geo(pick(tuckIn(this.body, N, under), v, 3), pick(N, v, 3), P.get('body.u'), new Uint16Array(keep), pick(P.get('body.j'), v, 4), pick(P.get('body.w'), v, 4));
-    g.setAttribute('color', new BufferAttribute(pick(col, v, 3), 3)); this.skinned('body', g, this.M.skin);
+    const cover = new Uint8Array(P.get('body.h').length); for (const m of under) if (m) for (let a = 0; a < cover.length; a++) cover[a] = Math.max(cover[a], m[a]);
+    g.setAttribute('cover', new BufferAttribute(pick(cover, v, 1), 1, true)); g.setAttribute('color', new BufferAttribute(pick(col, v, 3), 3)); this.skinned('body', g, this.M.skin);
   }
   // 얼굴의 자잘한 굴곡을 빛에서만 편다 (모양은 그대로)
   softNormals(N, all) {

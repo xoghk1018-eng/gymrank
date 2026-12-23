@@ -152,14 +152,14 @@
   }
   const doneToday = (cards, today) => cards.map(c => ({ uid: c.uid, id: c.id, done: (c.dates || []).includes(today), shot: shotDays(c).includes(today) }));
 
-  // 남에게 보이는 카드: 키·체중·체지방·3대·메모는 넣지 않는다 (체형 네 숫자만)
+  // 남에게 보이는 카드: 키·체중·체지방·3대·메모는 넣지 않는다 (체형 네 숫자와 고른 체형만)
   function toCard(S, st, today) {
     const prof = (S && S.prof) || {};
     const recent = (st.dates || []).filter(d => d <= today && days(d, today) < LIMITS.recentDays);
     return {
       id: prof.id || '',
-      look: P.normLook(prof.look),
-      shape: P.bodyShape(prof),
+      look: P.lookOf(prof),
+      shape: P.bodyShape(prof, st.lv), // st.lv: 근력 레벨
       rank: st.cur || 0,
       count: st.count || 0,
       dates: recent,
