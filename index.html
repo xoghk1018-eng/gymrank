@@ -73,13 +73,19 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 
 <!-- ---------- 앱 ---------- -->
 <style>
-.app{max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+.app{overflow-x:clip;max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
 .appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 12px}
 .hello small{display:block;font-size:13px;color:var(--mute);font-weight:500}
 .hello b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px}
 .pill{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--edge);box-shadow:var(--shadow);font-weight:700;white-space:nowrap}
 .pill i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe58a,#f0b400 60%,#c98d00);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+/* 앱처럼: 당겨도 새로 고침 안 됨, 글씨는 적는 칸·채팅·커뮤니티 글에서만 길게 눌러 고름, 탭은 옮긴 쪽에서 밀려 들어옴 */
+html,body{overscroll-behavior-y:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .screen{display:grid;gap:14px;animation:in .28s ease}
+.screen.from-r{animation:inR .3s cubic-bezier(.2,.8,.2,1)}.screen.from-l{animation:inL .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes inR{from{opacity:0;transform:translateX(90px)}}@keyframes inL{from{opacity:0;transform:translateX(-90px)}}
 .screen[hidden]{display:none}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 
@@ -102,6 +108,9 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .dayrow{display:flex;align-items:center;gap:12px;margin-top:12px}
 .dayrow label{margin:0;flex:none}
 .dayrow input{flex:1;min-width:0}
+.pickb{flex:1;min-width:0;width:100%;min-height:48px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:14px;background:var(--glass2);color:var(--ink);font-size:16px;text-align:left}
+.pickb::after{content:'';flex:none;width:8px;height:8px;margin-top:-4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pickb:disabled::after{opacity:.4}
 .cond{display:grid;gap:9px}
 .cond div{display:grid;grid-template-columns:6.8em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px}
 .bar{height:9px;border-radius:6px;background:color-mix(in srgb,var(--tfg) 24%,transparent);overflow:hidden}
@@ -381,7 +390,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <h2>오늘 운동 인증</h2>
       <button class="ghost ph-btn" id="photoBtn" type="button">📸 헬스장 찍고 출석 +10P</button>
       <p class="ph-ok" id="photoOk" role="status" hidden></p>
-      <div class="dayrow"><label for="cdate">날짜</label><input type="date" id="cdate"></div>
+      <div class="dayrow"><label for="cdateBtn">날짜</label><input type="hidden" id="cdate"><button class="pickb" id="cdateBtn" type="button"></button></div>
       <label>운동한 부위</label>
       <div class="chips" id="chips"></div>
       <label for="memo">메모 (선택)</label>
@@ -588,8 +597,8 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .rt-days b{line-height:44px;font-size:15px}
 .rt-days .sel{display:grid;gap:6px}
 .rt-days .one{display:flex;gap:6px}
-.rt-days select{flex:1;min-width:0;width:100%;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:12px;background:light-dark(#fff,#1b2745);color:var(--ink);font:inherit;font-size:16px}
-.rt-days .one button{flex:none;width:44px;min-height:44px;border:0;border-radius:12px;background:none;color:var(--mute);font-size:18px}
+.rt-days .pickb{min-height:44px;padding:0 12px;border-radius:12px;background:light-dark(#fff,#1b2745)}
+.rt-days .one [data-rtx]{flex:none;width:44px;min-height:44px;border:0;border-radius:12px;background:none;color:var(--mute);font-size:18px}
 .rt-days li.multi{grid-template-columns:46px minmax(0,1fr)}
 .rt-days li.multi .rt-add{grid-column:2}
 .rt-add{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--glass2);color:var(--blue);font-weight:700;font-size:14px;white-space:nowrap}
@@ -603,6 +612,21 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .acctabs button[aria-selected=true]{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff}
 .linkbtn{border:0;background:none;color:var(--blue);font-size:14px;font-weight:700;padding:4px 0;text-decoration:underline}
 .err.ok{color:var(--blue)}
+/* 아래에서 올라오는 고르기 창 (picker.js) */
+#pickDlg{position:fixed;inset:auto 0 0;margin:0 auto;width:min(480px,100%);max-width:none;max-height:min(72dvh,640px);box-sizing:border-box;padding:14px 16px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--edge);border-bottom:0;border-radius:26px 26px 0 0;color:var(--ink);background:light-dark(#eef4ff,#16223d);box-shadow:0 -14px 40px rgba(10,30,90,.3);overscroll-behavior:contain}
+#pickDlg[open]{display:flex;flex-direction:column;animation:pkUp .26s cubic-bezier(.2,.8,.2,1)}
+@keyframes pkUp{from{transform:translateY(60%);opacity:0}}
+#pickDlg::backdrop{background:rgba(20,40,110,.45)}
+.pk-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.pk-top h2{margin:0;font-size:20px}
+.pk-top button{width:44px;height:44px;border:0;border-radius:14px;background:var(--glass2);color:var(--mute);font-size:18px}
+#pickBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:2px}
+.pk-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pk-list button{min-height:52px;border:1px solid var(--line);border-radius:16px;background:light-dark(#fff,#1f2d50);color:var(--ink);font-size:16px;font-weight:700}
+.pk-list [aria-pressed=true],.pk-cal [aria-pressed=true]{background:linear-gradient(135deg,var(--blue),var(--violet));border-color:transparent;color:#fff}
+#pickDlg .nav:disabled{opacity:.3}
+.pk-cal button{width:100%;padding:0;border:0;background:none;color:var(--ink)}
+.pk-cal button.on:not([aria-pressed=true]){background:color-mix(in srgb,var(--blue) 20%,transparent);font-weight:700}
+.pk-cal button:disabled{opacity:.3}
 /* 가운데 확인 창 (ask) */
 #askDlg{width:min(360px,calc(100% - 32px));border:1px solid var(--edge);border-radius:24px;padding:22px 20px 18px;color:var(--ink);
   background:linear-gradient(160deg,light-dark(rgba(240,246,255,.97),rgba(22,34,61,.98)),light-dark(rgba(214,228,255,.97),rgba(15,24,48,.98)));box-shadow:0 20px 60px rgba(10,30,90,.4)}
@@ -1101,6 +1125,10 @@ html:has(#lookDlg[open]){overflow:hidden}
   <button class="go" type="button" id="insGo"></button>
   <button class="ghost" type="button" id="insNo">나중에</button>
 </dialog>
+<dialog id="pickDlg" aria-labelledby="pickT">
+  <div class="pk-top"><h2 id="pickT"></h2><button type="button" id="pickX" aria-label="닫기">✕</button></div>
+  <div id="pickBody"></div>
+</dialog>
 <dialog id="askDlg" aria-labelledby="askTxt">
   <p id="askTxt"></p>
   <div class="jbtns"><button class="ghost" type="button" id="askNo" autofocus>취소</button><button class="go" type="button" id="askYes">확인</button></div>
@@ -1109,7 +1137,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261223-233456'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261223-234504'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1141,32 +1169,33 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261223-233456"></script>
-<script src="gym-logic.js?v=20261223-233456"></script>
-<script src="gym-room.js?v=20261223-233456"></script>
-<script src="gym-life.js?v=20261223-233456"></script>
-<script src="gym-coach.js?v=20261223-233456"></script>
-<script src="gym-bgm.js?v=20261223-233456"></script>
-<script src="gym-sync.js?v=20261223-233456"></script>
-<script src="gym-world.js?v=20261223-233456"></script>
-<script src="profile-logic.js?v=20261223-233456"></script>
-<script src="community-logic.js?v=20261223-233456"></script>
-<script src="community-ui.js?v=20261223-233456"></script>
-<script src="photo-logic.js?v=20261223-233456"></script>
-<script src="settings-logic.js?v=20261223-233456"></script>
-<script src="room-chat.js?v=20261223-233456"></script>
-<script src="who-card.js?v=20261223-233456"></script>
-<script src="online-logic.js?v=20261223-233456"></script>
-<script src="online.js?v=20261223-233456"></script>
-<script src="push.js?v=20261223-233456"></script>
-<script src="mini-logic.js?v=20261223-233456"></script>
-<script src="mini-game.js?v=20261223-233456"></script>
-<script src="admin-ui.js?v=20261223-233456"></script>
-<script src="news.js?v=20261223-233456"></script>
-<script src="photo-ui.js?v=20261223-233456"></script>
-<script src="firebase-config.js?v=20261223-233456"></script>
-<script type="module" src="char3d.js?v=20261223-233456"></script>
-<script type="module" src="cloud.js?v=20261223-233456"></script>
+<script src="level-quest.js?v=20261223-234504"></script>
+<script src="gym-logic.js?v=20261223-234504"></script>
+<script src="gym-room.js?v=20261223-234504"></script>
+<script src="gym-life.js?v=20261223-234504"></script>
+<script src="gym-coach.js?v=20261223-234504"></script>
+<script src="gym-bgm.js?v=20261223-234504"></script>
+<script src="gym-sync.js?v=20261223-234504"></script>
+<script src="gym-world.js?v=20261223-234504"></script>
+<script src="profile-logic.js?v=20261223-234504"></script>
+<script src="community-logic.js?v=20261223-234504"></script>
+<script src="community-ui.js?v=20261223-234504"></script>
+<script src="photo-logic.js?v=20261223-234504"></script>
+<script src="settings-logic.js?v=20261223-234504"></script>
+<script src="room-chat.js?v=20261223-234504"></script>
+<script src="who-card.js?v=20261223-234504"></script>
+<script src="picker.js?v=20261223-234504"></script>
+<script src="online-logic.js?v=20261223-234504"></script>
+<script src="online.js?v=20261223-234504"></script>
+<script src="push.js?v=20261223-234504"></script>
+<script src="mini-logic.js?v=20261223-234504"></script>
+<script src="mini-game.js?v=20261223-234504"></script>
+<script src="admin-ui.js?v=20261223-234504"></script>
+<script src="news.js?v=20261223-234504"></script>
+<script src="photo-ui.js?v=20261223-234504"></script>
+<script src="firebase-config.js?v=20261223-234504"></script>
+<script type="module" src="char3d.js?v=20261223-234504"></script>
+<script type="module" src="cloud.js?v=20261223-234504"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1267,6 +1296,7 @@ function renderNums(s){
 
 function renderCheck(s){
   const d=$('cdate').value||today(),log=S.logs[d];
+  $('cdateBtn').textContent=Picker.dateText(d,today());
   $('chips').innerHTML=PARTS.map(p=>`<button class="chip" data-part="${p}" aria-pressed="${sel.has(p)}">${p}</button>`).join('');
   const now=d===today(),shot=!!log?.shot||(now&&shotDay===d); // 📸는 오늘 출석만 인증할 수 있다
   $('photoBtn').hidden=!now||shot;$('photoOk').hidden=!shot;
@@ -1590,7 +1620,8 @@ function render(fill){const s=stats();renderTop(s);renderNums(s);renderCheck(s);
 const TABS=['home','gym','community','log','me'];
 function showTab(name,push){
   if(!TABS.includes(name))name='home';
-  for(const t of TABS)$('s-'+t).hidden=t!==name;
+  const from=Picker.side(TABS,TABS.find(t=>!$('s-'+t).hidden),name);
+  for(const t of TABS){const el=$('s-'+t);el.hidden=t!==name;el.classList.toggle('from-r',from==='r');el.classList.toggle('from-l',from==='l')}
   document.querySelectorAll('.tab').forEach(b=>b.dataset.tab===name?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(push&&location.hash!=='#'+name)history.pushState(null,'','#'+name);
   scrollTo(0,0);
@@ -1634,7 +1665,8 @@ $('photoBtn').addEventListener('click',()=>{const d=$('cdate').value;if(!PH.canS
 
 function loadDay(){const l=S.logs[$('cdate').value];sel=new Set(l?l.parts:[]);$('memo').value=l?.memo||''}
 
-$('cdate').value=today();$('cdate').max=today();
+$('cdate').value=today();
+$('cdateBtn').addEventListener('click',()=>Picker.date('언제 운동했나요?',$('cdate').value||today(),today(),new Set(Object.keys(S.logs))).then(v=>{if(!v||v===$('cdate').value)return;$('cdate').value=v;$('cdate').dispatchEvent(new Event('change'))}));
 $('cdate').addEventListener('change',()=>{if(!$('cdate').value||$('cdate').value>today())$('cdate').value=today();loadDay();render()});
 $('prev').addEventListener('click',()=>{cal.setMonth(cal.getMonth()-1);render()});
 $('nextM').addEventListener('click',()=>{cal.setMonth(cal.getMonth()+1);render()});
@@ -1687,14 +1719,20 @@ function drawRoutine(){
   $('rtNone').setAttribute('aria-pressed',rtNone);$('rtDays').classList.toggle('off',rtNone);$('eRt').textContent='';
   $('rtDays').innerHTML=rt.map((day,d)=>{
     const rest=day[0]===P.REST_DAY,full=rest||day.length>=P.ROUTINE.length-1||day.includes('');
-    return `<li class="${day.length>1?'multi':''}"><b>${d+1}일차</b><div class="sel">${day.map((v,i)=>`<div class="one"><select data-rt="${d},${i}" aria-label="${d+1}일차 운동 ${i+1}" ${rtNone?'disabled':''}><option value="">고르기</option>${P.ROUTINE.filter(p=>p===v||!day.includes(p)&&(p!==P.REST_DAY||day.length===1)).map(p=>`<option ${p===v?'selected':''}>${p}</option>`).join('')}</select>${day.length>1?`<button type="button" data-rtx="${d},${i}" aria-label="${d+1}일차 운동 ${i+1} 빼기" ${rtNone?'disabled':''}>✕</button>`:''}</div>`).join('')}</div><button class="rt-add" type="button" data-rta="${d}" aria-label="${d+1}일차 운동 추가" ${rtNone||full?'disabled':''}>+ 추가</button></li>`}).join('');
+    return `<li class="${day.length>1?'multi':''}"><b>${d+1}일차</b><div class="sel">${day.map((v,i)=>`<div class="one"><button class="pickb" type="button" data-rt="${d},${i}" aria-label="${d+1}일차 운동 ${i+1}: ${v||'고르기'}" ${rtNone?'disabled':''}>${v||'고르기'}</button>${day.length>1?`<button type="button" data-rtx="${d},${i}" aria-label="${d+1}일차 운동 ${i+1} 빼기" ${rtNone?'disabled':''}>✕</button>`:''}</div>`).join('')}</div><button class="rt-add" type="button" data-rta="${d}" aria-label="${d+1}일차 운동 추가" ${rtNone||full?'disabled':''}>+ 추가</button></li>`}).join('');
 }
 const rtNow=()=>rtNone?'none':rt.map(d=>d.filter(Boolean).join(','));
 $('rtNone').addEventListener('click',()=>{rtNone=!rtNone;drawRoutine()});
-$('rtDays').addEventListener('change',e=>{const k=e.target.dataset.rt;if(!k)return;const[d,i]=k.split(',').map(Number);rt[d][i]=e.target.value;drawRoutine();$('rtDays').querySelector(`[data-rt="${k}"]`).focus()});
+async function pickRt(k){
+  const[d,i]=k.split(',').map(Number),day=rt[d],v=day[i];
+  const got=await Picker.list(`${d+1}일차에 할 운동`,P.ROUTINE.filter(p=>p===v||!day.includes(p)&&(p!==P.REST_DAY||day.length===1)),v);
+  if(got&&rt[d]===day){day[i]=got;drawRoutine()}
+  $('rtDays').querySelector(`[data-rt="${k}"]`)?.focus();
+}
 $('rtDays').addEventListener('click',e=>{
-  const add=e.target.closest('[data-rta]'),x=e.target.closest('[data-rtx]');
-  if(add){const d=+add.dataset.rta;rt[d].push('');drawRoutine();$('rtDays').querySelector(`[data-rt="${d},${rt[d].length-1}"]`).focus()}
+  const go=e.target.closest('[data-rt]'),add=e.target.closest('[data-rta]'),x=e.target.closest('[data-rtx]');
+  if(go)pickRt(go.dataset.rt);
+  else if(add){const d=+add.dataset.rta;rt[d].push('');drawRoutine();$('rtDays').querySelector(`[data-rt="${d},${rt[d].length-1}"]`).focus()}
   else if(x){const[d,i]=x.dataset.rtx.split(',').map(Number);rt[d].splice(i,1);drawRoutine();$('rtDays').querySelector(`[data-rt="${d},0"]`).focus()}
 });
 $('jBack3').addEventListener('click',()=>joinStep(2));
@@ -1836,11 +1874,11 @@ $('jForm').addEventListener('submit',e=>{
 
 // ---------- 가운데 확인 창: ask(글, 확인 버튼, 취소 버튼) → true/false. 기본 선택은 취소 ----------
 function ask(text,okLabel='확인',noLabel='취소'){
-  const d=$('askDlg');$('askTxt').textContent=text;$('askYes').textContent=okLabel;$('askNo').textContent=noLabel;
+  const d=$('askDlg');$('askTxt').textContent=text;$('askYes').textContent=okLabel;$('askNo').textContent=noLabel;$('askNo').hidden=!noLabel; // noLabel 이 null 이면 알림만
   return new Promise(res=>{
     const done=v=>{d.close();res(v)};
     $('askYes').onclick=()=>done(true);$('askNo').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};
-    d.showModal();$('askNo').focus();
+    d.showModal();$(noLabel?'askNo':'askYes').focus();
   });
 }
 
@@ -1902,7 +1940,7 @@ function lkSet(k,v){
   lkOpts();lkZoom(P.lookZoom(k));
 }
 function openLook(first){
-  if(!self.Char3D){alert('3D 캐릭터를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}
+  if(!self.Char3D){ask('3D 캐릭터를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.','확인',null);return}
   const dlg=$('lookDlg'),cv=$('lkCv'),cur=stats().cur,had=S.prof&&S.prof.look;
   if(!lk){const v=Char3D.createView(cv,'orbit');lk={view:v,aim:{yaw:.28,pitch:.03,zoom:'full'},play:false,t0:0};
     new ResizeObserver(()=>{if(dlg.open&&cv.clientWidth&&cv.clientHeight)lkSize()}).observe(cv)}
@@ -1955,7 +1993,7 @@ $('lookDlg').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');
 $('lkOpts').addEventListener('input',e=>{const i=e.target.closest('[data-lkc]');if(!i)return;lkPut({...lk.draft,[i.dataset.lkc]:i.value.toLowerCase()},lk.picking);lk.picking=true}); // 색을 끄는 동안은 한 번으로 친다
 $('lkOpts').addEventListener('change',e=>{if(e.target.closest('[data-lkc]')){lk.picking=false;lkOpts()}});
 $('lkSave').addEventListener('click',()=>{putProf(P.merge(S.prof,{look:P.normLook(lk.draft)}));$('lookDlg').close();render()});
-$('lkCancel').addEventListener('click',()=>{if(!lk.first&&lk.log.length&&!confirm('바꾼 모습을 저장하지 않고 나갈까요?'))return;$('lookDlg').close()});
+$('lkCancel').addEventListener('click',async()=>{if(!lk.first&&lk.log.length&&!await ask('바꾼 모습을 저장하지 않고 나갈까요?','나가기','더 꾸미기'))return;$('lookDlg').close()});
 $('lookBtn').addEventListener('click',()=>openLook(false));
 
 // ---------- 홈 화면 설치 (인터넷 주소로 열었을 때만 됨) ----------
