@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="짐랭크">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="img/icon-192.png">
-<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/app-192.png">
+<link rel="icon" href="img/app-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -90,8 +90,8 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 /* 홈: 등급 카드 */
 .hero{position:relative;overflow:hidden;color:var(--tfg);background:linear-gradient(140deg,var(--tier),color-mix(in srgb,var(--tier) 55%,#14202a));border:1px solid rgba(255,255,255,.35);transition:background .4s}
 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.14)}
-.hero .row1{display:grid;grid-template-columns:80px minmax(0,1fr);gap:14px;align-items:center}
-.plate svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3))}
+.hero .row1{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center}
+.plate img{width:100%;aspect-ratio:1;display:block;filter:drop-shadow(0 8px 12px rgba(0,0,0,.45))}
 .hero .tag{font-size:13px;font-weight:700;opacity:.85}
 .hero h1{font-size:34px;margin:0 0 2px}
 .hero{padding:14px 18px 4px}
@@ -337,9 +337,9 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 .sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .sum .big{font-size:28px}
 .ranks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.ranks li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border-radius:14px}
+.ranks li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border-radius:14px}
 .ranks li.cur{background:color-mix(in srgb,var(--blue) 12%,transparent)}
-.dot{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 9px rgba(255,255,255,.35)}
+.emb{width:64px;height:64px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
 .ranks b{display:block}
 .ranks span{font-size:13px;color:var(--mute)}
 #status{font-size:13px;color:var(--mute);text-align:center;margin:4px 0 0}
@@ -1116,7 +1116,7 @@ html:has(#lookDlg[open]){overflow:hidden}
   <button class="ghost" type="button" data-close style="width:100%;margin-top:14px">닫기</button>
 </dialog>
 <dialog id="insDlg" aria-labelledby="insT">
-  <img src="img/icon-192.png" alt="">
+  <img src="img/app-192.png" alt="">
   <h2 id="insT"></h2>
   <p id="insP"></p>
   <ol id="insL" hidden></ol>
@@ -1135,7 +1135,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261223-235723'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261224-002505'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1167,33 +1167,33 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261223-235723"></script>
-<script src="gym-logic.js?v=20261223-235723"></script>
-<script src="gym-room.js?v=20261223-235723"></script>
-<script src="gym-life.js?v=20261223-235723"></script>
-<script src="gym-coach.js?v=20261223-235723"></script>
-<script src="gym-bgm.js?v=20261223-235723"></script>
-<script src="gym-sync.js?v=20261223-235723"></script>
-<script src="gym-world.js?v=20261223-235723"></script>
-<script src="profile-logic.js?v=20261223-235723"></script>
-<script src="community-logic.js?v=20261223-235723"></script>
-<script src="community-ui.js?v=20261223-235723"></script>
-<script src="photo-logic.js?v=20261223-235723"></script>
-<script src="settings-logic.js?v=20261223-235723"></script>
-<script src="room-chat.js?v=20261223-235723"></script>
-<script src="who-card.js?v=20261223-235723"></script>
-<script src="picker.js?v=20261223-235723"></script>
-<script src="online-logic.js?v=20261223-235723"></script>
-<script src="online.js?v=20261223-235723"></script>
-<script src="push.js?v=20261223-235723"></script>
-<script src="mini-logic.js?v=20261223-235723"></script>
-<script src="mini-game.js?v=20261223-235723"></script>
-<script src="admin-ui.js?v=20261223-235723"></script>
-<script src="news.js?v=20261223-235723"></script>
-<script src="photo-ui.js?v=20261223-235723"></script>
-<script src="firebase-config.js?v=20261223-235723"></script>
-<script type="module" src="char3d.js?v=20261223-235723"></script>
-<script type="module" src="cloud.js?v=20261223-235723"></script>
+<script src="level-quest.js?v=20261224-002505"></script>
+<script src="gym-logic.js?v=20261224-002505"></script>
+<script src="gym-room.js?v=20261224-002505"></script>
+<script src="gym-life.js?v=20261224-002505"></script>
+<script src="gym-coach.js?v=20261224-002505"></script>
+<script src="gym-bgm.js?v=20261224-002505"></script>
+<script src="gym-sync.js?v=20261224-002505"></script>
+<script src="gym-world.js?v=20261224-002505"></script>
+<script src="profile-logic.js?v=20261224-002505"></script>
+<script src="community-logic.js?v=20261224-002505"></script>
+<script src="community-ui.js?v=20261224-002505"></script>
+<script src="photo-logic.js?v=20261224-002505"></script>
+<script src="settings-logic.js?v=20261224-002505"></script>
+<script src="room-chat.js?v=20261224-002505"></script>
+<script src="who-card.js?v=20261224-002505"></script>
+<script src="picker.js?v=20261224-002505"></script>
+<script src="online-logic.js?v=20261224-002505"></script>
+<script src="online.js?v=20261224-002505"></script>
+<script src="push.js?v=20261224-002505"></script>
+<script src="mini-logic.js?v=20261224-002505"></script>
+<script src="mini-game.js?v=20261224-002505"></script>
+<script src="admin-ui.js?v=20261224-002505"></script>
+<script src="news.js?v=20261224-002505"></script>
+<script src="photo-ui.js?v=20261224-002505"></script>
+<script src="firebase-config.js?v=20261224-002505"></script>
+<script type="module" src="char3d.js?v=20261224-002505"></script>
+<script type="module" src="cloud.js?v=20261224-002505"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1262,14 +1262,10 @@ function splash(done){
   },30);
 }
 
-function plate(t){
-  return `<svg viewBox="0 0 200 200" role="img" aria-label="${t.n} 등급 원판"><circle cx="100" cy="100" r="96" fill="${t.col}" stroke="rgba(255,255,255,.6)" stroke-width="3"/><circle cx="100" cy="100" r="76" fill="none" stroke="${t.fg}" stroke-opacity=".28" stroke-width="2"/><circle cx="100" cy="100" r="31" fill="#c9ccd1"/><circle cx="100" cy="100" r="14" fill="#3a3d42"/><text x="100" y="54" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="24" fill="${t.fg}">${t.kg}</text><text x="100" y="164" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="22" fill="${t.fg}">${t.n}</text></svg>`;
-}
-
 function renderTop(s){
   const t=G.rankInfo(s.cur),root=document.documentElement.style;
   root.setProperty('--tier',t.col);root.setProperty('--tfg',t.fg);
-  $('plate').innerHTML=plate(t);
+  $('plate').innerHTML=`<img src="${G.emblem(t.id)}" alt="${t.n} 앰블럼">`;
   $('rname').textContent=t.n;
   const me=S.prof||{},ok=P.isSignedUp(me);
   $('who').textContent=ok?`${me.id}님`:'반가워요!';
@@ -1334,7 +1330,7 @@ function renderHist(s){
 }
 
 function renderRanks(s){
-  $('ranks').innerHTML=G.RANKS.map(t=>`<li class="${t.id===s.cur?'cur':''}"><span class="dot" style="background:${t.col}"></span><div><b>${t.n}${t.id===s.cur?' · 현재':''}</b><span>${t.p?`${t.p.toLocaleString()}P · 출석 ${t.c}회 · 3대 체중 ${t.r}배`:'시작 등급'}</span></div></li>`).join('');
+  $('ranks').innerHTML=G.RANKS.map(t=>`<li class="${t.id===s.cur?'cur':''}"><img class="emb" src="${G.emblem(t.id)}" alt=""><div><b>${t.n}${t.id===s.cur?' · 현재':''}</b><span>${t.p?`${t.p.toLocaleString()}P · 출석 ${t.c}회 · 3대 체중 ${t.r}배`:'시작 등급'}</span></div></li>`).join('');
 }
 
 // ---------- 내 체육관 ----------

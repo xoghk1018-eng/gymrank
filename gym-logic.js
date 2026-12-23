@@ -340,6 +340,7 @@
   ];
   const rankOf = (pts, count, ratio) => RANKS.filter(t => pts >= t.p && count >= t.c && ratio >= t.r).at(-1).id;
   const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
+  const emblem = id => `img/tier-${rankInfo(id).id}.webp`; // 등급 앰블럼 (blender/emblem 에서 구움)
   const nextRank = id => RANKS.find(t => t.id > id) || null;
 
   // ---------- 체육관 안내 글 ----------
@@ -360,7 +361,7 @@
     return Math.min(1.3, whole ? all : Math.max(all, Math.min(tall, vw * 1.12 / (n * 96))));
   }
 
-  const GymLogic = { openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  const GymLogic = { openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, emblem, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();
