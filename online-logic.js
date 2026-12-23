@@ -8,7 +8,13 @@
     const on = isOn(at, now);
     return { on, last: on ? now : was ? was.last : 0, news: !!was && on && !was.on && now - was.last > AGAIN_MS };
   }
-  const OnlineLogic = { ON_MS, AGAIN_MS, isOn, see };
+  // 체육관에 보일 사람. host: 놀러 간 체육관 주인(내 체육관이면 null), hostOn: 주인이 온라인인가, guests: 그 체육관에 들어와 있는 사람
+  // 주인은 접속해 있을 때만 보인다. live: 진짜로 그 체육관에 들어와 있는가
+  function inGym(host, hostOn, guests) {
+    const here = guests.some(g => g.uid === host), rest = guests.filter(g => g.uid !== host).map(g => ({ uid: g.uid, live: true }));
+    return host && (here || hostOn) ? [{ uid: host, live: here }, ...rest] : rest;
+  }
+  const OnlineLogic = { ON_MS, AGAIN_MS, isOn, see, inGym };
   if (typeof module !== 'undefined' && module.exports) module.exports = OnlineLogic;
   else self.OnlineLogic = OnlineLogic;
 })();
