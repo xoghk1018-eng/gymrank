@@ -103,17 +103,18 @@
     cam.y = Math.min(cy - b.t * cam.z, Math.max(cy - b.b * cam.z, cam.y));
   }
   function applyCam() { world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; world.style.setProperty('--iz', 1 / cam.z); ringAt(); }
-  // 방 전체가 보이게: 처음 열 때, 넓혔을 때, ⤢ 버튼
+  // 처음 열 때·넓혔을 때는 크게, ⤢ 버튼은 방 전체
   let low = 0; // 아래쪽을 채팅창이 가린 높이: 방을 그 위 공간에 맞춘다
   function cover(px) { if (low === px) return; low = px; fit(); }
-  function fit() {
+  let fitted = null; // 마지막으로 맞춘 자리. 그대로면 화면 크기가 바뀔 때 다시 가운데로
+  function fit(whole) {
     const vw = st.clientWidth, vh = st.clientHeight - low;
     if (!vw) return;
-    const b = bounds(), all = Math.min((vw - 16) / (b.r - b.l), (vh - 16) / (b.b - b.t));
-    cam.z = Math.min(1.3, all);
+    const b = bounds();
+    cam.z = G.openZoom(vw, vh, G.sizeOf(gym), { w: b.r - b.l, h: b.b - b.t }, whole === true);
     cam.x = vw / 2 - (b.l + b.r) / 2 * cam.z;
     cam.y = vh / 2 - (b.t + b.b) / 2 * cam.z;
-    clampCam(); applyCam(); fittedFor = G.sizeOf(gym);
+    clampCam(); applyCam(); fittedFor = G.sizeOf(gym); fitted = { x: cam.x, y: cam.y, z: cam.z, whole };
   }
   // 고른 기구를 화면 가운데로 부드럽게 옮겨 둘레에 동그란 메뉴가 놓이게 하고, id 없이 부르면 되돌린다
   let peeked = null, glideT = 0;
@@ -246,7 +247,7 @@
     st.querySelector('.gctl').addEventListener('click', e => {
       const b = e.target.closest('[data-zoom]'); if (!b) return;
       const vw = st.clientWidth, vh = st.clientHeight;
-      if (b.dataset.zoom === 'fit') fit(); else zoomAt(b.dataset.zoom === 'in' ? 1.25 : 0.8, vw / 2, vh / 2);
+      if (b.dataset.zoom === 'fit') fit(true); else zoomAt(b.dataset.zoom === 'in' ? 1.25 : 0.8, vw / 2, vh / 2);
     });
     onLife = view.onLife || null; onDone = view.onDone || null; if (view.isFull) isFull = view.isFull; if (view.life) life = view.life;
     meEl = document.createElement('div'); meEl.className = 'me';
@@ -562,7 +563,7 @@
       if (!raf) { last = 0; raf = requestAnimationFrame(loop); }
     }
   }
-  function resize() { if (st && st.clientWidth) { if (fittedFor !== G.sizeOf(gym)) fit(); else { clampCam(); applyCam(); } } }
+  function resize() { if (st && st.clientWidth) { if (fittedFor !== G.sizeOf(gym)) fit(); else if (fitted && fitted.x === cam.x && fitted.y === cam.y && fitted.z === cam.z) fit(fitted.whole); else { clampCam(); applyCam(); } } }
 
   // 처음 자리: 입구. 문으로 들어와 가운데 근처 빈칸으로 걸어간다 (움직임을 줄인 화면이면 바로 가운데)
   function place0() {

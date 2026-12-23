@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2f5fe0",
-  "theme_color": "#2f6ff0",
+  "background_color": "#0c0c10",
+  "theme_color": "#0c0c10",
   "related_applications": [
     { "platform": "webapp", "url": "https://xoghk1018-eng.github.io/gymrank/manifest.webmanifest" }
   ],

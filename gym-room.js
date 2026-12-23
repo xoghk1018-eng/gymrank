@@ -20,9 +20,12 @@
     space: u => r(0, 0, 87, 70, `url(#${u}sky)`) + [[8, 10, 1], [20, 30, .8], [33, 12, 1.2], [46, 56, .9], [14, 54, 1.1], [74, 60, 1], [80, 10, .8], [40, 34, .7], [60, 8, 1]].map(([x, y, q]) => c(x, y, q, '#fff')).join('') + c(60, 36, 14, '#e78a4e') + `<path d="M47 32q13 6 26-1M47 41q13 5 26-1" stroke="#b8582c" stroke-width="2.6" fill="none"/><ellipse cx="60" cy="36" rx="23" ry="5" fill="none" stroke="#ffd9a0" stroke-width="2.4" transform="rotate(-16 60 36)"/>`,
   };
 
+  VIEW.day = VIEW.night; // 프리미엄 짐은 해 질 녘 도시
+
   // 벽: l·r = 왼쪽·오른쪽 벽 색(위, 아래), pat = 벽 무늬(너비, 높이, 그림), frame = 창틀, trim = 위 테두리, skirt = 걸레받이, sign = 간판 글자
   const WALLS = {
-    day: { l: ['#cfdaf0', '#e9eef8'], r: ['#e4ebf8', '#f6f8fd'], sky: ['#7fb3ff', '#cfe6ff'], frame: '#f7f9ff', trim: '#b6c2da', skirt: '#3a4152', sign: '#2f6ff0', mir: ['#b8c7de', '#f4f8ff', '#8b97ad'] },
+    day: { l: ['#1f1e24', '#38353b'], r: ['#29272d', '#46424a'], sky: ['#1c2346', '#d98246'], frame: '#5a545c', trim: '#ffb347', skirt: '#17161a', sign: '#ffc36b', glow: '#ff8a1f', mir: ['#37353d', '#8f8994', '#5f5862'],
+      pat: [56, 200, `<path d="M.8 0V200" stroke="#000" stroke-opacity=".35" stroke-width="1.6"/><path d="M2.6 0V200" stroke="#fff" stroke-opacity=".06" stroke-width="1.4"/>`] },
     brick: { l: ['#a14f37', '#b8604a'], r: ['#b9614a', '#cc7459'], sky: ['#ff8e5e', '#ffd08a'], frame: '#3b2a26', trim: '#5d3a2e', skirt: '#3b2a26', sign: '#fff0d2', mir: ['#8c98a8', '#dfe7ef', '#3b2a26'],
       pat: [40, 24, `<path d="M0 .8H40M0 12.8H40M10 0V12M30 12V24" stroke="#f1d3bd" stroke-opacity=".5" stroke-width="1.6"/>${r(11, 2, 28, 10, '#000', 'opacity=".07"')}${r(0, 14, 29, 9, '#fff', 'opacity=".06"')}`] },
     night: { l: ['#1b1545', '#2b1f63'], r: ['#241a59', '#39277a'], sky: ['#2a1766', '#b0469c'], frame: '#46e6ff', trim: '#ff4fd0', skirt: '#46e6ff', sign: '#ff7be0', glow: '#ff4fd0', mir: ['#2d2a6e', '#6a63c9', '#8f6bff'],
@@ -35,9 +38,16 @@
       pat: [64, 52, `<path d="M0 .8H64M.8 0V52" stroke="#1e2433" stroke-opacity=".7" stroke-width="1.6"/><path d="M0 2.6H64M2.6 0V52" stroke="#fff" stroke-opacity=".12" stroke-width="1.4"/>${c(7, 8, 1.4, '#20273a')}${c(58, 8, 1.4, '#20273a')}${c(7, 45, 1.4, '#20273a')}${c(58, 45, 1.4, '#20273a')}`] },
   };
 
+  // 조명: led = 벽 위 띠 조명(왼쪽 벽, 오른쪽 벽), lamp = 벽·바닥을 비추는 불빛 색, k = 불빛 세기
+  const LIGHT = {
+    day: { led: ['#ffb347', '#ffb347'], lamp: '#ffcf87', k: 1 }, brick: { lamp: '#ffd9a0', k: .8 }, forest: { lamp: '#fff0c0', k: .7 }, beach: { lamp: '#ffffff', k: .5 },
+    night: { led: ['#2ee6ff', '#ff4fd0'], lamp: '#a98bff', k: .9 }, space: { led: ['#7ee7ff', '#7ee7ff'], lamp: '#b8ecff', k: .7 },
+  };
+  const ends = (id, color, a) => `<radialGradient id="${id}"${a.at || ''}><stop offset="0" stop-color="${color}" stop-opacity="${a.o}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
+
   // 바닥: pat = 칸 좌표(칸 하나 = 100x100)로 그린 무늬, side = 앞쪽 두께 색(왼쪽, 오른쪽)
   const FLOORS = {
-    rubber: { side: ['#4c525d', '#3d424c'], flat: `${r(0, 0, 22, 22, '#7d838f')}${c(4, 6, 1.3, '#a3a9b4')}${c(15, 3, 1, '#5f6571')}${c(11, 14, 1.2, '#c4c9d2')}${c(19, 17, 1, '#a3a9b4')}${c(6, 19, 1, '#5f6571')}` },
+    rubber: { side: ['#2a282d', '#1e1c20'], flat: `${r(0, 0, 22, 22, '#57555c')}${c(4, 6, 1.3, '#7d7a82')}${c(15, 3, 1, '#403e44')}${c(11, 14, 1.2, '#d08a3e')}${c(19, 17, 1, '#7d7a82')}${c(6, 19, 1, '#403e44')}` },
     wood: { side: ['#8a5a30', '#6f4724'], pat: [200, 100, `${r(0, 0, 200, 100, '#c98f56')}${r(0, 0, 200, 25, '#d39b62')}${r(0, 50, 200, 25, '#bd834b')}<path d="M0 0H200M0 25H200M0 50H200M0 75H200M60 0V25M150 25V50M30 50V75M110 75V100" stroke="#7a4c25" stroke-width="2"/><path d="M8 12q40-6 48 0M70 14q50 5 120 0M10 38q60 6 130 0M44 62q60-6 140 0M6 88q50 5 96 0" stroke="#9a6534" stroke-width="1.4" fill="none" opacity=".7"/>`] },
     marble: { side: ['#8f96a5', '#767d8c'], pat: [200, 200, `${r(0, 0, 200, 200, '#f1f3f7')}${r(0, 0, 100, 100, '#59616f')}${r(100, 100, 100, 100, '#59616f')}<path d="M10 80Q40 50 92 34M110 190Q150 160 192 120" stroke="#8b94a4" stroke-width="2" fill="none"/><path d="M110 20Q140 50 190 60M8 130Q60 150 90 190" stroke="#c3c9d4" stroke-width="3" fill="none"/><path d="M0 0H200M0 100H200M0 0V200M100 0V200" stroke="#aab1be" stroke-width="2"/>`] },
     track: { side: ['#8c2f22', '#70241a'], pat: [200, 100, `${r(0, 0, 200, 100, '#c4513c')}${[[12, 22], [40, 70], [66, 34], [90, 84], [118, 18], [140, 60], [166, 32], [188, 78], [24, 48], [104, 52], [152, 88]].map(([x, y]) => c(x, y, 2.2, '#e07a62')).join('')}${[[30, 14], [76, 60], [130, 40], [176, 56], [56, 88]].map(([x, y]) => c(x, y, 2, '#9c3a29')).join('')}${r(0, 0, 200, 6, '#fff', 'opacity=".9"')}`] },
@@ -72,6 +82,12 @@
     if (real) { fill(0.25, mid - 0.9); fill(mid + 0.9, n - 0.25); } else for (let t = 0.7; t + 1 < n - 0.3; t += 2.2) spots.push(t);
     for (const t of spots) wins.push(`<svg x="${t * W / 2}" y="${-WALL + 0.32 * W}" width="${WW}" height="${WH}" viewBox="0 0 86 69" preserveAspectRatio="none">${view(u)}</svg>
       <rect x="${t * W / 2}" y="${-WALL + 0.32 * W}" width="${WW}" height="${WH}" rx="4" fill="none" stroke="${w.frame}" stroke-width="6"/><line x1="${t * W / 2 + WW / 2}" y1="${-WALL + 0.32 * W}" x2="${t * W / 2 + WW / 2}" y2="${-WALL + 0.32 * W + WH}" stroke="${w.frame}" stroke-width="4"/>`);
+    // 흐림 필터 없이 그라데이션만 써서 휴대폰에서도 가볍게
+    const g3 = LIGHT[bg] || LIGHT.day, wash = [.18, .5, .82].map(t => r(t * half - 48, -WALL, 96, WALL, `url(#${u}ws)`)).join('');
+    const shade = (id, x, y, dx) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${x + dx * 26.9}" y2="${y + 53.8}"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>`;
+    const strip = (a, b, dx) => p([a, b, [b[0] + dx * 67, b[1] + 33.6], [a[0] + dx * 67, a[1] + 33.6]]);
+    const pools = [[.28, .28], [.72, .28], [.28, .72], [.72, .72]].map(([x, y]) => `<ellipse cx="${(x - y) * half}" cy="${(x + y) * half / 2 - W / 4}" rx="${n * W * .22}" ry="${n * W * .11}" fill="url(#${u}pl)"/>`).join('');
+    const led = (a, b, color) => [[26, .1], [15, .2], [8, .45]].map(([w, o]) => `<path d="M${a}L${b}" stroke="${color}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round"/>`).join('') + `<path d="M${a}L${b}" stroke="#fff6e0" stroke-width="2.4"/>`;
     const mirW = Math.min(half - 0.6 * W, 2.6 * W), sg = `x="${half - 0.35 * W}" y="${-WALL + 0.62 * W}" text-anchor="end" font-family="Black Han Sans, sans-serif" font-size="${0.34 * W}"`;
     const wallG = (o, k, inner, over) => `<g transform="matrix(1,${k},0,1,${o[0]},${o[1]})">${w.pat ? r(0, -WALL, half, WALL, `url(#${u}wp)`) : ''}${inner}${r(0, -12, half, 12, w.skirt)}${over || ''}</g>`;
     const room = [top, right, bottom, left];
@@ -82,16 +98,18 @@
           : `<pattern id="${u}fl" width="${f.pat[0]}" height="${f.pat[1]}" patternUnits="userSpaceOnUse" patternTransform="matrix(${W / 200},${W / 400},${-W / 200},${W / 400},0,${-W / 4 + g * W / 2})">${f.pat[2]}</pattern>`}
         <radialGradient id="${u}lit" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></radialGradient>
         <linearGradient id="${u}mir" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${w.mir[1]}" stop-opacity=".9"/><stop offset=".45" stop-color="${w.mir[0]}"/><stop offset=".5" stop-color="${w.mir[1]}"/><stop offset=".56" stop-color="${w.mir[0]}"/><stop offset="1" stop-color="${w.mir[1]}" stop-opacity=".9"/></linearGradient>
+        ${ends(u + 'ws', g3.lamp, { o: .5 * g3.k, at: ' cx=".5" cy="0" r=".5" gradientTransform="scale(1 1.7)"' })}${ends(u + 'pl', g3.lamp, { o: .42 * g3.k })}${shade(u + 'sl', ...left, 1)}${shade(u + 'sr', ...top, -1)}
       </defs>
       <polygon points="${p(wl)}" fill="url(#${u}wl)"/><polygon points="${p(wr)}" fill="url(#${u}wr)"/>
-      ${wallG(left, -0.5, wins.join(''), real && doorway(u, w, view, mid))}
+      ${wallG(left, -0.5, wins.join('') + wash, real && doorway(u, w, view, mid))}
       ${wallG(top, 0.5, `<rect x="${0.5 * W}" y="${-WALL + 0.24 * W}" width="${mirW}" height="${1.2 * W}" rx="6" fill="url(#${u}mir)" stroke="${w.mir[2]}" stroke-width="5"/>
-        ${n < 5 ? '' : `${w.glow ? `<text ${sg} fill="none" stroke="${w.glow}" stroke-width="9" opacity=".35">GYMRANK</text>` : ''}<text ${sg} fill="${w.sign}" ${w.glow ? '' : `stroke="#000" stroke-opacity=".18" stroke-width="1"`}>GYMRANK</text>`}`)}
-      <polyline points="${p([up(left, WALL), up(top, WALL), up(right, WALL)])}" fill="none" stroke="${w.trim}" stroke-width="5" stroke-linejoin="round"/>
+        ${n < 5 ? '' : `${w.glow ? `<text ${sg} fill="none" stroke="${w.glow}" stroke-width="9" opacity=".35">GYMRANK</text>` : ''}<text ${sg} fill="${w.sign}" ${w.glow ? '' : `stroke="#000" stroke-opacity=".18" stroke-width="1"`}>GYMRANK</text>`}${wash}`)}
+      <polyline points="${p([up(left, WALL), up(top, WALL), up(right, WALL)])}" fill="none" stroke="${w.trim}" stroke-width="5" stroke-linejoin="round"/>${g3.led ? led(up(left, WALL), up(top, WALL), g3.led[0]) + led(up(top, WALL), up(right, WALL), g3.led[1]) : ''}
       <line x1="0" y1="${top[1]}" x2="0" y2="${top[1] - WALL}" stroke="${w.trim}" stroke-width="2" opacity=".7"/>
       <polygon points="${p([left, bottom, [bottom[0], bottom[1] + 14], [left[0], left[1] + 14]])}" fill="${f.side[0]}"/>
       <polygon points="${p([bottom, right, [right[0], right[1] + 14], [bottom[0], bottom[1] + 14]])}" fill="${f.side[1]}"/>
       <polygon points="${p(room)}" fill="url(#${u}fl)"/><polygon points="${p(room)}" fill="url(#${u}lit)"/>
+      ${pools}<polygon points="${strip(left, top, 1)}" fill="url(#${u}sl)"/><polygon points="${strip(top, right, -1)}" fill="url(#${u}sr)"/>
       ${real ? mat(g) : ''}
     </svg>`;
   }

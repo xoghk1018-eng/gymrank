@@ -20,7 +20,7 @@
   ];
   // 방 꾸미기: 배경(벽)과 타일(바닥). 그림은 gym-room.js. 값 0 = 처음부터 가진 기본
   const DECOR = [
-    { id: 'day', cat: 'bg', name: '맑은 하늘', price: 0 }, { id: 'brick', cat: 'bg', name: '벽돌 창고', price: 100 },
+    { id: 'day', cat: 'bg', name: '프리미엄 짐', price: 0 }, { id: 'brick', cat: 'bg', name: '벽돌 창고', price: 100 },
     { id: 'forest', cat: 'bg', name: '숲속 통나무집', price: 150 }, { id: 'beach', cat: 'bg', name: '바닷가', price: 150 },
     { id: 'night', cat: 'bg', name: '네온 나이트', price: 250 }, { id: 'space', cat: 'bg', name: '우주 정거장', price: 300 },
     { id: 'rubber', cat: 'floor', name: '고무 바닥', price: 0 }, { id: 'wood', cat: 'floor', name: '원목 마루', price: 80 },
@@ -354,7 +354,13 @@
     return { html, hint, until: !html ? 0 : html.includes('<button') ? Infinity : now + NOTE_MS };
   }
 
-  const GymLogic = { note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  // 체육관을 볼 크기. 처음엔 바닥이 화면에 꽉 차게(벽 끝은 살짝 넘침), whole 이면 방 전체. room = 방 그림 크기
+  function openZoom(vw, vh, n, room, whole) {
+    const tall = (vh - 16) / room.h, all = Math.min((vw - 16) / room.w, tall);
+    return Math.min(1.3, whole ? all : Math.max(all, Math.min(tall, vw * 1.12 / (n * 96))));
+  }
+
+  const GymLogic = { openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();
