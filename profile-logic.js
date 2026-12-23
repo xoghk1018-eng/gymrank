@@ -56,54 +56,64 @@
   const opts = list => list.map(([id, name]) => ({ id, name }));
   const LOOK = {
     gender: opts([['male', '남자'], ['female', '여자']]),
-    skin: ['#f8dcc4', '#f0c39c', '#d9a066', '#b9784a', '#8d5532', '#5a3620'],
+    skin: ['#f3cdab', '#c98d5c', '#754327'], // 연한·중간·어두운 셋만 (2026-12-24 사용자)
     hair: opts([['layered', '레이어드 컷'], ['short', '짧은 머리'], ['twoblock', '투블럭'], ['dandy', '가르마'], ['slick', '포마드'], ['buzz', '반삭'], ['spiky', '삐죽 머리'], ['perm', '곱슬 파마'],
       ['bob', '단발'], ['long', '긴 생머리'], ['ponytail', '포니테일'], ['bun', '똥머리'], ['pigtails', '양갈래'], ['bald', '민머리']]),
     hairColor: ['#2a211c', '#0e0e10', '#6b4226', '#a8743f', '#e2c27a', '#b7472a', '#c9c9cf', '#4c6ef5'],
-    outfit: opts([['tank-shorts', '민소매 + 반바지'], ['tee-shorts', '반팔 + 반바지']]), // 헬스인 옷만 (2026-12-23 사용자). 없앤 옷은 normLook 이 반팔 + 반바지로 바꾼다
+    upper: opts([['tee', '반팔'], ['hoodie', '후드티'], ['wind', '바람막이']]), // 윗옷·바지를 따로 (2026-12-24 사용자). 예전 한 벌(outfit)은 normLook 이 나눈다
+    lower: opts([['shorts', '반바지'], ['pants', '긴바지']]),
     top: ['#b9b9c0', '#f8f9fa', '#212529', '#5b2333', '#3b5bdb', '#e03131', '#2f9e44', '#f08c00', '#ae3ec9', '#66d9e8'],
     bottom: ['#4a6d9c', '#3a4a63', '#24272d', '#495057', '#1c3a6e', '#f8f9fa', '#7a5a3a', '#2b8a3e', '#c2255c', '#adb5bd'],
     // 얼굴은 부위별로 고른다 (2026-12-19 사용자 "얼굴형도 여러 가지, 부위별로 + 랜덤 조합")
     faceShape: opts([['oval', '달걀형'], ['round', '동글'], ['vline', '갸름'], ['square', '각진 턱'], ['chubby', '통통 볼']]),
-    eyes: opts([['round', '동그란 눈'], ['almond', '또렷한 눈'], ['smile', '웃는 눈'], ['sleepy', '졸린 눈'], ['sharp', '날카로운 눈'], ['dot', '점 눈'], ['none', '없음']]),
+    eyes: opts([['round', '동그란 눈'], ['big', '왕눈'], ['almond', '또렷한 눈'], ['smile', '웃는 눈'], ['sleepy', '졸린 눈'], ['sharp', '고양이 눈'], ['droopy', '강아지 눈']]),
     brows: opts([['soft', '부드러운'], ['straight', '일자'], ['thick', '진한'], ['angry', '올라간'], ['worried', '처진'], ['none', '없음']]),
     nose: opts([['small', '작은 코'], ['round', '동그란 코'], ['high', '오똑한 코']]),
     mouth: opts([['smile', '미소'], ['grin', '활짝'], ['flat', '무표정'], ['o', '놀란 입'], ['smirk', '씩'], ['cat', '고양이 입'], ['none', '없음']]),
-    glasses: opts([['none', '없음'], ['glasses', '뿔테 안경'], ['round', '동그란 안경'], ['sunglasses', '선글라스']]),
+    glasses: opts([['none', '없음'], ['glasses', '뿔테 안경'], ['round', '동그란 안경'], ['sunglasses', '각진 선글라스']]),
+    ear: opts([['none', '없음'], ['headset', '헤드셋'], ['buds', '무선 이어폰'], ['wired', '줄 이어폰']]),
   };
-  const CHOICE = ['gender', 'hair', 'outfit', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses'];
+  const CHOICE = ['gender', 'hair', 'upper', 'lower', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear'];
+  const COLOR_NAME = { '#f3cdab': '연한 피부', '#c98d5c': '중간 피부', '#754327': '어두운 피부' };
   const DEFAULT_LOOK = {
-    gender: 'male', skin: '#f0c39c', hair: 'short', hairColor: '#2a211c', outfit: 'tee-shorts', top: '#3b5bdb', bottom: '#24272d',
-    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none',
+    gender: 'male', skin: '#f3cdab', hair: 'short', hairColor: '#2a211c', upper: 'tee', lower: 'shorts', top: '#3b5bdb', bottom: '#24272d',
+    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none',
   };
   // 예전 얼굴(face) 하나짜리 값 → 새 부위 (새 값이 없을 때만)
   const OLD_FACE = {
-    none: { eyes: 'none', brows: 'none', mouth: 'none' },
+    none: { eyes: 'round', brows: 'none', mouth: 'none' },
     smile: { eyes: 'round', brows: 'soft', mouth: 'smile' },
     calm: { eyes: 'round', brows: 'straight', mouth: 'flat' },
     cool: { eyes: 'round', brows: 'straight', mouth: 'smile', glasses: 'sunglasses' },
   };
   const isColor = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 
+  // 예전 피부색 → 셋 중 가장 가까운 것
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const nearSkin = c => { const a = rgb(c), far = s => rgb(s).reduce((t, v, i) => t + (v - a[i]) ** 2, 0); return LOOK.skin.reduce((m, s) => (far(s) < far(m) ? s : m)); };
+  // 예전 한 벌 이름('hoodie-jeans') → 윗옷·바지
+  const oldWear = o => { const [u, l] = typeof o === 'string' && /^[a-z]+-[a-z]+$/.test(o) ? o.split('-') : []; return { upper: { hoodie: 'hoodie', varsity: 'wind' }[u] || 'tee', lower: l && l !== 'shorts' ? 'pants' : 'shorts' }; };
+
   function normLook(raw) {
     const r = raw && typeof raw === 'object' ? raw : {}, out = {};
-    const base = { ...DEFAULT_LOOK, ...(OLD_FACE[r.face] || {}) };
+    const base = { ...DEFAULT_LOOK, ...(OLD_FACE[r.face] || {}), ...oldWear(r.outfit) };
     for (const k of Object.keys(DEFAULT_LOOK)) {
       const v = r[k];
       if (CHOICE.includes(k)) out[k] = LOOK[k].some(o => o.id === v) ? v : base[k];
       else out[k] = isColor(v) ? v.toLowerCase() : base[k];
     }
+    out.skin = nearSkin(isColor(raw && raw.skin) ? raw.skin : out.skin);
     return out;
   }
 
   // 랜덤 얼굴: 서로 어울리게 미리 맞춰 둔 조합 중 하나 (지금 얼굴은 빼고)
   const FACE_PRESETS = [
-    ['oval', 'round', 'soft', 'small', 'smile', 'none'],       // 순둥
+    ['oval', 'droopy', 'soft', 'small', 'smile', 'none'],      // 순둥
     ['round', 'round', 'soft', 'round', 'grin', 'none'],       // 해맑음
     ['vline', 'almond', 'straight', 'high', 'smirk', 'none'],  // 시크
     ['square', 'sharp', 'thick', 'high', 'flat', 'none'],      // 강인
     ['oval', 'smile', 'soft', 'small', 'grin', 'none'],        // 눈웃음
-    ['chubby', 'dot', 'soft', 'round', 'cat', 'none'],         // 귀요미
+    ['chubby', 'big', 'soft', 'round', 'cat', 'none'],         // 귀요미
     ['oval', 'sleepy', 'worried', 'small', 'o', 'none'],       // 졸림
     ['vline', 'sharp', 'angry', 'high', 'smirk', 'sunglasses'], // 터프
     ['round', 'almond', 'soft', 'small', 'smile', 'round'],    // 범생
@@ -119,27 +129,27 @@
   }
 
   // ---------- 만들기 화면 (2026-12-22): 아래 탭 → 부위 → 동그란 그림 ----------
-  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['skin']], ['옷', ['outfit', 'top', 'bottom']], ['소품', ['glasses']]].map(([name, parts]) => ({ name, parts }));
-  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', outfit: '옷 종류', top: '윗옷 색', bottom: '바지 색', glasses: '안경' };
-  const LOOK_PRESETS = { // 머리·머리색·옷·윗옷·바지·얼굴형·눈·눈썹·코·입·안경·피부
+  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['skin']], ['옷', ['upper', 'top', 'lower', 'bottom']], ['소품', ['glasses', 'ear']]].map(([name, parts]) => ({ name, parts }));
+  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', upper: '윗옷', top: '윗옷 색', lower: '바지', bottom: '바지 색', glasses: '안경', ear: '이어폰' };
+  const LOOK_PRESETS = { // 머리·머리색·윗옷·윗옷 색·바지·바지 색·얼굴형·눈·눈썹·코·입·안경·피부
     male: [
-      ['gym', '헬스인', 'short', '#0e0e10', 'tank-shorts', '#212529', '#24272d', 'square', 'sharp', 'thick', 'high', 'flat', 'none', '#d9a066'],
+      ['gym', '헬스인', 'short', '#0e0e10', 'tee', '#212529', 'shorts', '#24272d', 'square', 'sharp', 'thick', 'high', 'flat', 'none', '#c98d5c'],
     ],
     female: [
-      ['gym', '헬스인', 'ponytail', '#6b4226', 'tee-shorts', '#212529', '#24272d', 'oval', 'almond', 'soft', 'high', 'smile', 'none', '#d9a066'],
+      ['gym', '헬스인', 'ponytail', '#6b4226', 'tee', '#212529', 'shorts', '#24272d', 'oval', 'almond', 'soft', 'high', 'smile', 'none', '#c98d5c'],
     ],
   };
-  for (const g of Object.keys(LOOK_PRESETS)) LOOK_PRESETS[g] = LOOK_PRESETS[g].map(([id, name, hair, hairColor, outfit, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, skin]) =>
-    ({ id, name, look: { gender: g, skin, hair, hairColor, outfit, top, bottom, faceShape, eyes, brows, nose, mouth, glasses } }));
+  for (const g of Object.keys(LOOK_PRESETS)) LOOK_PRESETS[g] = LOOK_PRESETS[g].map(([id, name, hair, hairColor, upper, top, lower, bottom, faceShape, eyes, brows, nose, mouth, glasses, skin]) =>
+    ({ id, name, look: { gender: g, skin, hair, hairColor, upper, lower, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, ear: 'none' } }));
   const presetOf = look => (LOOK_PRESETS[look.gender].find(p => Object.keys(p.look).every(k => p.look[k] === look[k])) || {}).id || null;
   // 주사위(전체): 성별·피부는 두고 머리·얼굴·옷·색을 새로
   function randomLook(rand = Math.random, cur = DEFAULT_LOOK) {
     const one = (list, not) => { const l = list.filter(x => x !== not); return l[Math.min(l.length - 1, Math.floor(rand() * l.length))]; }, ids = k => LOOK[k].map(o => o.id);
-    return { ...cur, ...randomFace(rand, cur), hair: one(ids('hair').filter(h => h !== 'bald'), cur.hair), hairColor: one(LOOK.hairColor.slice(0, 5)), outfit: one(ids('outfit')), top: one(LOOK.top), bottom: one(LOOK.bottom) };
+    return { ...cur, ...randomFace(rand, cur), hair: one(ids('hair').filter(h => h !== 'bald'), cur.hair), hairColor: one(LOOK.hairColor.slice(0, 5)), upper: one(ids('upper')), lower: one(ids('lower')), ear: rand() < 0.3 ? one(ids('ear')) : 'none', top: one(LOOK.top), bottom: one(LOOK.bottom) };
   }
   // 동그란 그림표(human/thumbs-m.webp, thumbs-f.webp): 이 순서대로 왼쪽 위부터 채운다. blender/human/thumbs.html 로 찍는다
   const THUMB_COLS = 9;
-  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'hair', 'outfit'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
+  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear', 'hair', 'upper', 'lower'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
   function thumbAt(g, key, id) {
     const list = thumbs(g), i = list.findIndex(([k, v]) => k === key && v === id);
     return i < 0 ? null : { col: i % THUMB_COLS, row: Math.floor(i / THUMB_COLS), cols: THUMB_COLS, rows: Math.ceil(list.length / THUMB_COLS) };
@@ -147,7 +157,7 @@
 
   // 카메라(세로 화각 30도): 화면 높이 h 에서 위 top, 아래 bottom 픽셀을 비우고, 높이 lo~hi 가 그 사이에 꼭 맞는 거리와 가운데 높이
   // 만들기 화면: 고르는 부위마다 얼마나 다가가는지와, 그때 보이는 높이 [아래, 위] (키 175cm 기준)
-  const LOOK_FACE = ['faceShape', 'eyes', 'brows', 'nose', 'glasses', 'hair', 'hairColor', 'skin'], LOOK_FRAME = { full: [-0.05, 2.52], face: [1.84, 2.56], mouth: [2.0, 2.4] };
+  const LOOK_FACE = ['faceShape', 'eyes', 'brows', 'nose', 'glasses', 'ear', 'hair', 'hairColor', 'skin'], LOOK_FRAME = { full: [-0.05, 2.52], face: [1.84, 2.56], mouth: [2.0, 2.4] };
   const lookZoom = part => part === 'mouth' ? 'mouth' : LOOK_FACE.includes(part) ? 'face' : 'full', lookFrame = zoom => LOOK_FRAME[zoom] || LOOK_FRAME.full;
   function fitView(h, top, bottom, lo, hi) {
     const f = Math.max(0.2, (h - top - bottom) / h), seen = (hi - lo) / f; // seen = 화면 전체에 보이는 높이
@@ -169,7 +179,7 @@
     return { tall: clamp(h / 175, 0.85, 1.15), wide: clamp(r3(wide), 0.85, 1.4), fat: r3(clamp(fat, -0.6, 1)), muscle: r3(clamp(muscle, 0, 1)) };
   }
 
-  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
+  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

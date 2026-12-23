@@ -1,7 +1,7 @@
 // 짐랭크 사실적인 캐릭터 (2026-12-22). char3d.js 의 동작(손·발이 갈 자리)을 그대로 받아 진짜 사람 뼈대를 움직인다.
 // 재료: human/*.bin.gz (만드는 법 blender/human/appexport.py). 좌표는 char3d.js 와 같다: z가 위, 앞 = -y.
 import {
-  BufferGeometry, BufferAttribute, Float32BufferAttribute, SkinnedMesh, Skeleton, Bone, Group, Mesh, TorusGeometry, CylinderGeometry, CircleGeometry,
+  BufferGeometry, BufferAttribute, Float32BufferAttribute, SkinnedMesh, Skeleton, Bone, Group, Mesh, TorusGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, BoxGeometry, TubeGeometry, ShapeGeometry, Shape, CatmullRomCurve3,
   MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, Texture, SRGBColorSpace, Color, DoubleSide, Vector2, Vector3, Matrix4, Quaternion,
 } from './vendor/three-lite.js';
 
@@ -138,10 +138,7 @@ export class Rig {
 // ---------- 고르는 값 → 재료 ----------
 const HAIR = { layered: 'layered', short: 'short', twoblock: 'twoblock', dandy: 'dandy', slick: 'slick', buzz: 'buzz', spiky: 'spiky', perm: 'perm', bob: 'bob', sidebob: 'sidebob', long: 'long', ponytail: 'ponytail', bun: 'bun', pigtails: 'pigtails', bald: null };
 export const hairFile = id => (id in HAIR ? HAIR[id] : 'short');
-const OUTFIT = { 'varsity-jeans': ['varsity', 'jeans'], 'tee-jeans': ['tee', 'jeans'], 'hoodie-jeans': ['hoodie', 'jeans'], 'tee-shorts': ['tee', 'shorts'], 'tank-shorts': ['tank', 'shorts'], 'tee-pants': ['tee', 'pants'], 'hoodie-joggers': ['hoodie', 'joggers'] };
-const HIDE = { tee: 1, tank: 2, hoodie: 4, varsity: 64, shorts: 8, pants: 16, jeans: 16, joggers: 32 };
-export const tuckCollar = (hair, top) => hair === 'long' && top === 'varsity'; // 긴 머리는 깃 바깥으로 내려온다: 머리를 뚫고 나오는 뒷깃은 안 그린다
-export const wearOf = id => OUTFIT[id] || OUTFIT['tee-shorts']; // 옷 종류 → [윗옷, 아래옷]
+const HIDE = { tee: 1, hoodie: 4, wind: 64, shorts: 8, pants: 16 };
 // 골지(목·손목·밑단)·주머니에 쓰는 짝색: 밝은 옷은 어둡게, 어두운 옷은 밝게
 export function trimColor(hex) { const c = new Color(hex), l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; return l > 0.05 ? c.multiplyScalar(0.34) : c.lerp(new Color(0.55, 0.56, 0.6), 0.45); }
 
@@ -161,8 +158,8 @@ const FOLD = `
 const BUMP = `
   { vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),r1=cross(sY,normal),r2=cross(normal,sX);float dt=dot(sX,r1);dt*=faceDirection;
     vec2 g=vec2(dFdx(cF),dFdy(cF))*1.42;normal=normalize(abs(dt)*normal-sign(dt)*(g.x*r1+g.y*r2)); }`;
-function cloth(m, U, { lite, part, top, seam, weave = 620 }) {
-  m.vertexColors = true; m.customProgramCacheKey = () => ['cloth', lite, part, top, seam, weave].join();
+function cloth(m, U, { lite, part, top, weave = 620 }) {
+  m.vertexColors = true; m.customProgramCacheKey = () => ['cloth', lite, part, top, weave].join();
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     const put = (k, a, b) => { s[k] = s[k].replace(a, a + b); };
@@ -171,18 +168,16 @@ function cloth(m, U, { lite, part, top, seam, weave = 620 }) {
     // 윗옷 밑단은 바지보다 조금 앞에 그린다: 숙이거나 앉아도 바지가 뚫고 나오지 않게
     if (top) put('vertexShader', '#include <project_vertex>', `
         { vec4 q = projectionMatrix * (mvPosition + vec4(0., 0., .008 * length(modelMatrix[0].xyz) * (1. - smoothstep(hem - .02, hem + .02, position.z)), 0.)); gl_Position.z = q.z / q.w * gl_Position.w; }`);
-    s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist; uniform float mid,chest,tuck; uniform vec2 side; uniform vec3 trim2; uniform sampler2D print; varying vec3 vP; ${part ? 'varying vec4 vPart;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
+    s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist; uniform float mid,chest; uniform vec2 side; uniform vec3 trim2; varying vec3 vP; ${part ? 'varying vec4 vPart;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
     if (part) {
       put('fragmentShader', '#include <color_fragment>', `
-        if(tuck>.5&&vPart.y>.02&&vP.y>mid+.005&&vP.z>chest+.1) discard;
         vec3 cC=mix(mix(diffuse,trim,vPart.x),tee,vPart.z);
-        { vec2 q=vec2((vP.x+.09)/.18,(vP.z-chest)/.10); if(vPart.z>.5&&vP.y<mid&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.) cC=mix(cC,vec3(.045,.05,.065),texture2D(print,q).r*.86); }
         diffuseColor.rgb=mix(cC,vec3(.5,.5,.52),vPart.w)*vColor.rgb;`);
       put('fragmentShader', '#include <roughnessmap_fragment>', '\n roughnessFactor=mix(roughnessFactor,.32,vPart.w);');
       put('fragmentShader', '#include <metalnessmap_fragment>', '\n metalnessFactor=vPart.w*.85;');
     }
     if (!part) put('fragmentShader', '#include <color_fragment>', `
-      { float sw=${top ? '.0' : seam ? '.0016' : '.013'},sd=abs(vP.y-side.x); if(sw>0.&&abs(vP.x)>side.y) diffuseColor.rgb=mix(diffuseColor.rgb,trim2*vColor.rgb,1.-smoothstep(sw-.0012,sw+.0012,sd)); }`);
+      { float sw=${top ? '.0' : '.013'},sd=abs(vP.y-side.x); if(sw>0.&&abs(vP.x)>side.y) diffuseColor.rgb=mix(diffuseColor.rgb,trim2*vColor.rgb,1.-smoothstep(sw-.0012,sw+.0012,sd)); }`);
     if (lite) return; // 체육관처럼 작게 보일 때는 색만
     put('fragmentShader', '#include <normal_fragment_maps>', FOLD + (part ? `
       cF*=1.-.8*vPart.y; cF*=1.-vPart.w;
@@ -201,9 +196,15 @@ function skinShade(m) {
   };
 }
 // 머리: 매끈한 한 덩어리(blender/human/hairsolid.py). 뿌리는 조금 짙고 끝으로 갈수록 밝고, 둥근 윤기 띠가 은은하게 돈다. vUv.y = 뿌리 0 → 끝 1
-function strands(m) {
-  m.defines = { ...m.defines, USE_UV: '' }; m.customProgramCacheKey = () => 'strands';
+function strands(m, lite) {
+  m.defines = { ...m.defines, USE_UV: '' }; m.customProgramCacheKey = () => 'strands' + lite;
   m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;');
+    s.fragmentShader = `varying vec3 vP;\n${NOISE}\n` + s.fragmentShader;
+    // 결: 정수리에서 아래로 흐르는 가는 줄. 작게 보일 때는 저절로 사라진다
+    if (!lite) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec2 hD=normalize(vP.xy-vec2(0.,.02)+1e-5); float hS=length(fwidth(vP)),hT=clamp(1.-hS*260.,0.,1.)*smoothstep(.2,.65,abs(normal.z)),hL=cN(vec3(hD*34.,vP.z*9.)),hM=cN(vec3(hD*78.,vP.z*14.)),cF=hL*.0011*hT;
+      diffuseColor.rgb*=1.+hT*((hL-.5)*.40+(hM-.5)*.12);` + BUMP);
     s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb*=mix(.78,1.14,smoothstep(0.,.9,vUv.y));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -212,7 +213,7 @@ function strands(m) {
 }
 // ---------- 연한 테두리 (2026-12-23) ----------
 // 같은 모양을 화면에서 조금 부풀려 몸 뒤에 한 번 더 그린다. 뒤로 물려 두어서 바깥 윤곽과 몸 앞의 팔처럼 떨어진 곳에만 선이 보인다
-export const hasLine = name => !['eyes', 'brow', 'lash'].includes(name);
+export const hasLine = name => !['eyes', 'brow', 'lash', 'wire'].includes(name);
 const LINE = 0x9a929c;
 function outline(U) {
   const m = new MeshBasicMaterial({ color: LINE, side: 1, toneMapped: false }); // 1 = 뒷면만
@@ -226,14 +227,6 @@ function outline(U) {
   };
   return m;
 }
-let printTex = null; // 안에 입은 티셔츠의 글자 (글꼴로 직접 찍음)
-function print() {
-  if (printTex) return printTex;
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fff'; x.textAlign = 'center';
-  x.font = '900 104px Arial Black, Arial, sans-serif'; x.fillText('GYM', 256, 104, 470); x.fillText('RANK', 256, 200, 470); x.font = '700 26px Arial, sans-serif'; x.fillText('T R A I N I N G   C L U B', 256, 240, 460);
-  printTex = new Texture(c); printTex.anisotropy = 4; printTex.needsUpdate = true; return printTex;
-}
-
 // 100장 이상 재서 절반이 넘게 느리면(초당 20장 아래) 휴대폰이 힘들어하는 것
 export function tooSlow(ms) { if (ms.length < 100) return false; const s = [...ms].sort((a, b) => a - b); return s[s.length >> 1] > 50; }
 
@@ -286,28 +279,54 @@ export function studioLight(mode, orbit) {
   const dir = (a, e) => [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)], t = orbit.target;
   return { key: dir(view - (iso ? 1.2 : 0.95), iso ? 0.85 : 0.7), rim: dir(view + 2.45, 0.5), at: iso ? [0, 0, 0.8] : near ? [t.x, t.y, t.z] : [0, 0, 1.2], half: iso ? 2.4 : near ? Math.max(0.7, orbit.dist * 0.42) : 2.3, bias: near ? 0.004 : 0.012 };
 }
+// ---------- 안경테 (2026-12-24): 바깥선과 안선 사이를 두툼한 판으로. 점은 [바깥쪽+, 위+], 미터 ----------
+export const RIMS = {
+  glasses: { round: 0.007, thick: 0.0044, arm: 0.0062, z: 0.0105, outer: [[-0.0235, 0.0195], [0.0285, 0.0205], [0.0245, -0.0195], [-0.0195, -0.0195]], inner: [[-0.0195, 0.0145], [0.0245, 0.0150], [0.0212, -0.0168], [-0.0166, -0.0168]] },
+  sunglasses: { round: 0.0016, thick: 0.0052, arm: 0.0095, z: 0.0085, outer: [[-0.0240, 0.0165], [0.0300, 0.0185], [0.0315, 0.0060], [0.0225, -0.0200], [-0.0120, -0.0200], [-0.0240, -0.0040]], inner: [[-0.0195, 0.0112], [0.0252, 0.0125], [0.0262, 0.0050], [0.0192, -0.0165], [-0.0098, -0.0165], [-0.0195, -0.0032]] },
+};
+export function rimOf(kind) {
+  const K = RIMS[kind] || RIMS.glasses, soft = (L, r) => L.flatMap((p, i) => { // 모서리를 r 만큼 둥글린다
+    const a = L[(i + L.length - 1) % L.length], b = L[(i + 1) % L.length], to = q => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), t = Math.min(0.45, r / l); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }, A = to(a), B = to(b);
+    return Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [0, 1].map(c => (1 - t) ** 2 * A[c] + 2 * t * (1 - t) * p[c] + t * t * B[c]); });
+  });
+  return { ...K, outer: soft(K.outer, K.round), inner: soft(K.inner, K.round * 0.85) };
+}
+function flat(tris) { const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(tris.flat(2), 3)); g.computeVertexNormals(); return g; }
+const quad = (a, b, c, d) => [[a, b, c], [a, c, d]];
+function slab(outer, inner, th, sx) { // 테 한쪽. 앞 가장자리는 살짝 깎아 빛이 걸린다
+  const T = [], n = outer.length, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], P = (p, y) => [p[0] * sx, y, p[1]];
+  const prof = i => [P(outer[i], th / 2), P(outer[i], -th * 0.2), P(mix(outer[i], inner[i], 0.22), -th / 2), P(mix(outer[i], inner[i], 0.8), -th / 2), P(inner[i], -th * 0.25), P(inner[i], th / 2)];
+  for (let i = 0; i < n; i++) { const a = prof(i), b = prof((i + 1) % n); for (let k = 0; k < 6; k++) { const m = (k + 1) % 6; T.push(...(sx > 0 ? quad(a[k], b[k], b[m], a[m]) : quad(a[k], a[m], b[m], b[k]))); } }
+  return flat(T);
+}
+function strap(pts, w, t) { // 납작한 띠 (앞뒤 폭 w, 두께 t)
+  const T = [], prof = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, p = pts[i]; return [[-0.5, 0.2], [-0.36, 0.5], [0.36, 0.5], [0.5, 0.2], [0.5, -0.5], [-0.5, -0.5]].map(([u, v]) => [p.x + nx * v * t, p.y + u * w, p.z + nz * v * t]); };
+  for (let i = 0; i + 1 < pts.length; i++) { const a = prof(i), b = prof(i + 1); for (let k = 0; k < 6; k++) { const m = (k + 1) % 6; T.push(...quad(a[k], a[m], b[m], b[k])); } }
+  return flat(T);
+}
 export class Human {
   constructor(lite = false) {
     this.light = studioLight; this.lite = lite; this.group = new Group(); this.meshes = {}; this.keys = {};
     const std = o => new MeshStandardMaterial(o), M = this.M = {
       skin: std({ roughness: 0.62, vertexColors: true }), eye: std({ roughness: 0.18 }), brow: std({ roughness: 0.8, side: DoubleSide }), lash: std({ color: 0x1d1512, roughness: 0.8, side: DoubleSide }),
-      shoe: std({ roughness: 0.55 }), top: std({ roughness: 0.85, side: DoubleSide }), varsity: std({ roughness: 0.92, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), jeans: std({ roughness: 0.9, side: DoubleSide }), hair: std({ roughness: 0.8 }),
-      band: std({ roughness: 0.5, side: DoubleSide }), frame: std({ color: 0x1e1c22, roughness: 0.3 }), gold: std({ color: 0xcaa24a, roughness: 0.28, metalness: 0.9 }), lens: new MeshPhysicalMaterial({ color: 0xdfe9ff, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }), shades: new MeshPhysicalMaterial({ color: 0x0d0f14, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.94 }),
+      shoe: std({ roughness: 0.55 }), top: std({ roughness: 0.85, side: DoubleSide }), hoodie: std({ roughness: 0.92, side: DoubleSide }), wind: std({ roughness: 0.5, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), hair: std({ roughness: 0.8 }),
+      band: std({ roughness: 0.5, side: DoubleSide }), frame: std({ color: 0x1e1c22, roughness: 0.3 }), gold: std({ color: 0xcaa24a, roughness: 0.28, metalness: 0.9 }), lens: new MeshPhysicalMaterial({ color: 0xdfe9ff, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }), white: std({ color: 0xf4f4f6, roughness: 0.28 }), dark: std({ color: 0x23242a, roughness: 0.42 }), pad: std({ color: 0x141519, roughness: 0.9 }), steel: std({ color: 0xb9bcc4, roughness: 0.3, metalness: 0.85 }),
+      shades: new MeshPhysicalMaterial({ color: 0x0d0f14, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.94 }),
     };
-    const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), mid: { value: 0 }, chest: { value: 0 }, tuck: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() }, print: { value: null } };
+    const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() } };
     skinShade(M.skin);
-    cloth(M.top, U, { lite, top: true }); cloth(M.varsity, U, { lite, top: true, part: true, weave: 380 }); cloth(M.bottom, U, { lite, weave: 700 }); cloth(M.jeans, U, { lite, weave: 900, seam: true });
+    cloth(M.top, U, { lite, top: true }); cloth(M.hoodie, U, { lite, top: true, part: true, weave: 380 }); cloth(M.wind, U, { lite, top: true, part: true, weave: 900 }); cloth(M.bottom, U, { lite, weave: 700 });
     this.L = { lineW: { value: V() }, mouth: { value: new Vector2() } }; M.line = outline(this.L);
-    strands(M.hair); M.hair.envMapIntensity = 0.4;
+    strands(M.hair, lite); M.hair.envMapIntensity = 0.4;
   }
   // 준비된 재료로 겉모습을 맞춘다 (바뀐 부분만 새로 만듦)
   set(look, shape, band = '#2f9e44') {
     const n = needs(look), P = ready.get(`human-${n.s}`), M = this.M, k = this.keys, T = x => ready.get(x);
     if (k.sex !== n.s) {
-      k.sex = n.s; k.face = k.body = k.top = k.bottom = k.hair = null; this.p = P; this.L.mouth.value.set(P.meta.mouthZ, P.meta.noseY);
+      k.sex = n.s; k.face = k.body = k.top = k.bottom = k.hair = k.ear = null; this.p = P; this.L.mouth.value.set(P.meta.mouthZ, P.meta.noseY);
       this.rig = new Rig(P.meta, shape); { // 주름이 모이는 곳: 팔꿈치, 겨드랑이, 허리, 무릎
         const U = this.U, r = P.meta.rest, h = k => V(...r[k][0]), z = P.meta.z0, H = P.meta.ht; U.hem.value = z + H * 0.585; U.elbow.value.copy(h('lowerarm_l')); U.wrist.value.copy(h('hand_l')); U.mid.value = h('spine_02').y; U.side.value.set(h('thigh_l').y, Math.abs(h('thigh_l').x) + 0.03); U.chest.value = z + H * 0.705;
-        const at = (i, p, q) => U.bend.value.set([p.x, p.y, p.z, q], i * 4); at(0, h('lowerarm_l'), 0.085); const s = h('upperarm_l'); s.z -= 0.09; s.x *= 0.95; at(1, s, 0.07); at(2, V(0.09, U.mid.value, z + H * 0.6), 0.10); at(3, h('calf_l'), 0.09); if (!U.print.value && typeof document !== 'undefined') U.print.value = print();
+        const at = (i, p, q) => U.bend.value.set([p.x, p.y, p.z, q], i * 4); at(0, h('lowerarm_l'), 0.085); const s = h('upperarm_l'); s.z -= 0.09; s.x *= 0.95; at(1, s, 0.07); at(2, V(0.09, U.mid.value, z + H * 0.6), 0.10); at(3, h('calf_l'), 0.09);
       } this.base = P.pos('body.p');
       const sz = this.rig.shM.z + 0.035; let y = 0; for (let i = 0; i < this.base.length; i += 3) if (Math.abs(this.base[i + 2] - sz) < 0.012 && Math.abs(this.base[i]) < 0.06) y = Math.max(y, this.base[i + 1]); this.rig.trap = [0, y + 0.02, sz];
       this.bones = P.meta.bones.map(() => { const b = new Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new Skeleton(this.bones, P.meta.bones.map(() => new Matrix4()));
@@ -317,16 +336,16 @@ export class Human {
     this.rig.setShape(shape); this.wrist(band);
     M.skin.color.copy(lin(look.skin)); const av = lin(SKIN[n.s]); for (const c of ['r', 'g', 'b']) M.skin.color[c] = Math.min(1.25, M.skin.color[c] / av[c]) * { r: 0.98, g: 0.88, b: 0.83 }[c];
     M.skin.emissive.copy(lin(look.skin)).multiply(new Color(0.075, 0.035, 0.028)); // 살빛이 은은히 비쳐 그늘이 부드럽다
-    M.top.color.set(look.top); M.varsity.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); this.U.trim2.value.copy(stripeColor(look.bottom)); M.jeans.color.set(look.bottom).multiplyScalar(1.35).addScalar(0.012); 
+    for (const m of [M.top, M.hoodie, M.wind]) m.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); this.U.trim2.value.copy(stripeColor(look.bottom));
     M.hair.color.copy(lin(look.hairColor)).multiplyScalar(0.72).addScalar(0.002); M.brow.color.copy(lin(look.hairColor)).multiplyScalar(0.8).addScalar(0.006);
-    const face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join(), [top, bot] = wearOf(look.outfit), newFace = face !== k.face;
+    const face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join(), top = HIDE[look.upper] ? look.upper : 'tee', bot = HIDE[look.lower] ? look.lower : 'shorts', newFace = face !== k.face;
     if (newFace) { k.face = face; this.buildFace(look); }
     if (newFace || k.body !== top + bot) { k.body = top + bot; this.buildBody(HIDE[top] | HIDE[bot], ['top.' + top, 'bot.' + bot].map(q => P.get(q + '.t'))); }
-    this.U.tuck.value = tuckCollar(n.h, top) ? 1 : 0;
-    if (k.top !== top) { k.top = top; this.part('top', 'top.' + top, top === 'varsity' ? M.varsity : M.top); }
-    if (k.bottom !== bot) { k.bottom = bot; this.part('bottom', 'bot.' + bot, bot === 'jeans' ? M.jeans : M.bottom); }
+    if (k.top !== top) { k.top = top; this.part('top', 'top.' + top, M[top] || M.top); }
+    if (k.bottom !== bot) { k.bottom = bot; this.part('bottom', 'bot.' + bot, M.bottom); }
     if (newFace || k.hair !== n.h) { k.hair = n.h; this.buildHair(n.h && ready.get(`hair-${n.h}-${n.s}`)); }
     if (newFace || k.glasses !== look.glasses) { k.glasses = look.glasses; this.buildGlasses(look.glasses); }
+    const ear = [look.ear, n.h, top].join(); if (newFace || k.ear !== ear) { k.ear = ear; this.buildEar(look.ear); }
   }
   drop(name) { const m = this.meshes[name]; if (m) { if (m.userData.edge) this.group.remove(m.userData.edge); this.group.remove(m); m.geometry.dispose(); delete this.meshes[name]; } }
   skinned(name, g, mat) {
@@ -364,6 +383,8 @@ export class Human {
     for (let i = 0; i < b.length; i += 3) if (Math.abs(this.base[i + 2] - z) < 0.045 && this.base[i + 1] < ey + 0.035 && Math.abs(this.base[i]) < 0.075) { from.push(this.base[i], this.base[i + 1], this.base[i + 2]); mv.push(move[i], move[i + 1], move[i + 2]); }
     // 눈알은 모양이 안 변하게 양쪽을 통째로 옮긴다
     for (const sx of [-1, 1]) { const c = [0, 0, 0]; let n = 0; for (let i = 0; i < from.length; i += 3) if (from[i] * sx > 0.015 && from[i] * sx < 0.05 && Math.abs(from[i + 2] - z) < 0.02) { n++; for (let q = 0; q < 3; q++) c[q] += mv[i + q]; } for (let i = 0; i < eye.length; i += 3) if (eye[i] * sx > 0) for (let q = 0; q < 3; q++) eye[i + q] += c[q] / Math.max(1, n) * (q === 1 ? 0.5 : 0.8); }
+    const big = { big: 1.2, round: 1.05 }[look.eyes] || 1; // 왕눈은 눈동자도 크게
+    if (big > 1) for (const sx of [-1, 1]) { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < eye.length; i += 3) if (eye[i] * sx > 0) for (let q = 0; q < 3; q++) { lo[q] = Math.min(lo[q], eye[i + q]); hi[q] = Math.max(hi[q], eye[i + q]); } for (let i = 0; i < eye.length; i += 3) if (eye[i] * sx > 0) for (let q = 0; q < 3; q++) { const m = q === 1 ? lo[1] : (lo[q] + hi[q]) / 2; eye[i + q] = m + (eye[i + q] - m) * big; } }
     this.part('eyes', 'eyes', this.M.eye, eye);
     // 눈썹: 고른 모양대로 굵기와 기울기를 바꾼다 (안쪽 끝이 처지면 화나 보인다). TILT = 이 얼굴의 눈썹을 순하게 편 만큼
     const brow = follow(P.pos('brow.p'), from, mv, 6), fem = this.rig.fem, [bz, tilt, lift] = { soft: [0.68, 0.03, 0.001], straight: [0.66, 0.13, 0.001], thick: [1.1, 0.04, 0], angry: [0.9, -0.16, -0.0015], worried: [0.68, 0.28, 0.0015] }[look.brows] || [0.68, 0.03, 0.001];
@@ -413,16 +434,80 @@ export class Human {
     if (kind === 'none' || !kind) return;
     const G = this.glass = new Group(), M = this.M, pos = this.meshes.eyes.geometry.attributes.position, c = V(); let n = 0, front = 9;
     for (let i = 0; i < pos.count; i++) if (pos.getX(i) > 0) { c.x += pos.getX(i); c.z += pos.getZ(i); n++; front = Math.min(front, pos.getY(i)); }
-    c.divideScalar(n); const [r, tube, flat, fm, lm] = { round: [0.0215, 0.0009, 1, M.gold, M.lens], sunglasses: [0.025, 0.0016, 0.8, M.frame, M.shades] }[kind] || [0.0235, 0.0016, 0.82, M.frame, M.lens], y = front - 0.011;
-    const add = (g, m) => { const o = new Mesh(g, m); o.castShadow = false; G.add(o); return o; }, bar = (a, b, t) => { const d = b.clone().sub(a), o = add(new CylinderGeometry(t, t, d.length(), 8), fm); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
+    c.divideScalar(n); const y = front - 0.011, add = (g, m) => { const o = new Mesh(g, m); o.castShadow = false; G.add(o); return o; };
     let ear = 0; for (let i = 0; i < this.body.length; i += 3) if (Math.abs(this.body[i + 2] - c.z) < 0.012) ear = Math.max(ear, this.body[i]);
-    for (const sx of [-1, 1]) {
-      const e = V(sx * Math.max(c.x, r + 0.008), y, c.z - 0.002), t = add(new TorusGeometry(r, tube, 8, 40), fm), l = add(new CircleGeometry(r, 40), lm);
-      for (const o of [t, l]) { o.position.copy(e); o.rotation.set(Math.PI / 2, sx * 0.12, 0); o.scale.set(1.08, flat, 1); }
-      bar(V(e.x + sx * r * 1.06, y + 0.003, c.z + 0.004), V(sx * (ear * 0.97), y + 0.095, c.z + 0.006), tube);
+    const bar = (a, b, t, fm) => { const d = b.clone().sub(a), o = add(new CylinderGeometry(t, t, d.length(), 8), fm); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
+    if (kind === 'round') {
+      const r = 0.0215, ex = Math.max(c.x, r + 0.008);
+      for (const sx of [-1, 1]) {
+        for (const o of [add(new TorusGeometry(r, 0.0011, 8, 40), M.gold), add(new CircleGeometry(r, 40), M.lens)]) { o.position.set(sx * ex, y, c.z - 0.002); o.rotation.set(Math.PI / 2, sx * 0.12, 0); o.scale.set(1.08, 1, 1); }
+        bar(V(sx * (ex + r * 1.06), y + 0.003, c.z + 0.004), V(sx * ear * 0.97, y + 0.095, c.z + 0.006), 0.0011, M.gold);
+      }
+      const ix = ex - r * 1.05; bar(V(-ix, y, c.z + 0.004), V(ix, y, c.z + 0.004), 0.0011, M.gold);
+    } else { // 두툼한 판을 깎은 테 + 납작한 다리
+      const { outer, inner, thick, arm, z } = rimOf(kind), lens = kind === 'sunglasses' ? M.shades : M.lens, ex = Math.max(c.x, -Math.min(...outer.map(p => p[0])) + 0.0065), out = Math.max(...outer.map(p => p[0]));
+      for (const sx of [-1, 1]) {
+        const g = new Group(); g.position.set(sx * ex, y, c.z - 0.002); g.rotation.z = -sx * -0.1; G.add(g);
+        const f = new Mesh(slab(outer, inner, thick, sx), M.frame), l = new Mesh(new ShapeGeometry(new Shape(inner.map(p => new Vector2(p[0] * sx, p[1])))), lens); l.rotation.x = Math.PI / 2; g.add(f, l);
+        const a = V(sx * (ex + out * 0.985 - 0.001), y + out * 0.1 + 0.001, c.z - 0.002 + z), b = V(sx * ear * 0.985, y + 0.1, c.z + 0.007), d = b.clone().sub(a), o = add(new BoxGeometry(0.0034, d.length(), arm), M.frame), Y = d.clone().normalize(), X1 = new Vector3().crossVectors(Y, V(0, 0, 1)).normalize();
+        o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(X1, Y, new Vector3().crossVectors(X1, Y)));
+      }
+      const ix = ex + Math.min(...inner.map(p => p[0])), m = add(new BoxGeometry(ix * 2 + 0.004, thick * 0.9, 0.0062), M.frame); m.position.set(0, y - ix * 0.1, c.z - 0.002 + z * 0.75);
     }
-    const ix = Math.max(c.x, r + 0.008) - r * 1.05; bar(V(-ix, y, c.z + 0.004), V(ix, y, c.z + 0.004), tube);
     G.matrixAutoUpdate = false; this.group.add(G);
+  }
+  // 헤드셋·무선 이어폰·줄 이어폰: 귀 자리를 몸에서 재고, 헤드셋은 머리카락 위로 얹는다
+  buildEar(kind) {
+    if (this.ear) { this.group.remove(this.ear); this.ear.traverse(o => o.geometry && o.geometry.dispose()); this.ear = null; } this.drop('wire');
+    if (kind === 'none' || !kind) return;
+    const b = this.body, M = this.M, ez = this.p.meta.eyeZ, G = this.ear = new Group(), add = (g, m, p) => { const o = new Mesh(g, m); o.castShadow = true; if (p) o.position.copy(p); G.add(o); return o; };
+    let ex = 0; for (let i = 0; i < b.length; i += 3) if (Math.abs(b[i + 2] - ez + 0.015) < 0.03) ex = Math.max(ex, b[i]);
+    const e = V(); let n = 0; for (let i = 0; i < b.length; i += 3) if (Math.abs(b[i + 2] - ez + 0.015) < 0.045 && b[i] > ex - 0.012) { e.y += b[i + 1]; e.z += b[i + 2]; n++; } e.multiplyScalar(1 / n); e.x = ex;
+    const hair = this.meshes.hair && this.meshes.hair.geometry.attributes.position.array;
+    if (kind === 'headset') {
+      // 머리띠: 정수리 쪽 단면의 가장 바깥을 재서 매끈하게 두른다
+      const cz = e.z, S = 24, R = new Float32Array(S + 1); let cup = ex;
+      for (const p of [b, hair]) if (p) for (let i = 0; i < p.length; i += 3) {
+        const dy = Math.abs(p[i + 1] - e.y), z = p[i + 2] - cz; if (dy < 0.03 && Math.abs(z) < 0.03) cup = Math.max(cup, Math.abs(p[i]));
+        if (dy < 0.016 && z > 0) { const a = Math.atan2(z, Math.abs(p[i])) / (Math.PI / 2) * S, r = Math.hypot(p[i], z); for (const q of [Math.floor(a), Math.ceil(a)]) R[q] = Math.max(R[q], r); }
+      }
+      cup = Math.min(cup, ex + 0.022); for (let i = 1; i <= S; i++) if (!R[i]) R[i] = R[i - 1] || cup;
+      const top = Math.max(...R.slice(S - 4)) + 0.007, side = Math.max(cup + 0.010, ...R.slice(4, 14).map((r, i) => r * Math.cos((i + 4) / S * Math.PI / 2)).map(x => x + 0.007)), pts = [];
+      for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40, c = Math.cos(a), q = Math.sin(a); pts.push(V(Math.sign(c) * Math.abs(c) ** 0.8 * side, e.y, cz + q ** 0.8 * top)); }
+      add(strap(pts, 0.013, 0.0042), M.dark); add(strap(pts.slice(9, 32).map(p => V(p.x * 0.975, p.y, cz + (p.z - cz) * 0.975)), 0.015, 0.004), M.pad);
+      for (const sx of [-1, 1]) { const C = (r, h, x, m, k = 1.18) => { const o = add(new CylinderGeometry(r, r, h, 32), m, V(sx * x, e.y, cz)); o.rotation.z = Math.PI / 2; o.scale.x = k; return o; };
+        const x = cup - 0.002; C(0.029, 0.013, x, M.pad); C(0.0305, 0.011, x + 0.011, M.dark); C(0.024, 0.0025, x + 0.0172, M.steel); C(0.0195, 0.003, x + 0.0176, M.dark); }
+    } else {
+      // 귓구멍: 귀 가운데에서 조금 앞, 귓바퀴보다 안쪽
+      let ox = 0; const at = V(ex - 0.010, e.y - 0.010, e.z - 0.004); for (let i = 0; i < b.length; i += 3) if (Math.hypot(b[i + 1] - at.y, b[i + 2] - at.z) < 0.009) ox = Math.max(ox, b[i]); if (ox) at.x = ox + 0.002;
+      if (hair) { let h = 0; for (let i = 0; i < hair.length; i += 3) if (Math.hypot(hair[i + 1] - at.y, hair[i + 2] - at.z) < 0.012) h = Math.max(h, hair[i]); if (h > at.x) at.x = Math.min(h + 0.001, at.x + 0.03); } // 귀를 덮는 머리면 머리카락 밖으로 보이게
+      for (const sx of [-1, 1]) {
+        const p = V(sx * at.x, at.y, at.z), o = add(new SphereGeometry(0.0078, 20, 14), M.white, p); o.scale.set(0.8, 1, 1.05);
+        const s = add(new CylinderGeometry(0.0033, 0.0029, kind === 'buds' ? 0.027 : 0.013, 14), M.white, p.clone().add(V(sx * 0.002, -0.0045, kind === 'buds' ? -0.0145 : -0.009))); s.rotation.x = Math.PI / 2 + 0.16;
+        if (kind === 'buds') { const t = add(new SphereGeometry(0.003, 12, 8), M.steel, p.clone().add(V(sx * 0.002, -0.0066, -0.028))); t.scale.z = 0.5; const d = add(new SphereGeometry(0.0032, 12, 8), M.pad, p.clone().add(V(sx * 0.0055, -0.0015, 0.001))); d.scale.x = 0.3; }
+      }
+      if (kind === 'wired') this.wire(at);
+    }
+    G.matrixAutoUpdate = false; this.group.add(G);
+  }
+  // 줄: 두 귀에서 내려와 가슴에서 만나 한 줄로 허리까지. 옷 겉면을 따라가고 가까운 옷과 같이 움직인다
+  wire(at) {
+    const g = this.meshes.top.geometry, P = g.attributes.position.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, { z0, ht } = this.p.meta, I = this.rig.i, b = this.body, jz = z0 + ht * 0.735, neck = this.rig.h.neck_01, hem = z0 + ht * 0.53;
+    const T = g.index.array, on = (x, z) => { // (x, z) 앞에서 쏜 선이 처음 닿는 옷
+      let y = 9, k = -1; for (let t = 0; t < T.length; t += 3) { const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3, D = (P[b + 2] - P[c + 2]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 2] - P[c + 2]); if (Math.abs(D) < 1e-12) continue;
+        const u = ((P[b + 2] - P[c + 2]) * (x - P[c]) + (P[c] - P[b]) * (z - P[c + 2])) / D, v = ((P[c + 2] - P[a + 2]) * (x - P[c]) + (P[a] - P[c]) * (z - P[c + 2])) / D, w = 1 - u - v; if (u < 0 || v < 0 || w < 0) continue;
+        const q = u * P[a + 1] + v * P[b + 1] + w * P[c + 1]; if (q < y && q < neck.y) { y = q; k = (u > v && u > w ? a : v > w ? b : c) / 3; } } return k < 0 ? null : { y: y - 0.0035, k }; };
+    const skin = (x, z) => { let y = 9; for (let i = 0; i < b.length; i += 3) if (Math.hypot(b[i] - x, b[i + 2] - z) < 0.016) y = Math.min(y, b[i + 1]); return y; };
+    const lines = [-1, 1].map(sx => { const L = [V(sx * (at.x + 0.002), at.y - 0.006, at.z - 0.015)], a = L[0], z1 = neck.z + 0.012; L.push(V(sx * (at.x * 0.93), at.y - 0.012, (a.z * 1.3 + z1 * 0.7) / 2));
+      for (let i = 0; i <= 8; i++) { const t = i / 8, z = z1 + (jz - z1) * t, x = sx * (0.052 * (1 - t) ** 0.8 + 0.0008), o = on(x, z), s = skin(x, z); L.push(V(x, Math.min(o ? o.y : 9, s < 8 ? s - 0.004 : 9, 0.5), z)); } return L; });
+    let ly = 0; lines.push(Array.from({ length: 19 }, (_, i) => { const t = i / 18, z = jz + (hem - jz) * t, x = 0.09 * t * t, o = on(x, z); ly = o ? o.y : ly + 0.014; return V(x, ly, z); }));
+    const pos = [], nor = [], idx = [], ji = [], wt = [];
+    lines.forEach((L, li) => { const sm = L.map((p, i) => (i > 1 && i < L.length - 1 ? V(p.x, (L[i - 1].y + p.y * 2 + L[i + 1].y) / 4, p.z) : p)); sm.forEach((p, i) => { p.y = Math.min(p.y, L[i].y); });
+      const t = new TubeGeometry(new CatmullRomCurve3(sm), 48, li === 2 ? 0.0017 : 0.0013, 6), q = t.attributes.position, m = pos.length / 3; pos.push(...q.array); nor.push(...t.attributes.normal.array); for (const x of t.index.array) idx.push(x + m);
+      for (let i = 0; i < q.count; i++) { const r = Math.floor(i / 7), c = sm.length && t.parameters.path.getPointAt(r / 48), o = on(c.x, c.z), u = clamp((c.z - neck.z + 0.01) / (at.z - 0.03 - neck.z), 0, 1);
+        if (u > 0 || !o) { ji.push(I.head, I.spine_03, 0, 0); const h = Math.round(u * 255); wt.push(h, 255 - h, 0, 0); } else for (let e = 0; e < 4; e++) { ji.push(J[o.k * 4 + e]); wt.push(W[o.k * 4 + e]); } }
+      t.dispose(); });
+    this.skinned('wire', this.geo(new Float32Array(pos), new Float32Array(nor), null, new Uint16Array(idx), new Uint8Array(ji), new Uint8Array(wt)), this.M.white);
   }
   // 등급 색 손목 밴드
   wrist(color) {
@@ -436,9 +521,9 @@ export class Human {
   }
   pose(...a) {
     const r = this.last = this.rig.solve(...a); this.rig.m.forEach((m, i) => this.bones[i].matrixWorld.copy(m));
-    for (const g of this.bands) { g.visible = !['varsity', 'hoodie'].includes(this.keys.top); /* 긴소매 안에 가려진다 */ g.matrix.copy(this.rig.m[g.userData.bone]); g.matrixWorldNeedsUpdate = true; }
-    if (this.glass) { this.glass.matrix.copy(this.rig.m[this.rig.i.head]); this.glass.matrixWorldNeedsUpdate = true; }
+    for (const g of this.bands) { g.visible = this.keys.top === 'tee'; /* 긴소매 안에 가려진다 */ g.matrix.copy(this.rig.m[g.userData.bone]); g.matrixWorldNeedsUpdate = true; }
+    for (const g of [this.glass, this.ear]) if (g) { g.matrix.copy(this.rig.m[this.rig.i.head]); g.matrixWorldNeedsUpdate = true; }
     return r;
   }
-  dispose() { for (const n of Object.keys(this.meshes)) this.drop(n); this.buildGlasses('none'); this.skel?.dispose?.(); for (const m of Object.values(this.M)) m.dispose(); }
+  dispose() { for (const n of Object.keys(this.meshes)) this.drop(n); this.buildGlasses('none'); this.buildEar('none'); this.skel?.dispose?.(); for (const m of Object.values(this.M)) m.dispose(); }
 }

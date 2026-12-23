@@ -1135,7 +1135,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261224-022106'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261224-030006'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1167,33 +1167,33 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261224-022106"></script>
-<script src="gym-logic.js?v=20261224-022106"></script>
-<script src="gym-room.js?v=20261224-022106"></script>
-<script src="gym-life.js?v=20261224-022106"></script>
-<script src="gym-coach.js?v=20261224-022106"></script>
-<script src="gym-bgm.js?v=20261224-022106"></script>
-<script src="gym-sync.js?v=20261224-022106"></script>
-<script src="gym-world.js?v=20261224-022106"></script>
-<script src="profile-logic.js?v=20261224-022106"></script>
-<script src="community-logic.js?v=20261224-022106"></script>
-<script src="community-ui.js?v=20261224-022106"></script>
-<script src="photo-logic.js?v=20261224-022106"></script>
-<script src="settings-logic.js?v=20261224-022106"></script>
-<script src="room-chat.js?v=20261224-022106"></script>
-<script src="who-card.js?v=20261224-022106"></script>
-<script src="picker.js?v=20261224-022106"></script>
-<script src="online-logic.js?v=20261224-022106"></script>
-<script src="online.js?v=20261224-022106"></script>
-<script src="push.js?v=20261224-022106"></script>
-<script src="mini-logic.js?v=20261224-022106"></script>
-<script src="mini-game.js?v=20261224-022106"></script>
-<script src="admin-ui.js?v=20261224-022106"></script>
-<script src="news.js?v=20261224-022106"></script>
-<script src="photo-ui.js?v=20261224-022106"></script>
-<script src="firebase-config.js?v=20261224-022106"></script>
-<script type="module" src="char3d.js?v=20261224-022106"></script>
-<script type="module" src="cloud.js?v=20261224-022106"></script>
+<script src="level-quest.js?v=20261224-030006"></script>
+<script src="gym-logic.js?v=20261224-030006"></script>
+<script src="gym-room.js?v=20261224-030006"></script>
+<script src="gym-life.js?v=20261224-030006"></script>
+<script src="gym-coach.js?v=20261224-030006"></script>
+<script src="gym-bgm.js?v=20261224-030006"></script>
+<script src="gym-sync.js?v=20261224-030006"></script>
+<script src="gym-world.js?v=20261224-030006"></script>
+<script src="profile-logic.js?v=20261224-030006"></script>
+<script src="community-logic.js?v=20261224-030006"></script>
+<script src="community-ui.js?v=20261224-030006"></script>
+<script src="photo-logic.js?v=20261224-030006"></script>
+<script src="settings-logic.js?v=20261224-030006"></script>
+<script src="room-chat.js?v=20261224-030006"></script>
+<script src="who-card.js?v=20261224-030006"></script>
+<script src="picker.js?v=20261224-030006"></script>
+<script src="online-logic.js?v=20261224-030006"></script>
+<script src="online.js?v=20261224-030006"></script>
+<script src="push.js?v=20261224-030006"></script>
+<script src="mini-logic.js?v=20261224-030006"></script>
+<script src="mini-game.js?v=20261224-030006"></script>
+<script src="admin-ui.js?v=20261224-030006"></script>
+<script src="news.js?v=20261224-030006"></script>
+<script src="photo-ui.js?v=20261224-030006"></script>
+<script src="firebase-config.js?v=20261224-030006"></script>
+<script type="module" src="char3d.js?v=20261224-030006"></script>
+<script type="module" src="cloud.js?v=20261224-030006"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1900,7 +1900,7 @@ function avatar(rank){ // 내 정보 사진: 꾸민 캐릭터를 찍은 그림 (
   return avUrl;
 }
 addEventListener('char3d-ready',()=>render());
-const LK_PIC=['preset','faceShape','eyes','brows','nose','mouth','glasses','hair','outfit'];
+const LK_PIC=['preset','faceShape','eyes','brows','nose','mouth','glasses','ear','hair','upper','lower'];
 const LK_VIEWS={front:[0,.1],side:[Math.PI/2,.1],back:[Math.PI,.1],top:[null,1.5],bottom:[null,-1.5]};
 const PLAY=['walk','curl','squat','bench','deadlift'];
 let lk=null; // {draft, log, tab, part, view, aim:{yaw,pitch}, play, raf}
@@ -1910,7 +1910,7 @@ function lkPic(g,k,id){ // 동그란 그림: 그림표 한 장에서 그 자리�
   return t?`background:url(human/thumbs-${g==='female'?'f':'m'}.webp) ${pc(t.col,t.cols)}% ${pc(t.row,t.rows)}%/${t.cols*100}% ${t.rows*100}%`:'';
 }
 function lkOpts(){
-  const d=lk.draft,p=S.prof,tab=P.STUDIO.find(t=>t.name===lk.tab),lift=p?(+p.sq||0)+(+p.bp||0)+(+p.dl||0):0;
+  const d=lk.draft,p=S.prof&&S.prof.h?S.prof:null,tab=P.STUDIO.find(t=>t.name===lk.tab),lift=p?(+p.sq||0)+(+p.bp||0)+(+p.dl||0):0;
   if(!tab.parts.includes(lk.part))lk.part=tab.parts[0];
   for(const b of document.querySelectorAll('[data-lktab]'))b.setAttribute('aria-pressed',b.dataset.lktab===lk.tab);
   document.querySelector('[data-view="undo"]').disabled=!lk.log.length;
@@ -1921,7 +1921,7 @@ function lkOpts(){
   let h;
   if(k==='preset')h=P.LOOK_PRESETS[d.gender].map(o=>one(o.id,o.name,lkPic(d.gender,k,o.id))).join('');
   else if(LK_PIC.includes(k))h=P.LOOK[k].map(o=>one(o.id,o.name,lkPic(d.gender,k,o.id))).join('');
-  else{const own=!P.LOOK[k].includes(now);h=P.LOOK[k].map(c=>one(c,'','background:'+c)).join('')+`<label class="lk-t custom" aria-pressed="${own}"><i${own?` style="background:${now}"`:''}></i>직접 고르기<input type="color" data-lkc="${k}" value="${now}" aria-label="${P.PART_NAME[k]} 직접 고르기"></label>`}
+  else{const own=!P.LOOK[k].includes(now);h=P.LOOK[k].map(c=>one(c,P.COLOR_NAME[c]||'','background:'+c)).join('');if(k!=='skin')h+=`<label class="lk-t custom" aria-pressed="${own}"><i${own?` style="background:${now}"`:''}></i>직접 고르기<input type="color" data-lkc="${k}" value="${now}" aria-label="${P.PART_NAME[k]} 직접 고르기"></label>`}
   $('lkOpts').innerHTML=`<div class="lk-grid">${h}</div>`+(lk.tab==='몸'&&p?`<p class="lk-body">키 ${p.h}cm · 체중 ${p.bw}kg · 체지방 ${P.fatText(p.fat)}${lift?` · 3대 ${lift}kg`:''} 몸이에요. 바꾸려면 '내 정보 고치기'에서 고쳐요.</p>`:'');
 }
 function lkZoom(z){if(!lk)return;lk.aim.zoom=z;$('lookDlg').classList.toggle('near',z==='mouth');const b=document.querySelector('[data-view="zoom"]'),t=z==='full'?'얼굴 크게':'몸 전체 보기';b.setAttribute('aria-pressed',z!=='full');b.title=t;b.setAttribute('aria-label',t)}

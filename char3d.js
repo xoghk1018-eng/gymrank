@@ -139,6 +139,8 @@ function stick(parent, s, out = 0) {
 // 눈 모양: 반폭 w, 반높이 h, 바깥 꼬리 올림 tilt, 윗눈꺼풀이 덮는 비율 lid, 속눈썹 굵기, 눈꼬리 선 wing
 const EYE = {
   round: { w: 0.03, h: 0.028, tilt: 0, lid: 0.14, lash: 0.0042 },
+  big: { w: 0.036, h: 0.034, tilt: 0, lid: 0.08, lash: 0.005 },
+  droopy: { w: 0.032, h: 0.026, tilt: -0.22, lid: 0.18, lash: 0.0045 },
   almond: { w: 0.034, h: 0.022, tilt: 0.12, lid: 0.22, lash: 0.0055, wing: 1 },
   sleepy: { w: 0.031, h: 0.025, tilt: -0.04, lid: 0.52, lash: 0.0045 },
   sharp: { w: 0.034, h: 0.018, tilt: 0.26, lid: 0.3, lash: 0.0058, wing: 1 },
@@ -159,8 +161,8 @@ const MOUTH = {
   cat: [[-0.026, 0, 0.005], [-0.013, -0.002, -0.006], [0, -0.002, 0.002], [0.013, -0.002, -0.006], [0.026, 0, 0.005]],
 };
 const DEFAULT_LOOK = {
-  gender: 'male', skin: '#f0c39c', hair: 'short', hairColor: '#2a211c', outfit: 'tee-shorts', top: '#3b5bdb', bottom: '#24272d',
-  faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none',
+  gender: 'male', skin: '#f0c39c', hair: 'short', hairColor: '#2a211c', upper: 'tee', lower: 'shorts', top: '#3b5bdb', bottom: '#24272d',
+  faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none',
 };
 
 // ---------- 사실적인 캐릭터 (human3d.js) ----------
@@ -395,8 +397,8 @@ class Mascot {
 
   // 옷 종류에 따라 색·보이기
   dress() {
-    const M = this.M, L = this.L, o = this.look.outfit;
-    const hoodie = /^(hoodie|varsity)-/.test(o), tank = o === 'tank-shorts', long = !/-shorts$/.test(o);
+    const M = this.M, L = this.L, { upper, lower } = this.look;
+    const hoodie = upper === 'hoodie' || upper === 'wind', tank = false, long = lower === 'pants';
     this.hoodie.visible = hoodie; this.collar.visible = !hoodie;
     this.shirt.scale.set(hoodie ? 1.05 : 1, hoodie ? 1.07 : 1, 1);
     for (const d of this.delts) { d.material = tank ? M.skin : M.top; const r = tank ? this.R.ua * 1.02 : this.deltR(this.R.ua) * 0.95; d.scale.set(r, r, r * 0.9); }
