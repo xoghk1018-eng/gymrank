@@ -1,7 +1,7 @@
 // 짐랭크 사실적인 캐릭터 (2026-12-22). char3d.js 의 동작(손·발이 갈 자리)을 그대로 받아 진짜 사람 뼈대를 움직인다.
 // 재료: human/*.bin.gz (만드는 법 blender/human/appexport.py). 좌표는 char3d.js 와 같다: z가 위, 앞 = -y.
 import {
-  BufferGeometry, BufferAttribute, Float32BufferAttribute, SkinnedMesh, Skeleton, Bone, Group, Mesh, TorusGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, BoxGeometry, TubeGeometry, ShapeGeometry, Shape, CatmullRomCurve3,
+  BufferGeometry, BufferAttribute, Float32BufferAttribute, SkinnedMesh, Skeleton, Bone, Group, Mesh, TorusGeometry, CylinderGeometry, CircleGeometry, SphereGeometry, TubeGeometry, ShapeGeometry, Shape, CatmullRomCurve3, LatheGeometry,
   MeshBasicMaterial, MeshStandardMaterial, MeshPhysicalMaterial, Texture, SRGBColorSpace, Color, DoubleSide, Vector2, Vector3, Matrix4, Quaternion,
 } from './vendor/three-lite.js';
 
@@ -177,17 +177,45 @@ const BUMP = `
 const PANEL = `
   float wA=dot(vec3(abs(vP.x),vP.yz)-shoulder,normalize(elbow-shoulder)),wD=min(vP.z-(chest+.045-.22*abs(vP.x)),.150-wA);
   float wQ=max(fwidth(wD),.0004),wY=smoothstep(-wQ,wQ,wD)*(1.-vPart.y),wL=(1.-smoothstep(.0022,.0022+wQ,abs(wD)))*(1.-vPart.y)*(1.-vPart.w);`;
+// 박음선 (2026-12-24): 옷본이 만나는 자리를 점마다 계산한다. sG = 골, sT = 실 땀, cR = 골지 목깃 (단위 m)
+const SEAMS = `
+  float sG=0.,sT=0.,cR=0.,sW=max(length(dFdx(vP)),length(dFdy(vP)));
+  #define GROOVE(d) (1.-smoothstep(.0008,.0008+max(sW,.0006),abs(d)))
+  #define DASH(d,a) (1.-smoothstep(.0004,.0004+max(sW,.0004),abs(d)))*mix(.55,smoothstep(.28,.4,abs(fract((a)*230.)-.5)),clamp(1.6-sW*900.,0.,1.))`;
+const TOPSEAM = `
+  { vec3 q=vec3(abs(vP.x),vP.yz); float al=dot(q-shoulder,normalize(elbow-shoulder)),on=step(shoulder.x*1.02,q.x),hz=vP.z-topHem;
+    
+    HEMS
+    float aD=q.x-(shoulder.x*.985+.10*(q.z-shoulder.z)); float aS=smoothstep(-.105,-.075,q.z-shoulder.z); sG=max(sG,GROOVE(aD)*aS); 
+    float yD=vP.y-mid-.012,yS=step(shoulder.z-.01,q.z)*step(neck.x*1.2,q.x)*(1.-on); sG=max(sG,GROOVE(yD)*yS*.8); }`;
+// 가슴의 작은 바벨 자수 (입은 사람의 왼쪽 가슴)
+const MARK = `
+  float mK=0.; { vec2 p=vec2(vP.x-shoulder.x*.50,vP.z-chest-.002)*1000.; float px=max(sW*1000.,.25);
+    #define BX(c,h,r) (length(max(abs(p-vec2(c,0.))-h+r,0.))-r)
+    p.x=abs(p.x); float d=min(BX(0.,vec2(13.,1.1),.6),min(BX(7.6,vec2(1.7,6.4),1.2),BX(11.3,vec2(1.3,4.3),1.))); mK=(1.-smoothstep(-px*.5,px*.5,d))*step(vP.y,mid-.03); }`;
+const LEGSEAM = `
+  { vec2 q=vec2(abs(vP.x),vP.z); float lz=vP.z-legLo,wz=waist-vP.z;
+    sT=max(sT,max(DASH(lz-.020,atan(vP.y-side.x,q.x-side.y)*.09),DASH(lz-.0235,atan(vP.y-side.x,q.x-side.y)*.09))); sG=max(sG,GROOVE(lz-.0255)*.6);
+    float cM=step(crotch+.012,vP.z)*step(.034,wz); sG=max(sG,GROOVE(vP.x)*cM); sT=max(sT,DASH(q.x-.0045,vP.z)*cM*.7);
+    sG=max(sG,GROOVE(wz-.034)); cR=step(wz,.034);
+    float pY=vP.y-(side.x-.050+(wz-.05)*.20),pS=smoothstep(.048,.052,wz)*(1.-smoothstep(.175,.179,wz))*step(side.y*.9,q.x); sG=max(sG,GROOVE(pY)*pS*1.4); sT=max(sT,DASH(pY+.0055,vP.z)*pS);
+    float iS=step(vP.z,crotch-.01)*step(q.x,side.y*.62); sG=max(sG,GROOVE(vP.y-side.x)*iS*.5); }`;
 function cloth(m, U, { lite, part, top, wind, weave = 620 }) {
+  const seams = wind ? '' : SEAMS + (top ? TOPSEAM.replace('HEMS', part ? '' : `
+    float sE=dot(elbow-shoulder,normalize(elbow-shoulder))*sleeve-al,k=atan(q.y-shoulder.y,q.x-shoulder.x)*.06; sT=max(sT,max(DASH(sE-.016,k),DASH(sE-.0195,k))*on); sG=max(sG,GROOVE(sE-.0215)*on*.6);
+    sT=max(sT,max(DASH(hz-.016,vP.x),DASH(hz-.0195,vP.x))*(1.-on)); sG=max(sG,GROOVE(hz-.0215)*(1.-on)*.6);
+    float nD=vRim*.05; cR=1.-step(.0165,nD); sG=max(sG,GROOVE(nD-.0170)); sT=max(sT,DASH(nD-.0215,atan(vP.x,vP.y)*.09));`) + MARK : LEGSEAM);
   m.vertexColors = true; m.customProgramCacheKey = () => ['cloth', lite, part, top, wind, weave].join();
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     const put = (k, a, b) => { s[k] = s[k].replace(a, a + b); };
-    s.vertexShader = `uniform float hem; varying vec3 vP; ${part ? 'attribute vec4 part; varying vec4 vPart;' : ''}\n` + s.vertexShader;
-    put('vertexShader', '#include <begin_vertex>', `\n vP=position; ${part ? 'vPart=part;' : ''}`);
+    s.vertexShader = `uniform float hem; varying vec3 vP; ${part ? 'attribute vec4 part; varying vec4 vPart;' : top ? 'attribute float rim; varying float vRim;' : ''}\n` + s.vertexShader;
+    put('vertexShader', '#include <begin_vertex>', `\n vP=position; ${part ? 'vPart=part;' : top ? 'vRim=rim;' : ''}`);
     // 윗옷 밑단은 바지보다 조금 앞에 그린다: 숙이거나 앉아도 바지가 뚫고 나오지 않게
     if (top) put('vertexShader', '#include <project_vertex>', `
         { vec4 q = projectionMatrix * (mvPosition + vec4(0., 0., .008 * length(modelMatrix[0].xyz) * (1. - smoothstep(hem - .02, hem + .02, position.z)), 0.)); gl_Position.z = q.z / q.w * gl_Position.w; }`);
-    s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist,shoulder; uniform float mid,chest; uniform vec2 side; uniform vec3 trim2; varying vec3 vP; ${part ? 'varying vec4 vPart;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
+    s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist,shoulder; uniform float mid,chest; uniform vec2 side; uniform vec3 trim2,mark,neck; uniform float topHem,sleeve,legLo,waist,crotch; varying vec3 vP; ${part ? 'varying vec4 vPart;' : top ? 'varying float vRim;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
+    if (!wind) put('fragmentShader', '#include <color_fragment>', '\n diffuseColor.rgb*=1.-sG*.24; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.70+vec3(.035),sT*.55); diffuseColor.rgb*=1.-cR*.10;' + (top ? 'diffuseColor.rgb=mix(diffuseColor.rgb,mark,mK*.92);' : ''));
     if (part) {
       put('fragmentShader', '#include <color_fragment>', `
         ${wind ? PANEL + 'vec3 cC=mix(diffuse,trim,abs(wY-vPart.x)); cC=mix(cC,vec3(.72,.74,.76),wL*(1.-vPart.x));' : 'vec3 cC=mix(mix(diffuse,trim,vPart.x),tee,vPart.z);'}
@@ -197,6 +225,7 @@ function cloth(m, U, { lite, part, top, wind, weave = 620 }) {
     }
     if (!part) put('fragmentShader', '#include <color_fragment>', `
       { float sw=${top ? '.0' : '.013'},sd=abs(vP.y-side.x); if(sw>0.&&abs(vP.x)>side.y) diffuseColor.rgb=mix(diffuseColor.rgb,trim2*vColor.rgb,1.-smoothstep(sw-.0012,sw+.0012,sd)); }`);
+    if (!wind) put('fragmentShader', '#include <color_fragment>', seams);
     if (lite) return; // 체육관처럼 작게 보일 때는 색만
     put('fragmentShader', '#include <normal_fragment_maps>', FOLD + (part ? `
       cF*=1.-.8*vPart.y; cF*=1.-vPart.w;
@@ -204,7 +233,30 @@ function cloth(m, U, { lite, part, top, wind, weave = 620 }) {
         vec3 e1=normalize(cross(ax,vec3(0,1,0))),e2=cross(ax,e1);float an=mix(atan(vP.x,vP.y-mid)*(vP.z>chest?74.:132.),atan(dot(k,e1),dot(k,e2))*34.,arm);
         float rb=vPart.y*clamp(1.6-fwidth(an)*.9,0.,1.)*step(fwidth(an),3.);cF+=rb*(.5+.5*cos(an))*.0016;diffuseColor.rgb*=1.-rb*.3*(.5-.5*cos(an)); }` : '') + `
       ${wind ? 'cF=cF*.55+cN(vP*vec3(15.,15.,24.)+cW*1.6)*(.0011+.0016*cJ)*(1.-vPart.y)*(1.-vPart.w)-exp(-pow((abs(wD)-.0042)/.0012,2.))*.0011*(1.-vPart.y)+wL*.0007;' : ''}
+      ${wind ? '' : `cF-=sG*.0011;cF+=sT*.00035;` + (top ? `cF+=mK*.0005;` : '') + (part ? '' : `{ float an=${top ? 'atan(vP.x/neck.x,(vP.y-neck.z)/neck.y)*88.' : 'atan(vP.x,vP.y-side.x)*92.'},rb=cR*clamp(1.6-fwidth(an)*.9,0.,1.)*step(fwidth(an),3.); cF*=1.-.7*cR; cF+=cR*.0010+rb*(.5+.5*cos(an))*.0011; diffuseColor.rgb*=1.-rb*.22*(.5-.5*cos(an)); }`)}
       cF+=cT*(cY-.5)*.00008; diffuseColor.rgb*=1.+cT*(cY-.5)*.05;` + BUMP);
+  };
+}
+// ---------- 운동화·양말 (2026-12-24): 그림 없이. uv = 신발은 (뒤꿈치 0 → 앞코 1, 높이/0.15m), 양말은 (둘레, 발목 0 → 끝 1). 부위 = (짝색, 밑창, 양말, 끈) ----------
+function sneaker(m, lite) {
+  m.vertexColors = true; m.defines = { ...m.defines, USE_UV: '' }; m.customProgramCacheKey = () => 'sneaker' + lite;
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'attribute vec4 part; varying vec4 vPart; varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPart=part; vP=position;');
+    s.fragmentShader = `varying vec4 vPart; varying vec3 vP;\n${NOISE}\n` + s.fragmentShader.replace('#include <color_fragment>', `
+      vec2 q=vec2(vUv.x,vUv.y*.15); float cF=0.,up=1.-clamp(vPart.x+vPart.y+vPart.z+vPart.w,0.,1.),pw=max(length(fwidth(q*vec2(.28,1.))),.0004);
+      #define ED(d) smoothstep(-pw,pw,d)
+      #define LN(d) (1.-smoothstep(.0005,.0005+pw,abs(d)))
+      vec3 ink=vec3(.030,.036,.052),col=vec3(.80,.81,.83);
+      { float x=q.x*.28,h=q.y; float heel=.050-x-.30*(h-.06),toe=x-.222-.35*(h-.045)*step(0.,h-.045),bar=.0085-abs(x-.118-.62*(h-.055)),lim=ED(h-.034)*ED(.088-h);
+        col=mix(col,ink,ED(heel)*up); col=mix(col,ink,ED(bar)*lim*up);
+        float g=max(LN(heel+.0025),LN(toe))*up; g=max(g,LN(bar+.0030)*lim*up); col*=1.-.30*g; cF-=g*.0006; cF+=ED(bar)*lim*up*.0005;
+        float mesh=up*ED(toe)*clamp(1.-pw*700.,0.,1.); vec2 c=fract(vP.xy*230.)-.5; col*=1.-.22*mesh*(1.-smoothstep(.12,.22,length(c))); }
+      col=mix(col,ink,vPart.x*(1.-vPart.z));
+      col=mix(col,mix(vec3(.84,.84,.85),ink,1.-ED(q.y-.0075)),vPart.y); { float g=LN(q.y-.0185)*vPart.y; col*=1.-.25*g; cF-=g*.0008; }
+      col=mix(col,vec3(.86,.86,.88),vPart.w);
+      { vec3 k=vec3(.80,.80,.82); float b=ED((.026-abs(vUv.y-.80))*.13)+ED((.026-abs(vUv.y-.68))*.13); k=mix(k,ink,clamp(b,0.,1.)); float an=vUv.x*6.28318*44.,rb=vPart.z*clamp(1.6-fwidth(an)*.9,0.,1.); k*=1.-rb*.16*(.5-.5*cos(an)); cF+=rb*(.5+.5*cos(an))*.0008; col=mix(col,k,vPart.z); }
+      diffuseColor.rgb=col*vColor.rgb;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.92,vPart.z);');
+    if (!lite) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + BUMP);
   };
 }
 // ---------- 살결 (2026-12-24): 눈·입술은 피부 그림에 이미 있다. 둥근 그늘과 볼의 붉은 기만 은은하게 더한다 ----------
@@ -267,7 +319,7 @@ const tex = (n, color = true) => once(n, () => new Promise((ok, no) => {
   im.onload = () => { const t = new Texture(im); if (color) t.colorSpace = SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; ok(t); };
   im.src = new URL(`human/${n}.webp`, import.meta.url).href;
 }));
-const needs = look => { const s = look.gender === 'female' ? 'f' : 'm', h = hairFile(look.hair); return { s, h, bins: [`human-${s}`, ...(h ? [`hair-${h}-${s}`] : [])], tex: [`skin-${s}`, 'eye', 'shoe'] }; };
+const needs = look => { const s = look.gender === 'female' ? 'f' : 'm', h = hairFile(look.hair); return { s, h, bins: [`human-${s}`, ...(h ? [`hair-${h}-${s}`] : [])], tex: [`skin-${s}`, 'eye'] }; };
 export const isReady = look => { const n = needs(look); return [...n.bins, ...n.tex].every(k => ready.has(k)); };
 export const load = look => { const n = needs(look); return Promise.all([...n.bins.map(bin), ...n.tex.map(t => tex(t))]); };
 
@@ -304,8 +356,8 @@ export function studioLight(mode, orbit) {
 }
 // ---------- 안경테 (2026-12-24): 바깥선과 안선 사이를 두툼한 판으로. 점은 [바깥쪽+, 위+], 미터 ----------
 export const RIMS = {
-  glasses: { round: 0.007, thick: 0.0044, arm: 0.0062, z: 0.0105, outer: [[-0.0235, 0.0195], [0.0285, 0.0205], [0.0245, -0.0195], [-0.0195, -0.0195]], inner: [[-0.0195, 0.0145], [0.0245, 0.0150], [0.0212, -0.0168], [-0.0166, -0.0168]] },
-  sunglasses: { round: 0.0016, thick: 0.0052, arm: 0.0095, z: 0.0085, outer: [[-0.0240, 0.0165], [0.0300, 0.0185], [0.0315, 0.0060], [0.0225, -0.0200], [-0.0120, -0.0200], [-0.0240, -0.0040]], inner: [[-0.0195, 0.0112], [0.0252, 0.0125], [0.0262, 0.0050], [0.0192, -0.0165], [-0.0098, -0.0165], [-0.0195, -0.0032]] },
+  glasses: { round: 0.0105, thick: 0.0044, arm: 0.0062, z: 0.0105, outer: [[-0.0235, 0.0195], [0.0285, 0.0205], [0.0245, -0.0195], [-0.0195, -0.0195]], inner: [[-0.0195, 0.0145], [0.0245, 0.0150], [0.0212, -0.0168], [-0.0166, -0.0168]] },
+  sunglasses: { round: 0.0040, thick: 0.0052, arm: 0.0095, z: 0.0085, outer: [[-0.0240, 0.0165], [0.0300, 0.0185], [0.0315, 0.0060], [0.0225, -0.0200], [-0.0120, -0.0200], [-0.0240, -0.0040]], inner: [[-0.0195, 0.0112], [0.0252, 0.0125], [0.0262, 0.0050], [0.0192, -0.0165], [-0.0098, -0.0165], [-0.0195, -0.0032]] },
 };
 export function rimOf(kind) {
   const K = RIMS[kind] || RIMS.glasses, soft = (L, r) => L.flatMap((p, i) => { // 모서리를 r 만큼 둥글린다
@@ -314,33 +366,41 @@ export function rimOf(kind) {
   });
   return { ...K, outer: soft(K.outer, K.round), inner: soft(K.inner, K.round * 0.85) };
 }
-function flat(tris) { const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(tris.flat(2), 3)); g.computeVertexNormals(); return g; }
-const quad = (a, b, c, d) => [[a, b, c], [a, c, d]];
-function slab(outer, inner, th, sx) { // 테 한쪽. 앞 가장자리는 살짝 깎아 빛이 걸린다
-  const T = [], n = outer.length, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], P = (p, y) => [p[0] * sx, y, p[1]];
-  const prof = i => [P(outer[i], th / 2), P(outer[i], -th * 0.2), P(mix(outer[i], inner[i], 0.22), -th / 2), P(mix(outer[i], inner[i], 0.8), -th / 2), P(inner[i], -th * 0.25), P(inner[i], th / 2)];
-  for (let i = 0; i < n; i++) { const a = prof(i), b = prof((i + 1) % n); for (let k = 0; k < 6; k++) { const m = (k + 1) % 6; T.push(...(sx > 0 ? quad(a[k], b[k], b[m], a[m]) : quad(a[k], a[m], b[m], b[k]))); } }
-  return flat(T);
+// 고리들을 이어 매끈한 겉면을 만든다 (점을 나눠 써서 모서리가 둥글게 빛난다). loop = 처음과 끝을 잇는다
+function loft(rings, loop = false) {
+  const n = rings[0].length, g = new BufferGeometry(), I = [], R = rings.length; const pos = rings.flat(2);
+  for (let i = 0; i < (loop ? R : R - 1); i++) for (let k = 0; k < n; k++) { const a = i * n + k, b = i * n + (k + 1) % n, c = ((i + 1) % R) * n + (k + 1) % n, d = ((i + 1) % R) * n + k; I.push(a, b, c, a, c, d); }
+  if (!loop) for (const [r, f] of [[0, 1], [R - 1, 0]]) for (let k = 1; k < n - 1; k++) I.push(...(f ? [r * n, r * n + k + 1, r * n + k] : [r * n, r * n + k, r * n + k + 1]));
+  // 부피가 음수면 안팎이 뒤집힌 것: 면을 돌려 겉이 늘 바깥을 보게
+  let vol = 0; for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3]; vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) + pos[a + 1] * (pos[b + 2] * pos[c] - pos[b] * pos[c + 2]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]); }
+  if (vol < 0) I.reverse();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-function strap(pts, w, t) { // 납작한 띠 (앞뒤 폭 w, 두께 t)
-  const T = [], prof = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l, p = pts[i]; return [[-0.5, 0.2], [-0.36, 0.5], [0.36, 0.5], [0.5, 0.2], [0.5, -0.5], [-0.5, -0.5]].map(([u, v]) => [p.x + nx * v * t, p.y + u * w, p.z + nz * v * t]); };
-  for (let i = 0; i + 1 < pts.length; i++) { const a = prof(i), b = prof(i + 1); for (let k = 0; k < 6; k++) { const m = (k + 1) % 6; T.push(...quad(a[k], a[m], b[m], b[k])); } }
-  return flat(T);
+const RING = Array.from({ length: 12 }, (_, k) => { const a = k / 12 * Math.PI * 2, f = v => Math.sign(v) * Math.abs(v) ** 0.62; return [f(Math.cos(a)), f(Math.sin(a))]; });
+function rim(outer, inner, th, sx) { // 테 한쪽: 앞뒤 모서리가 둥근 두툼한 판
+  return loft((sx > 0 ? outer.map((o, i) => [o, inner[i]]) : outer.map((o, i) => [o, inner[i]]).reverse()).map(([o, n]) => RING.map(([u, v]) => [(o[0] + n[0]) / 2 * sx + (o[0] - n[0]) / 2 * u * sx, -v * th / 2, (o[1] + n[1]) / 2 + (o[1] - n[1]) / 2 * u])), true);
+}
+// 길을 따라 납작하고 모서리가 둥근 띠. side = 넓은 쪽 방향, w = 폭, t = 두께 (길을 따라 바뀌면 함수로)
+export function sweep(path, side, w, t, n = 28) {
+  const c = new CatmullRomCurve3(path), at = (f, u) => typeof f === 'function' ? f(u) : f, R = [];
+  for (let i = -1; i <= n + 1; i++) { const u = clamp(i / n, 0, 1), cap = i < 0 || i > n ? 0.55 : 1, p = c.getPointAt(u), T = c.getTangentAt(u), S = side.clone().addScaledVector(T, -side.dot(T)).normalize(), N = new Vector3().crossVectors(S, T); p.addScaledVector(T, (i < 0 ? -1 : i > n ? 1 : 0) * at(t, u) * 0.3);
+    R.push(RING.map(([a, b]) => p.clone().addScaledVector(S, a * at(w, u) / 2 * cap).addScaledVector(N, b * at(t, u) / 2 * cap).toArray())); }
+  return loft(R);
 }
 export class Human {
   constructor(lite = false) {
     this.light = studioLight; this.lite = lite; this.group = new Group(); this.meshes = {}; this.keys = {};
     const std = o => new MeshStandardMaterial(o), M = this.M = {
       skin: std({ roughness: 0.62, vertexColors: true }), eye: std({ roughness: 0.18 }), brow: std({ roughness: 0.8, side: DoubleSide }), lash: std({ color: 0x1d1512, roughness: 0.8, side: DoubleSide }),
-      shoe: std({ roughness: 0.55 }), top: std({ roughness: 0.85, side: DoubleSide }), hoodie: std({ roughness: 0.92, side: DoubleSide }), wind: std({ roughness: 0.64, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), hair: std({ roughness: 0.8 }),
-      band: std({ roughness: 0.5, side: DoubleSide }), frame: std({ color: 0x1e1c22, roughness: 0.3 }), gold: std({ color: 0xcaa24a, roughness: 0.28, metalness: 0.9 }), lens: new MeshPhysicalMaterial({ color: 0xdfe9ff, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }), white: std({ color: 0xf4f4f6, roughness: 0.28 }), dark: std({ color: 0x23242a, roughness: 0.42 }), pad: std({ color: 0x141519, roughness: 0.9 }), steel: std({ color: 0xb9bcc4, roughness: 0.3, metalness: 0.85 }),
-      shades: new MeshPhysicalMaterial({ color: 0x0d0f14, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.94 }),
+      shoe: std({ roughness: 0.5, side: DoubleSide }), top: std({ roughness: 0.85, side: DoubleSide }), hoodie: std({ roughness: 0.92, side: DoubleSide }), wind: std({ roughness: 0.64, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), hair: std({ roughness: 0.8 }),
+      band: std({ roughness: 0.5, side: DoubleSide }), frame: std({ color: 0x1b1a20, roughness: 0.22 }), gold: std({ color: 0xcaa24a, roughness: 0.28, metalness: 0.9 }), lens: new MeshPhysicalMaterial({ color: 0xdfe9ff, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }), white: std({ color: 0xf4f4f6, roughness: 0.28 }), dark: std({ color: 0x23242a, roughness: 0.42 }), pad: std({ color: 0x141519, roughness: 0.9 }), steel: std({ color: 0xb9bcc4, roughness: 0.3, metalness: 0.85 }),
+      shades: new MeshPhysicalMaterial({ color: 0x10131b, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.93, clearcoat: 1, clearcoatRoughness: 0.03 }), gel: std({ color: 0xf0e6dc, roughness: 0.35, transparent: true, opacity: 0.75 }),
     };
-    const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), shoulder: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() } };
+    const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), shoulder: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() }, mark: { value: new Color() }, neck: v3(), topHem: { value: 0 }, sleeve: { value: 0.6 }, legLo: { value: 0 }, waist: { value: 0 }, crotch: { value: 0 } };
     skinShade(M.skin);
     cloth(M.top, U, { lite, top: true }); cloth(M.hoodie, U, { lite, top: true, part: true, weave: 380 }); cloth(M.wind, U, { lite, top: true, part: true, wind: true, weave: 900 }); cloth(M.bottom, U, { lite, weave: 700 });
     this.L = { lineW: { value: V() }, mouth: { value: new Vector2() } }; M.line = outline(this.L);
-    strands(M.hair, lite); M.hair.envMapIntensity = 0.4;
+    sneaker(M.shoe, lite); strands(M.hair, lite); M.hair.envMapIntensity = 0.4;
   }
   // 준비된 재료로 겉모습을 맞춘다 (바뀐 부분만 새로 만듦)
   set(look, shape, band = '#2f9e44') {
@@ -348,23 +408,24 @@ export class Human {
     if (k.sex !== n.s) {
       k.sex = n.s; k.face = k.body = k.top = k.bottom = k.hair = k.ear = null; this.p = P; this.L.mouth.value.set(P.meta.mouthZ, P.meta.noseY);
       this.rig = new Rig(P.meta, shape); { // 주름이 모이는 곳: 팔꿈치, 겨드랑이, 허리, 무릎
-        const U = this.U, r = P.meta.rest, h = k => V(...r[k][0]), z = P.meta.z0, H = P.meta.ht; U.hem.value = z + H * 0.585; U.elbow.value.copy(h('lowerarm_l')); U.wrist.value.copy(h('hand_l')); U.shoulder.value.copy(h('upperarm_l')); U.mid.value = h('spine_02').y; U.side.value.set(h('thigh_l').y, Math.abs(h('thigh_l').x) + 0.03); U.chest.value = z + H * 0.705;
+        const U = this.U, r = P.meta.rest, h = k => V(...r[k][0]), z = P.meta.z0, H = P.meta.ht; U.hem.value = z + H * 0.585; U.elbow.value.copy(h('lowerarm_l')); U.wrist.value.copy(h('hand_l')); U.shoulder.value.copy(h('upperarm_l')); U.mid.value = h('spine_02').y; U.side.value.set(h('thigh_l').y, Math.abs(h('thigh_l').x) + 0.03); U.chest.value = z + H * 0.705; const F = P.meta.fit; U.neck.value.set(...F.neck); U.topHem.value = F.hem; U.sleeve.value = F.sleeve; U.waist.value = F.leg[2]; U.crotch.value = F.leg[3];
         const at = (i, p, q) => U.bend.value.set([p.x, p.y, p.z, q], i * 4); at(0, h('lowerarm_l'), 0.085); const s = h('upperarm_l'); s.z -= 0.09; s.x *= 0.95; at(1, s, 0.07); at(2, V(0.09, U.mid.value, z + H * 0.6), 0.10); at(3, h('calf_l'), 0.09);
       } this.base = P.pos('body.p');
       const sz = this.rig.shM.z + 0.035; let y = 0; for (let i = 0; i < this.base.length; i += 3) if (Math.abs(this.base[i + 2] - sz) < 0.012 && Math.abs(this.base[i]) < 0.06) y = Math.max(y, this.base[i + 1]); this.rig.trap = [0, y + 0.032, sz];
       this.bones = P.meta.bones.map(() => { const b = new Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new Skeleton(this.bones, P.meta.bones.map(() => new Matrix4()));
-      M.skin.map = T(`skin-${n.s}`); M.eye.map = T('eye'); M.shoe.map = T('shoe'); for (const m of Object.values(M)) m.needsUpdate = true;
+      M.skin.map = T(`skin-${n.s}`); M.eye.map = T('eye'); for (const m of Object.values(M)) m.needsUpdate = true;
       this.part('shoes', 'shoes', M.shoe); 
     }
     this.rig.setShape(shape); this.wrist(band);
     M.skin.color.copy(lin(look.skin)); const av = lin(SKIN[n.s]); for (const c of ['r', 'g', 'b']) M.skin.color[c] = Math.min(1.25, M.skin.color[c] / av[c]) * { r: 0.98, g: 0.88, b: 0.83 }[c];
     M.skin.emissive.copy(lin(look.skin)).multiply(new Color(0.075, 0.035, 0.028)); // 살빛이 은은히 비쳐 그늘이 부드럽다
-    for (const m of [M.top, M.hoodie, M.wind]) m.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); this.U.trim2.value.copy(stripeColor(look.bottom));
+    for (const m of [M.top, M.hoodie, M.wind]) m.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); this.U.trim2.value.copy(stripeColor(look.bottom)); this.U.mark.value.copy(stripeColor(look.top));
     M.hair.color.copy(lin(look.hairColor)).multiplyScalar(0.72).addScalar(0.002); M.brow.color.copy(lin(look.hairColor)).multiplyScalar(0.8).addScalar(0.006);
     const puff = facePuff((shape || {}).fat, look.faceShape), face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join() + puff, top = HIDE[look.upper] ? look.upper : 'tee', bot = HIDE[look.lower] ? look.lower : 'shorts', newFace = face !== k.face;
     if (newFace) { k.face = face; this.buildFace(look, puff); }
     if (newFace || k.body !== top + bot) { k.body = top + bot; this.buildBody(HIDE[top] | HIDE[bot], ['top.' + top, 'bot.' + bot].map(q => P.get(q + '.t'))); }
     if (k.top !== top) { k.top = top; this.part('top', 'top.' + top, M[top] || M.top); }
+    this.U.legLo.value = P.meta.fit.leg[bot === 'pants' ? 1 : 0];
     if (k.bottom !== bot) { k.bottom = bot; this.part('bottom', 'bot.' + bot, M.bottom); }
     if (newFace || k.hair !== n.h) { k.hair = n.h; this.buildHair(n.h && ready.get(`hair-${n.h}-${n.s}`)); }
     if (newFace || k.glasses !== look.glasses) { k.glasses = look.glasses; this.buildGlasses(look.glasses); }
@@ -391,6 +452,7 @@ export class Human {
     const P = this.p, v = P.get(key + '.v'), i = P.get(key + '.i'), all = i.map(x => v[x]), j = P.get(key + '.j'), u = P.get(key + '.u');
     const g = this.geo(pick(p, v, 3), pick(normals(p, all), v, 3), u, i, j && pick(j, v, 4), j && pick(P.get(key + '.w'), v, 4)), s = P.get(key + '.s'), c = P.get(key + '.c');
     if (s) { const q = new Float32Array(v.length * 3); for (let a = 0; a < v.length; a++) q.fill(0.16 + 0.84 * (s[v[a]] / 255) ** 1.6, a * 3, a * 3 + 3); g.setAttribute('color', new BufferAttribute(q, 3)); }
+    const e = P.get(key + '.e'); if (e) g.setAttribute('rim', new BufferAttribute(pick(e, v, 1), 1, true));
     if (c) g.setAttribute('part', new BufferAttribute(pick(c, v, 4), 4, true));
     return this.skinned(name, g, mat);
   }
@@ -459,24 +521,31 @@ export class Human {
     const G = this.glass = new Group(), M = this.M, pos = this.meshes.eyes.geometry.attributes.position, c = V(); let n = 0, front = 9;
     for (let i = 0; i < pos.count; i++) if (pos.getX(i) > 0) { c.x += pos.getX(i); c.z += pos.getZ(i); n++; front = Math.min(front, pos.getY(i)); }
     c.divideScalar(n); const y = front - 0.011, add = (g, m) => { const o = new Mesh(g, m); o.castShadow = false; G.add(o); return o; };
-    let ear = 0; for (let i = 0; i < this.body.length; i += 3) if (Math.abs(this.body[i + 2] - c.z) < 0.012) ear = Math.max(ear, this.body[i]);
-    const bar = (a, b, t, fm) => { const d = b.clone().sub(a), o = add(new CylinderGeometry(t, t, d.length(), 8), fm); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
+    // 귀 자리: 다리는 귀 위에 걸치고 뒤로 휘어 내려간다
+    const B = this.body; let ear = 0; for (let i = 0; i < B.length; i += 3) if (Math.abs(B[i + 2] - c.z + 0.012) < 0.035) ear = Math.max(ear, B[i]);
+    let y0 = 9, y1 = -9, zt = -9; for (let i = 0; i < B.length; i += 3) if (B[i] > ear - 0.013 && Math.abs(B[i + 2] - c.z + 0.012) < 0.05) { y0 = Math.min(y0, B[i + 1]); y1 = Math.max(y1, B[i + 1]); zt = Math.max(zt, B[i + 2]); }
+    const side = (py, pz) => { let x = 0; for (let i = 0; i < B.length; i += 3) if (Math.hypot(B[i + 1] - py, B[i + 2] - pz) < 0.012) x = Math.max(x, B[i]); return x; }, root = Math.min(ear - 0.007, side(y0 - 0.012, zt)) + 0.002;
+    const temple = (sx, front, w, t, mat, tip) => {
+      const over = V(sx * root, (y0 + y1) / 2, zt + 0.001), f = front.at(-1), skin = k => { const q = f.clone().lerp(over, k); q.y = f.y + (y0 - 0.010 - f.y) * k; return V(sx * Math.max(Math.abs(q.x), side(q.y, q.z) + 0.0026), q.y, q.z); }, P = [...front, skin(0.35), skin(0.7), skin(1), over, V(sx * (root - 0.001), y1 + 0.003, zt - 0.006), V(sx * (root - 0.004), y1 + 0.009, zt - 0.026)];
+      add(sweep(P, V(0, 0, 1), w, t, 40), mat); if (tip) add(sweep(P.slice(-3).map((p, i) => i ? p : p.clone().lerp(P.at(-2), 0.1)), V(0, 0, 1), 0.0044, 0.0034, 14), tip);
+    };
+    const pads = x => { for (const sx of [-1, 1]) { const o = add(new SphereGeometry(0.0032, 12, 8), M.gel); o.position.set(sx * x, y + 0.0065, c.z - 0.0075); o.scale.set(0.5, 0.75, 1.25); o.rotation.y = sx * 0.35; } };
     if (kind === 'round') {
-      const r = 0.0215, ex = Math.max(c.x, r + 0.008);
+      const r = 0.0215, ex = Math.max(c.x, r + 0.008), th = 0.0021;
       for (const sx of [-1, 1]) {
-        for (const o of [add(new TorusGeometry(r, 0.0011, 8, 40), M.gold), add(new CircleGeometry(r, 40), M.lens)]) { o.position.set(sx * ex, y, c.z - 0.002); o.rotation.set(Math.PI / 2, sx * 0.12, 0); o.scale.set(1.08, 1, 1); }
-        bar(V(sx * (ex + r * 1.06), y + 0.003, c.z + 0.004), V(sx * ear * 0.97, y + 0.095, c.z + 0.006), 0.0011, M.gold);
+        for (const o of [add(new TorusGeometry(r, th / 2, 12, 56), M.gold), add(new CircleGeometry(r, 48), M.lens)]) { o.position.set(sx * ex, y, c.z - 0.002); o.rotation.set(Math.PI / 2, sx * 0.12, 0); o.scale.set(1.08, 1, 1); }
+        const hx = ex + r * 1.06, hy = y + 0.0028; temple(sx, [V(sx * hx, hy, c.z + 0.005), V(sx * (hx + 0.0032), hy + 0.0028, c.z + 0.0055)], 0.0021, 0.0019, M.gold, M.frame);
       }
-      const ix = ex - r * 1.05; bar(V(-ix, y, c.z + 0.004), V(ix, y, c.z + 0.004), 0.0011, M.gold);
-    } else { // 두툼한 판을 깎은 테 + 납작한 다리
+      const ix = ex - r * 1.04; add(sweep([V(-ix, y - 0.0012, c.z + 0.002), V(-ix * 0.5, y - 0.0028, c.z + 0.0066), V(ix * 0.5, y - 0.0028, c.z + 0.0066), V(ix, y - 0.0012, c.z + 0.002)], V(0, 0, 1), th, th, 20), M.gold); pads(ix * 0.86);
+    } else { // 두툼한 판을 깎아 모서리를 둥글린 테 + 귀 뒤로 휘는 다리
       const { outer, inner, thick, arm, z } = rimOf(kind), lens = kind === 'sunglasses' ? M.shades : M.lens, ex = Math.max(c.x, -Math.min(...outer.map(p => p[0])) + 0.0065), out = Math.max(...outer.map(p => p[0]));
       for (const sx of [-1, 1]) {
-        const g = new Group(); g.position.set(sx * ex, y, c.z - 0.002); g.rotation.z = -sx * -0.1; G.add(g);
-        const f = new Mesh(slab(outer, inner, thick, sx), M.frame), l = new Mesh(new ShapeGeometry(new Shape(inner.map(p => new Vector2(p[0] * sx, p[1])))), lens); l.rotation.x = Math.PI / 2; g.add(f, l);
-        const a = V(sx * (ex + out * 0.985 - 0.001), y + out * 0.1 + 0.001, c.z - 0.002 + z), b = V(sx * ear * 0.985, y + 0.1, c.z + 0.007), d = b.clone().sub(a), o = add(new BoxGeometry(0.0034, d.length(), arm), M.frame), Y = d.clone().normalize(), X1 = new Vector3().crossVectors(Y, V(0, 0, 1)).normalize();
-        o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(X1, Y, new Vector3().crossVectors(X1, Y)));
+        const g = new Group(); g.position.set(sx * ex, y, c.z - 0.002); g.rotation.z = sx * 0.1; G.add(g);
+        const f = new Mesh(rim(outer, inner, thick, sx), M.frame), l = new Mesh(new ShapeGeometry(new Shape(inner.map(p => new Vector2(p[0] * sx, p[1])))), lens); l.rotation.x = Math.PI / 2; g.add(f, l);
+        const hx = ex + out * 0.96, hy = y + out * 0.1; temple(sx, [V(sx * (hx - 0.004), hy, c.z - 0.002 + z), V(sx * (hx + 0.0012), hy + 0.0022, c.z - 0.002 + z), V(sx * (hx + 0.0026), hy + 0.010, c.z - 0.0015 + z)], u => arm * (1 - 0.42 * u), 0.0032, M.frame);
+        const d = add(new SphereGeometry(0.0011, 10, 8), M.steel); d.position.set(sx * (hx - 0.0025), hy - thick / 2 - 0.0002, c.z - 0.002 + z); d.scale.set(1.5, 0.4, 0.8);
       }
-      const ix = ex + Math.min(...inner.map(p => p[0])), m = add(new BoxGeometry(ix * 2 + 0.004, thick * 0.9, 0.0062), M.frame); m.position.set(0, y - ix * 0.1, c.z - 0.002 + z * 0.75);
+      const ix = ex + Math.min(...inner.map(p => p[0])) + 0.0005, bz = c.z - 0.002 + z * 0.62; add(sweep([V(-ix, y - ix * 0.1, bz), V(-ix * 0.4, y - ix * 0.1 - 0.0012, bz + 0.0022), V(ix * 0.4, y - ix * 0.1 - 0.0012, bz + 0.0022), V(ix, y - ix * 0.1, bz)], V(0, 0, 1), u => 0.0058 + 0.0022 * Math.abs(u * 2 - 1) ** 2, thick * 0.82, 20), M.frame); pads(ix * 0.8);
     }
     G.matrixAutoUpdate = false; this.group.add(G);
   }
@@ -498,16 +567,22 @@ export class Human {
       cup = Math.min(cup, ex + 0.022); for (let i = 1; i <= S; i++) if (!R[i]) R[i] = R[i - 1] || cup;
       const top = Math.max(...R.slice(S - 4)) + 0.007, side = Math.max(cup + 0.010, ...R.slice(4, 14).map((r, i) => r * Math.cos((i + 4) / S * Math.PI / 2)).map(x => x + 0.007)), pts = [];
       for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40, c = Math.cos(a), q = Math.sin(a); pts.push(V(Math.sign(c) * Math.abs(c) ** 0.8 * side, e.y, cz + q ** 0.8 * top)); }
-      add(strap(pts, 0.013, 0.0042), M.dark); add(strap(pts.slice(9, 32).map(p => V(p.x * 0.975, p.y, cz + (p.z - cz) * 0.975)), 0.015, 0.004), M.pad);
-      for (const sx of [-1, 1]) { const C = (r, h, x, m, k = 1.18) => { const o = add(new CylinderGeometry(r, r, h, 32), m, V(sx * x, e.y, cz)); o.rotation.z = Math.PI / 2; o.scale.x = k; return o; };
-        const x = cup - 0.002; C(0.029, 0.013, x, M.pad); C(0.0305, 0.011, x + 0.011, M.dark); C(0.024, 0.0025, x + 0.0172, M.steel); C(0.0195, 0.003, x + 0.0176, M.dark); }
+      const Y = V(0, 1, 0), slim = u => 0.6 + 0.4 * Math.min(1, Math.sin(Math.PI * u) * 1.5);
+      add(sweep(pts.slice(5, 36), Y, u => 0.021 * slim(u), 0.0056, 44), M.dark); add(sweep(pts.slice(10, 31).map(p => V(p.x * 0.968, p.y, cz + (p.z - cz) * 0.968)), Y, u => 0.019 * slim(u), 0.0062, 36), M.pad);
+      const lathe = (L, x, sx, m) => { const o = add(new LatheGeometry(L.map(([r, h]) => new Vector2(Math.max(r, 1e-5), h)), 48), m, V(sx * x, e.y, cz)); o.rotation.z = -sx * Math.PI / 2; o.scale.x = 1.16; return o; }, x = cup - 0.0045;
+      for (const sx of [-1, 1]) { // 귀덮개: 푹신한 쿠션 + 둥근 껍데기 + 은색 고리, 위로는 은색 조절대
+        const k = sx > 0 ? pts.slice(0, 9) : pts.slice(32).reverse(); add(sweep(k.map((p, i) => i ? p : V(p.x, p.y, p.z + 0.012)), Y, 0.0072, 0.0034, 14), M.steel);
+        lathe([[0.012, 0], [0.024, 0], [0.0285, 0.0018], [0.0305, 0.006], [0.0295, 0.0105], [0.026, 0.0125]], x, sx, M.pad);
+        lathe([[0.0265, 0.0108], [0.0300, 0.0118], [0.0312, 0.0145], [0.0306, 0.0185], [0.0280, 0.0218], [0.0240, 0.0236], [0.0212, 0.0240]], x, sx, M.dark);
+        lathe([[0.0214, 0.0237], [0.0210, 0.0247], [0.0196, 0.0249], [0.0188, 0.0238]], x, sx, M.steel); lathe([[0.0190, 0.0237], [0.0150, 0.0240], [0.0080, 0.0246], [0, 0.0248]], x, sx, M.dark);
+      }
     } else {
       // 귓구멍: 귀 가운데에서 조금 앞, 귓바퀴보다 안쪽
       let ox = 0; const at = V(ex - 0.010, e.y - 0.010, e.z - 0.004); for (let i = 0; i < b.length; i += 3) if (Math.hypot(b[i + 1] - at.y, b[i + 2] - at.z) < 0.009) ox = Math.max(ox, b[i]); if (ox) at.x = ox + 0.002;
       if (hair) { let h = 0; for (let i = 0; i < hair.length; i += 3) if (Math.hypot(hair[i + 1] - at.y, hair[i + 2] - at.z) < 0.012) h = Math.max(h, hair[i]); if (h > at.x) at.x = Math.min(h + 0.001, at.x + 0.03); } // 귀를 덮는 머리면 머리카락 밖으로 보이게
       for (const sx of [-1, 1]) {
         const p = V(sx * at.x, at.y, at.z), o = add(new SphereGeometry(0.0078, 20, 14), M.white, p); o.scale.set(0.8, 1, 1.05);
-        const s = add(new CylinderGeometry(0.0033, 0.0029, kind === 'buds' ? 0.027 : 0.013, 14), M.white, p.clone().add(V(sx * 0.002, -0.0045, kind === 'buds' ? -0.0145 : -0.009))); s.rotation.x = Math.PI / 2 + 0.16;
+        const H = (kind === 'buds' ? 0.027 : 0.013) / 2, s = add(new LatheGeometry([[0, -H], [0.0018, -H + 0.0002], [0.0029, -H + 0.0014], [0.0034, H - 0.002], [0.002, H], [0, H]].map(p => new Vector2(...p)), 20), M.white, p.clone().add(V(sx * 0.002, -0.0045, kind === 'buds' ? -0.0145 : -0.009))); s.rotation.x = Math.PI / 2 + 0.16;
         if (kind === 'buds') { const t = add(new SphereGeometry(0.003, 12, 8), M.steel, p.clone().add(V(sx * 0.002, -0.0066, -0.028))); t.scale.z = 0.5; const d = add(new SphereGeometry(0.0032, 12, 8), M.pad, p.clone().add(V(sx * 0.0055, -0.0015, 0.001))); d.scale.x = 0.3; }
       }
       if (kind === 'wired') this.wire(at);
