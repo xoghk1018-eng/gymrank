@@ -160,6 +160,23 @@
     return { kind, step, done: ORDER.length - left.length, total: ORDER.length };
   }
 
+  // ---------- 트레이너 고르기 (2026-12-24): 첫 번째가 처음부터 있던 트레이너. 하는 말은 모두 같고 그림과 목소리만 다르다 ----------
+  // pre: 그림(img/coach-<pre>hi.webp)과 소리(voice/<pre><이름>.mp3) 앞에 붙는 말. voice·pitch·rate 는 tools/make_voice.py 가 읽는다
+  const TRAINERS = [
+    { id: 'max', sex: 'm', name: '든든한 트레이너', note: '힘 있는 목소리', pre: '', voice: 'en-US-AndrewMultilingualNeural', pitch: '-4Hz', rate: '+4%' },
+    { id: 'mia', sex: 'f', name: '활기찬 트레이너', note: '산뜻한 목소리', pre: 'mia-', voice: 'en-US-EmmaMultilingualNeural', pitch: '+0Hz', rate: '+4%' },
+    { id: 'jun', sex: 'm', name: '친절한 트레이너', note: '또렷한 목소리', pre: 'jun-', voice: 'ko-KR-InJoonNeural', pitch: '+4Hz', rate: '+4%' },
+    { id: 'rose', sex: 'f', name: '노련한 트레이너', note: '차분한 목소리', pre: 'rose-', voice: 'ko-KR-SunHiNeural', pitch: '-18Hz', rate: '-4%' },
+  ];
+  const trainer = id => TRAINERS.find(w => w.id === id) || TRAINERS[0];
+  const picOf = (id, pic) => `coach-${trainer(id).pre}${pic}`;
+  // 체육관에 들어왔을 때 먼저 할 일: 트레이너 고르기 → 캐릭터 만들기(건너뛸 수 있음: asked) → 인사 → 없음(null)
+  const firstVisit = (gym, prof, asked) => {
+    const q = (gym && gym.quest) || {};
+    if (!TRAINERS.some(w => w.id === q.coach)) return 'trainer';
+    return q.seen ? null : !(prof && prof.look) && !asked ? 'look' : 'hello';
+  };
+
   // ---------- 트레이너 대사: [말, 그림]. 모든 대사는 목소리 파일이 있어야 해서 여기에 모아 둔다 ----------
   // 말을 바꾸거나 더하면 목소리를 다시 만든다: tools/make-voice.ps1
   const josa = (w, a, b) => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? a : b); // 받침이 있으면 a
@@ -189,7 +206,7 @@
   // 대사 → 목소리 파일 이름 (FNV-1a)
   const voiceKey = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36); };
 
-  const GymCoach = { ORDER, LESSONS, quest, welcome, lesson, praise, allLines, spoken, voiceKey };
+  const GymCoach = { TRAINERS, trainer, picOf, firstVisit, ORDER, LESSONS, quest, welcome, lesson, praise, allLines, spoken, voiceKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymCoach;
   else self.GymCoach = GymCoach;
 })();

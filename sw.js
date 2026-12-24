@@ -1,15 +1,15 @@
 // 짐랭크 오프라인 캐시. 인터넷 주소(https)로 열었을 때만 동작한다.
 // 파일을 바꾸면 VERSION 숫자를 올려야 휴대폰에 새 버전이 받아진다.
-const VERSION = 'gymrank-20261224-144822';
+const VERSION = 'gymrank-20261224-154642';
 // 📸 사진 확인용 AI 파일(약 13MB): 카메라를 처음 열 때만 받고, 앱 버전이 바뀌어도 다시 안 받는다.
 // vendor/gym-eye.onnx, ort-*.* 를 새로 만들면 아래 숫자를 올린다.
 const EYE = 'gymrank-eye-1', EYE_FILES = /\/vendor\/(gym-eye\.onnx|ort-wasm\.gz|ort-lite\.mjs)$/;
 // 사실적인 캐릭터 재료(human 폴더): 쓰는 것만 받아 두고, 앱 버전이 바뀌어도 다시 안 받는다. 파일을 새로 만들면 숫자를 올린다.
 const HUMAN = 'gymrank-human-8', HUMAN_FILES = /\/human\/[\w-]+\.(bin\.gz|webp)$/;
 const FILES = [
-  './', './index.html', './level-quest.js?v=20261224-144822', './gym-logic.js?v=20261224-144822', './gym-room.js?v=20261224-144822', './gym-world.js?v=20261224-144822', './gym-life.js?v=20261224-144822', './gym-bgm.js?v=20261224-144822', './gym-coach.js?v=20261224-144822', './char3d.js?v=20261224-144822', './human3d.js?v=20261224-144822', './gear-shapes.js?v=20261224-144822', './vendor/three-lite.js', './profile-logic.js?v=20261224-144822', './manifest.webmanifest',
-  './community-logic.js?v=20261224-144822', './community-ui.js?v=20261224-144822', './cloud.js?v=20261224-144822', './firebase-config.js?v=20261224-144822', './picker.js?v=20261224-144822', './photo-logic.js?v=20261224-144822', './photo-ui.js?v=20261224-144822', './settings-logic.js?v=20261224-144822', './admin-ui.js?v=20261224-144822', './room-chat.js?v=20261224-144822', './who-card.js?v=20261224-144822', './gym-sync.js?v=20261224-144822', './online-logic.js?v=20261224-144822', './online.js?v=20261224-144822', './push.js?v=20261224-144822', './mini-logic.js?v=20261224-144822', './mini-game.js?v=20261224-144822', './news.js?v=20261224-144822', './vendor/firebase-lite.js',
-  './img/coach-hi.webp', './img/coach-tip.webp', './img/coach-good.webp', './img/floor.png', './img/floor2.png',
+  './', './index.html', './level-quest.js?v=20261224-154642', './gym-logic.js?v=20261224-154642', './gym-room.js?v=20261224-154642', './gym-world.js?v=20261224-154642', './gym-life.js?v=20261224-154642', './gym-bgm.js?v=20261224-154642', './gym-coach.js?v=20261224-154642', './char3d.js?v=20261224-154642', './human3d.js?v=20261224-154642', './gear-shapes.js?v=20261224-154642', './vendor/three-lite.js', './profile-logic.js?v=20261224-154642', './manifest.webmanifest',
+  './community-logic.js?v=20261224-154642', './community-ui.js?v=20261224-154642', './cloud.js?v=20261224-154642', './firebase-config.js?v=20261224-154642', './picker.js?v=20261224-154642', './photo-logic.js?v=20261224-154642', './photo-ui.js?v=20261224-154642', './settings-logic.js?v=20261224-154642', './admin-ui.js?v=20261224-154642', './room-chat.js?v=20261224-154642', './who-card.js?v=20261224-154642', './gym-sync.js?v=20261224-154642', './online-logic.js?v=20261224-154642', './online.js?v=20261224-154642', './push.js?v=20261224-154642', './mini-logic.js?v=20261224-154642', './mini-game.js?v=20261224-154642', './news.js?v=20261224-154642', './vendor/firebase-lite.js',
+  './img/coach-hi.webp', './img/coach-tip.webp', './img/coach-good.webp', './img/coach-jun-hi.webp', './img/coach-mia-hi.webp', './img/coach-rose-hi.webp', './img/floor.png', './img/floor2.png',
   './img/emoji-dumbbell.png', './img/emoji-scale.png', './img/app-192.png', './img/app-512.png', './img/app-mask-512.png', './img/tier-0.webp', './img/tier-2.webp', './img/tier-3.webp', './img/tier-4.webp',
   ...[0, 1, 2, 3, 4].map(r => `./img/avatar-${r}.png`),
   // 기구 그림은 많아서(440장) 상점 첫 그림만 미리 받고, 내가 놓은 기구 그림은 쓰는 대로 담는다 (gym-world.js 의 warm)
