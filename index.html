@@ -293,9 +293,23 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 .stage.coaching .gearm{display:none}
 .mesay .tag{background:rgba(20,18,22,.72);color:#fff;font-size:13px;padding:4px 10px}
 .mesay .tag::after{background:inherit;display:none}
+#hudCre{display:flex;align-items:center;gap:7px;margin:0 0 2px;color:#ffe36b;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#hudCre[hidden],#dayBtn[hidden]{display:none}
+#hudCre svg{width:24px;height:28px;flex:none}
+#hudCre.soon{animation:strup 1s infinite}
+@media (prefers-reduced-motion:reduce){#hudCre.soon{animation:none}}
+/* 출석 보상 */
+#dayBtn{width:100%;display:flex;align-items:center;gap:10px;margin:0 0 12px;min-height:56px;text-align:left}
+#dayBtn b{flex:1}#dayBtn span{color:var(--mute);font-size:14px}#dayBtn.on{border-color:var(--blue)}#dayBtn.on span{color:var(--blue);font-weight:700}
+.dy{list-style:none;margin:14px 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dy li{position:relative;display:grid;justify-items:center;align-content:center;gap:4px;min-height:104px;padding:8px 2px;border-radius:16px;border:1px solid var(--line);background:var(--glass2);font-size:13px;color:var(--mute)}
+.dy li:last-child{grid-column:span 2}
+.dy b{font-size:16px;color:var(--ink)}.dy .f{display:flex;gap:5px}.dy svg{width:22px;height:26px}
+.dy .now{border:2px solid var(--blue);color:var(--ink)}
+.dy .got>*{opacity:.35}.dy .got::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:900;color:var(--blue)}
+#dayMsg{min-height:44px}
 .hud .boost i{box-shadow:0 0 0 1.5px #ffcf3f}
 .hud .boost{color:#ffe36b}
-.hud #hudStr.boost{grid-template-columns:84px 1fr 38px;width:200px}
 .exi svg{display:block;width:52px;height:60px}
 .world.glide{transition:transform .25s ease-out}
 .gmsg.warn{background:color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -384,6 +398,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       </div>
       <details class="nextD"><summary class="next" id="nextT"></summary><div class="cond" id="cond"></div></details>
     </div>
+    <button class="ghost" id="dayBtn" type="button" hidden><i aria-hidden="true">🎁</i><b>출석 보상</b><span id="dayBtnT"></span></button>
     <div class="card">
       <h2>오늘 운동 인증</h2>
       <button class="ghost ph-btn" id="photoBtn" type="button">📸 헬스장 찍고 출석 +10P</button>
@@ -437,7 +452,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <ul class="shop" id="shop"></ul>
       <p class="hint" id="hintGear"><b>✨ 합치기</b> · 같은 기구 2개를 합치면 1개가 되면서 한 단계 올라가요: 나무 → 무쇠 → 스틸 → 카본 → 최신식. 산 기구는 가방으로 들어가요. 가방이나 체육관에서 합칠 수 있어요.</p>
       <p class="hint" id="hintDay"><b>🔥 하루 운동량</b> · 캐릭터는 하루에 50번까지 운동해요. 무거운 기구는 한 번에 근력이 더 오르지만 한 번이 더 길고 1번보다 많이 세서, 어느 기구로 하든 하루에 오르는 근력은 같아요. 다 하면 그날은 근력이 더 안 오르고, 내일 다시 할 수 있어요. 프로틴을 먹으면 오늘도 30번 더 할 수 있어요. 친구 체육관에서 한 운동도 같이 세요.</p>
-      <p class="hint" id="hintFood"><b>🥤 크레아틴</b> · 먹고 30분 동안 캐릭터의 근력이 2배로 올라요. 30분이 지나면 또 먹을 수 있고, 되팔 수는 없어요. 운동을 시작하기 바로 전에 먹으면 가장 좋아요.<br><b>🥛 프로틴</b> · 오늘 운동한 번 수가 30번 줄어요. 포인트가 있으면 하루에 여러 번 먹을 수 있고, 되팔 수는 없어요. 30번 넘게 하고 먹으면 가장 좋아요.</p>
+      <p class="hint" id="hintFood"><b>🥤 크레아틴</b> · 먹고 30분 동안 캐릭터의 근력이 2배로 올라요. 30분이 지나면 또 먹을 수 있고, 되팔 수는 없어요. 남은 시간은 체육관 왼쪽 위에 나와요. 운동을 시작하기 바로 전에 먹으면 가장 좋아요.<br><b>🥛 프로틴</b> · 오늘 운동한 번 수가 30번 줄어요. 포인트가 있으면 하루에 여러 번 먹을 수 있고, 되팔 수는 없어요. 30번 넘게 하고 먹으면 가장 좋아요.<br><b>🎁 출석 보상</b> · 3일차와 7일차에 크레아틴과 프로틴을 1개씩 받아요. 받은 것부터 포인트 없이 먹어요.</p>
       <p class="hint" id="hintCare"><b>💧 정수기</b> · 캐릭터는 운동하면 체력과 수분을 써요. 목이 마르면 정수기로 걸어가서 물을 마셔요. 정수기가 없으면 쉬면서 아주 천천히 차요.</p>
       <p class="hint" id="hintBgm"><b>BGM</b> · 체육관에 들어와 있을 때 흘러나와요. 사기 전에 [미리 듣기]를 눌러 보세요. 산 음악은 가방에서 틀고 꺼요. 한 번도 안 튼 건 100%, 한 번이라도 튼 건 80%를 돌려받아요. 크기는 ⚙️ 설정에서 바꿔요.</p>
       <p class="hint" id="hintDecor"><b>되팔기</b> · 설치하지 않은 건 산 값 그대로(100%), 한 번이라도 설치한 건 80%를 돌려받아요. 설치와 되팔기는 가방에서 해요. 그림을 누르면 사기 전에 내 체육관에서 미리 볼 수 있어요.</p>
@@ -1060,6 +1075,13 @@ html:has(#lookDlg[open]){overflow:hidden}
     <div class="co-btm"><span class="co-dots" id="coDots" aria-hidden="true"></span><button class="ghost" type="button" id="coPrev">이전</button><button class="go" type="button" id="coNext">다음</button></div>
   </div>
 </aside>
+<dialog id="dayDlg" class="cmDlg" aria-labelledby="dayTitle">
+  <h2 id="dayTitle">🎁 출석 보상</h2>
+  <p class="lead">하루에 한 번, 들어오면 받아요</p>
+  <ol class="dy" id="dayList"></ol>
+  <p class="lead" id="dayMsg" role="status"></p>
+  <button class="go" type="button" id="dayGo" style="margin-top:0"></button>
+</dialog>
 <dialog id="gameDlg" class="cmDlg" aria-labelledby="gameTitle">
   <h2 id="gameTitle">🎮 미니게임</h2>
   <div id="gameList"></div>
@@ -1158,7 +1180,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261224-154642'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261225-024125'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1190,33 +1212,33 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261224-154642"></script>
-<script src="gym-logic.js?v=20261224-154642"></script>
-<script src="gym-room.js?v=20261224-154642"></script>
-<script src="gym-life.js?v=20261224-154642"></script>
-<script src="gym-coach.js?v=20261224-154642"></script>
-<script src="gym-bgm.js?v=20261224-154642"></script>
-<script src="gym-sync.js?v=20261224-154642"></script>
-<script src="gym-world.js?v=20261224-154642"></script>
-<script src="profile-logic.js?v=20261224-154642"></script>
-<script src="community-logic.js?v=20261224-154642"></script>
-<script src="community-ui.js?v=20261224-154642"></script>
-<script src="photo-logic.js?v=20261224-154642"></script>
-<script src="settings-logic.js?v=20261224-154642"></script>
-<script src="room-chat.js?v=20261224-154642"></script>
-<script src="who-card.js?v=20261224-154642"></script>
-<script src="picker.js?v=20261224-154642"></script>
-<script src="online-logic.js?v=20261224-154642"></script>
-<script src="online.js?v=20261224-154642"></script>
-<script src="push.js?v=20261224-154642"></script>
-<script src="mini-logic.js?v=20261224-154642"></script>
-<script src="mini-game.js?v=20261224-154642"></script>
-<script src="admin-ui.js?v=20261224-154642"></script>
-<script src="news.js?v=20261224-154642"></script>
-<script src="photo-ui.js?v=20261224-154642"></script>
-<script src="firebase-config.js?v=20261224-154642"></script>
-<script type="module" src="char3d.js?v=20261224-154642"></script>
-<script type="module" src="cloud.js?v=20261224-154642"></script>
+<script src="level-quest.js?v=20261225-024125"></script>
+<script src="gym-logic.js?v=20261225-024125"></script>
+<script src="gym-room.js?v=20261225-024125"></script>
+<script src="gym-life.js?v=20261225-024125"></script>
+<script src="gym-coach.js?v=20261225-024125"></script>
+<script src="gym-bgm.js?v=20261225-024125"></script>
+<script src="gym-sync.js?v=20261225-024125"></script>
+<script src="gym-world.js?v=20261225-024125"></script>
+<script src="profile-logic.js?v=20261225-024125"></script>
+<script src="community-logic.js?v=20261225-024125"></script>
+<script src="community-ui.js?v=20261225-024125"></script>
+<script src="photo-logic.js?v=20261225-024125"></script>
+<script src="settings-logic.js?v=20261225-024125"></script>
+<script src="room-chat.js?v=20261225-024125"></script>
+<script src="who-card.js?v=20261225-024125"></script>
+<script src="picker.js?v=20261225-024125"></script>
+<script src="online-logic.js?v=20261225-024125"></script>
+<script src="online.js?v=20261225-024125"></script>
+<script src="push.js?v=20261225-024125"></script>
+<script src="mini-logic.js?v=20261225-024125"></script>
+<script src="mini-game.js?v=20261225-024125"></script>
+<script src="admin-ui.js?v=20261225-024125"></script>
+<script src="news.js?v=20261225-024125"></script>
+<script src="photo-ui.js?v=20261225-024125"></script>
+<script src="firebase-config.js?v=20261225-024125"></script>
+<script type="module" src="char3d.js?v=20261225-024125"></script>
+<script type="module" src="cloud.js?v=20261225-024125"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1297,6 +1319,7 @@ function renderTop(s){
   $('pfH').textContent=ok?me.h+'cm':'-';$('pfW').textContent=ok?me.bw+'kg':'-';$('pfF').textContent=ok?P.fatText(me.fat):'-';
   $('pfPic').src=avatar(s.cur);
   GymWorld.setChar(charOpts(s.cur));
+  drawDayBtn();
   $('ptsPill').textContent=G.wallet(s.pts,S.gym).toLocaleString()+'P';
   $('rsub').textContent=`누적 ${s.pts.toLocaleString()}P · 출석 ${s.count}회`;
   const nx=G.nextRank(s.cur);
@@ -1468,25 +1491,28 @@ const canEat=()=>G.canEat(stats().pts,S.gym,Date.now(),GymLife.dayFull(S.gym.day
 const boostMin=()=>Math.ceil(G.boostLeft(S.gym,Date.now())/60000); // 남은 분 (0이면 효과 없음)
 const EAT_WHY={get ate(){return `${boostMin()}분 남음`},full:'운동 끝',fresh:'운동한 뒤에',short:'포인트 부족'};
 const TUB='<svg viewBox="0 0 52 60" aria-hidden="true"><rect x="5" y="13" width="42" height="44" rx="8" fill="#ff932e"/><rect x="5" y="25" width="42" height="21" fill="#fff"/><rect x="2" y="3" width="48" height="12" rx="5" fill="#17203a"/><path d="M9 17v36" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><text x="26" y="42" text-anchor="middle" font-size="18" font-weight="900" fill="#ff932e">×2</text></svg>';
+const PTUB=TUB.replaceAll('#ff932e','#8a4b2a').replace('×2','↻');
+// 출석 보상으로 받은 보충제가 있으면 포인트 대신 그것부터 먹는다
+const foodPrice=(k,p)=>{const n=G.foodHave(S.gym,k);return n?`받은 것 ${n}개`:`${p}P`},foodPay=(k,p)=>G.foodHave(S.gym,k)?'출석 보상으로 받은 1개를 쓰고':`${p}P를 쓰고`;
 function boostCard(){
   const c=canEat(),b=G.BOOST;
-  return `<li class="expand"><div class="exi">${TUB}</div><div><b>${b.name}</b><span class="price">${b.mins}분 근력 ${b.times}배 · ${b.price}P</span></div><button class="buy" data-eat="1" ${c.ok?'':'disabled'}>${c.ok?'먹기':EAT_WHY[c.why]}</button></li>`;
+  return `<li class="expand"><div class="exi">${TUB}</div><div><b>${b.name}</b><span class="price">${b.mins}분 근력 ${b.times}배 · ${foodPrice('boost',b.price)}</span></div><button class="buy" data-eat="1" ${c.ok?'':'disabled'}>${c.ok?'먹기':EAT_WHY[c.why]}</button></li>`;
 }
 // 프로틴: 오늘 운동한 번 수를 30번 되돌림
 const canProtein=()=>G.canProtein(stats().pts,S.gym,today());
 function proteinCard(){
   const c=canProtein(),b=G.PROTEIN;
-  return `<li class="expand"><div class="exi">${TUB.replaceAll('#ff932e','#8a4b2a').replace('×2','↻')}</div><div><b>${b.name}</b><span class="price">오늘 운동 ${b.back}번 되돌리기 · ${b.price}P</span></div><button class="buy" data-protein="1" ${c.ok?'':'disabled'}>${c.ok?'먹기':EAT_WHY[c.why]}</button></li>`;
+  return `<li class="expand"><div class="exi">${PTUB}</div><div><b>${b.name}</b><span class="price">오늘 운동 ${b.back}번 되돌리기 · ${foodPrice('protein',b.price)}</span></div><button class="buy" data-protein="1" ${c.ok?'':'disabled'}>${c.ok?'먹기':EAT_WHY[c.why]}</button></li>`;
 }
 function eatProtein(){
   const b=G.PROTEIN,n=GymLife.dayCount(S.gym.day,today()),max=GymLife.DAILY;
-  if(canProtein().ok)ask(`${b.name}, 먹을까요?\n${b.price}P를 쓰고, 오늘 운동이 ${n}/${max}번에서 ${Math.max(0,n-b.back)}/${max}번으로 돌아가요. 되팔 수 없어요.`,'먹기').then(ok=>{
+  if(canProtein().ok)ask(`${b.name}, 먹을까요?\n${foodPay('protein',b.price)}, 오늘 운동이 ${n}/${max}번에서 ${Math.max(0,n-b.back)}/${max}번으로 돌아가요. 되팔 수 없어요.`,'먹기').then(ok=>{
     if(!ok||!canProtein().ok)return;gm={mode:'idle'};putGym(G.drinkProtein(S.gym,today()));showDay();FX.sound('level');toStage();
     GymWorld.tell(`🥛 ${b.name} 충전! 다시 운동!`);gymMsg(`🥛 <b>${b.name}</b>을 먹었어요. 오늘 운동을 ${b.back}번 더 할 수 있어요!`)});
 }
 function eatBoost(){
   const b=G.BOOST;
-  if(canEat().ok)ask(`${b.name}, 먹을까요?\n${b.price}P를 쓰고, ${b.mins}분 동안 근력이 ${b.times}배로 올라요. 되팔 수 없어요.`,'먹기').then(ok=>{
+  if(canEat().ok)ask(`${b.name}, 먹을까요?\n${foodPay('boost',b.price)}, ${b.mins}분 동안 근력이 ${b.times}배로 올라요. 되팔 수 없어요.`,'먹기').then(ok=>{
     if(!ok||!canEat().ok)return;gm={mode:'idle'};putGym(G.eat(S.gym,Date.now()));showBoost();FX.sound('level');toStage();
     GymWorld.tell(`🥤 ${b.name} 충전! 근력 ${b.times}배!`);gymMsg(`🥤 <b>${b.name}</b>을 먹었어요. ${b.mins}분 동안 근력이 ${b.times}배로 올라요!`)});
 }
@@ -2304,8 +2330,12 @@ function addStr(got){
 }
 // 하루 운동량 S.gym.day: 다 채우면 캐릭터가 스스로 운동을 멈추고, 그날은 근력이 안 오른다 (근력과 같이 저장)
 const dayFull=()=>GymLife.dayFull(S.gym.day,today());
-// 크레아틴 효과 중에는 근력 막대에 ×2와 남은 분. 끝나면 상점의 먹기 단추도 다시 켬
-function showBoost(){const m=boostMin(),r=$('hudStr'),t=m?`💪×2 ${m}분`:'💪 근력';if(r.firstChild.textContent===t)return;const was=r.classList.contains('boost');r.classList.toggle('boost',!!m);r.firstChild.textContent=t;if(was&&!m){GymWorld.tell('🥤 크레아틴 효과 끝');if(cat==='food')render()}}
+// 크레아틴 효과 중에는 왼쪽 위에 통 그림과 남은 시간(분:초), 근력 막대에 ×2. 끝나면 상점의 먹기 단추도 다시 켬
+function showBoost(){
+  const m=boostMin(),r=$('hudStr'),t=m?'💪 ×2':'💪 근력',c=$('hudCre'),left=G.boostLeft(S.gym,Date.now()),txt=G.clock(left),b=c.querySelector('b');
+  if(c.hidden!==!m){c.hidden=!m;noteTop()}
+  if(m&&b.textContent!==txt){b.textContent=txt;c.classList.toggle('soon',left<=60000)}
+  if(r.firstChild.textContent===t)return;const was=r.classList.contains('boost');r.classList.toggle('boost',!!m);r.firstChild.textContent=t;if(was&&!m){GymWorld.tell('🥤 크레아틴 효과 끝');if(cat==='food')render()}}
 function showDay(){
   showBoost();
   const n=GymLife.dayCount(S.gym.day,today()),max=GymLife.DAILY,r=$('hudDay');if(r.dataset.v===''+n)return;
@@ -2321,6 +2351,32 @@ function onLife(l,_,got,part){
   for(const[k,id,low]of[['hp','hudHp',GymLife.TIRED],['wt','hudWt',GymLife.THIRSTY]]){const v=Math.round(l[k]),r=$(id);if(r.dataset.v===''+v)continue;r.dataset.v=v;r.style.setProperty('--v',v/100);r.querySelector('b').textContent=v;r.classList.toggle('low',v<low)}
   if(Date.now()-lifeAt>2000){lifeAt=Date.now();saveLife();if(strNew)saveLocal()}
 }
+// ---------- 출석 보상 (규칙은 gym-logic.js ATTEND): 홈에서 하루 한 번 저절로 뜨고, 홈 단추로도 연다 ----------
+let dayAsked='',acctIn=false; // acctIn: 계정 기록을 다 받았는지 (받기 전에 주면 다른 기기에서 받은 날 또 받게 됨)
+const dayReady=()=>P.isSignedUp(S.prof)&&mode!=='connecting'&&(!me||acctIn);
+function drawDayBtn(){
+  const i=G.attendInfo(S.gym,today()),b=$('dayBtn');b.hidden=!P.isSignedUp(S.prof);b.classList.toggle('on',i.can);
+  $('dayBtnT').textContent=i.can?`${i.day}일차 받기`:`오늘 ${i.day}일차 받음 ✓`;
+}
+function drawDay(){
+  const i=G.attendInfo(S.gym,today()),A=G.ATTEND,next=i.day%A.days+1,gift=d=>`${A.point}P${G.attendFood(d)?', 크레아틴 1개, 프로틴 1개':''}`;
+  $('dayList').innerHTML=Array.from({length:A.days},(_,k)=>{const d=k+1,got=d<=i.got;
+    return `<li class="${got?'got':d===i.day?'now':''}" aria-label="${d}일차 ${gift(d)}${got?' 받음':''}"><span>${d}일차</span><b>${A.point}P</b>${G.attendFood(d)?`<span class="f">${TUB}${PTUB}</span>`:''}</li>`}).join('');
+  $('dayMsg').textContent=i.can?`오늘은 ${i.day}일차! ${gift(i.day)}`:G.attendFood(i.day)?'크레아틴과 프로틴은 체육관 → 상점 → 보충제에서 먹을 수 있어요':`내일은 ${next}일차, ${gift(next)}`;
+  $('dayGo').textContent=i.can?'받기':'확인';
+}
+function openDay(){dayAsked=today();drawDay();if(!$('dayDlg').open)$('dayDlg').showModal()}
+function askDay(){
+  if(dayAsked===today()||document.hidden||$('s-home').hidden||$('splash')||co||document.querySelector('dialog[open]')||!dayReady())return;
+  drawDayBtn();if(G.attendInfo(S.gym,today()).can)openDay();else dayAsked=today();
+}
+$('dayBtn').addEventListener('click',()=>{if(dayReady())openDay()});
+$('dayGo').addEventListener('click',()=>{
+  const g=G.attend(S.gym,today());if(g===S.gym||!dayReady()){$('dayDlg').close();return}
+  putGym(g);drawDay();FX.sound('coin');if(G.attendFood(G.attendInfo(g,today()).day))setTimeout(()=>FX.sound('level'),350);
+  $('dayDlg').addEventListener('close',()=>coinFly([innerWidth/2,innerHeight/2],pillXY()),{once:true});
+});
+setInterval(()=>{showBoost();askDay()},1000);
 // 손님 포인트: 내 체육관에 같이 있는 사람 한 명당 1분마다 3P (내가 내 체육관을 보고 있을 때만, 규칙은 level-quest.js)
 let hostAcc={},hostAt=performance.now();
 function hostPop(x,y,t){const s=$('stage'),r=s.getBoundingClientRect(),e=document.createElement('div');e.className='hostp';e.textContent=t;e.style.left=x-r.left+'px';e.style.top=y-r.top+'px';s.append(e);setTimeout(()=>e.remove(),1500)}
@@ -2333,7 +2389,7 @@ setInterval(()=>{
   for(const u of r.got){const p=ps.find(x=>x.uid===u),[x,y]=GymWorld.screenOf(p.x,p.y);hostPop(x,y-125,`+${per}P`);coinFly([x,y-110],pillXY(),4)}
 },1000);
 GymWorld.init($('stage'),{life:myLife,onLife,onDone:gearDone,isFull:dayFull,canLift,onLift,onPut,onAct:a=>RoomChat.act(a),uid:()=>me?me.uid:''});
-$('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-label="캐릭터 상태"><div id="hudHp">❤️ 체력<i></i><b></b></div><div id="hudWt">💧 수분<i></i><b></b></div><div id="hudStr">💪 근력<i></i><b></b></div><div id="hudDay">🔥 오늘<i></i><b></b></div></div>');
+$('stage').insertAdjacentHTML('beforeend','<div class="hud" role="group" aria-label="캐릭터 상태"><p id="hudCre" role="timer" aria-label="크레아틴 남은 시간" hidden>'+TUB+'<b></b></p><div id="hudHp">❤️ 체력<i></i><b></b></div><div id="hudWt">💧 수분<i></i><b></b></div><div id="hudStr">💪 근력<i></i><b></b></div><div id="hudDay">🔥 오늘<i></i><b></b></div></div>');
 onLife(myLife);showStr();
 $('stage').insertAdjacentHTML('beforeend','<div class="gearm" id="gearMenu" role="group" aria-label="고른 기구" hidden></div>'); // 기구를 누르면 나오는 메뉴
 $('stage').append($('coach')); // 트레이너는 체육관 화면 안에 나온다
@@ -2467,10 +2523,10 @@ function startCloud(){
     me=u;roles(u?.verified?u.uid:null);mode=u?'cloud':'device';status();renderCode();CommunityUI.refresh();RoomChat.sync();Online.sync();Push.sync();
     if(!known){known=true;ensureJoin()}
     if(!u)return;
-    let first=true;
+    let first=true;acctIn=false;dayAsked='';
     meStop=Cloud.watchMe(u.uid,data=>{
       if(data?.friendCode){if(data.friendCode!==fcode)setCode(data.friendCode)}else if(data)needCode(u.uid);
-      if(first){first=false;firstSync(u.uid,data);return}
+      if(first){first=false;firstSync(u.uid,data);acctIn=true;return}
       if(data)applyAccount(data,true);
     },()=>status('계정 기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'));
   });

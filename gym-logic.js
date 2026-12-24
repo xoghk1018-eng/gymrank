@@ -130,26 +130,43 @@
   const SAY = { max: 5, len: 20 };
   const cleanSay = list => [...new Set((Array.isArray(list) ? list : []).filter(t => typeof t === 'string').map(t => [...t.replace(/\s+/g, ' ').trim()].slice(0, SAY.len).join('').trim()).filter(Boolean))].slice(0, SAY.max);
 
+  // 출석 보상: 하루 한 번 POINT 포인트, DAYS 일이 한 바퀴. FOOD 일차에는 크레아틴·프로틴도 1개씩
+  // gym.att = { n: 지금까지 받은 횟수, d: 마지막으로 받은 날, boost·protein: 받은 것 가운데 먹은 수 }
+  const ATTEND = { days: 7, point: 50, food: [3, 7] };
+  const attendFood = day => ATTEND.food.includes(day);
+  const foodGot = n => Math.floor(n / ATTEND.days) * ATTEND.food.length + ATTEND.food.filter(d => d <= n % ATTEND.days).length;
+  const attendInfo = (gym, today) => {
+    const a = gym.att, n = a ? a.n : 0, can = !a || a.d < today; // 휴대폰 날짜를 뒤로 돌려도 또 받을 수 없음
+    const day = ((can ? n : n - 1) % ATTEND.days) + 1;
+    return { can, day, got: can ? day - 1 : day }; // day: 오늘 받을(받은) 일차, got: 이번 바퀴에 받은 칸 수
+  };
+  const attend = (gym, today) => (attendInfo(gym, today).can ? { ...gym, att: { ...gym.att, n: (gym.att ? gym.att.n : 0) + 1, d: today } } : gym);
+  const foodHave = (gym, key) => (gym.att ? Math.max(0, foodGot(gym.att.n) - (gym.att[key] || 0)) : 0);
+  // 보충제 값 치르기: 받은 것이 있으면 그것부터, 없으면 포인트
+  const payFood = (gym, key, price) => (foodHave(gym, key) ? { att: { ...gym.att, [key]: (gym.att[key] || 0) + 1 } } : { lost: (gym.lost || 0) + price });
+  // 남은 시간(ms) → 분:초
+  const clock = ms => { const s = Math.ceil(ms / 1000); return [Math.floor(s / 60), s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
+
   // 크레아틴: 먹으면 mins 분 동안(boost = 끝나는 시각, ms) 근력이 times 배로 오른다. 끝나면 다시 먹을 수 있다. 쓴 포인트는 lost 에 더해 지갑에서만 빠짐 (되팔기 없음)
   const BOOST = { cat: 'food', name: '크레아틴', price: 50, times: 2, mins: 30 };
   const boostLeft = (gym, now) => (typeof gym.boost === 'number' && gym.boost > now ? gym.boost - now : 0);
   const boostOf = (gym, now) => (boostLeft(gym, now) > 0 ? BOOST.times : 1);
-  const eat = (gym, now) => ({ ...gym, lost: (gym.lost || 0) + BOOST.price, boost: now + BOOST.mins * 60000 });
+  const eat = (gym, now) => ({ ...gym, ...payFood(gym, 'boost', BOOST.price), boost: now + BOOST.mins * 60000 });
   function canEat(totalPts, gym, now, dayFull) {
     if (boostOf(gym, now) > 1) return { ok: false, why: 'ate' };
     if (dayFull) return { ok: false, why: 'full' }; // 오늘은 근력이 더 안 오르니 포인트만 버리게 됨
-    return wallet(totalPts, gym) < BOOST.price ? { ok: false, why: 'short' } : { ok: true };
+    return !foodHave(gym, 'boost') && wallet(totalPts, gym) < BOOST.price ? { ok: false, why: 'short' } : { ok: true };
   }
 
   // 프로틴: 오늘 운동한 번 수를 back 번 되돌림 (0 아래로는 안 감, day.p = 오늘 먹은 수). 포인트가 있으면 하루에 여러 번
   const PROTEIN = { cat: 'food', name: '프로틴', price: 50, back: 30 };
   const drinkProtein = (gym, today) => {
     const same = gym.day && gym.day.d === today;
-    return { ...gym, lost: (gym.lost || 0) + PROTEIN.price, day: { d: today, n: Math.max(0, (same ? gym.day.n : 0) - PROTEIN.back), p: ((same && gym.day.p) || 0) + 1 } };
+    return { ...gym, ...payFood(gym, 'protein', PROTEIN.price), day: { d: today, n: Math.max(0, (same ? gym.day.n : 0) - PROTEIN.back), p: ((same && gym.day.p) || 0) + 1 } };
   };
   function canProtein(totalPts, gym, today) {
     if (!gym.day || gym.day.d !== today || gym.day.n < 1) return { ok: false, why: 'fresh' };
-    return wallet(totalPts, gym) < PROTEIN.price ? { ok: false, why: 'short' } : { ok: true };
+    return !foodHave(gym, 'protein') && wallet(totalPts, gym) < PROTEIN.price ? { ok: false, why: 'short' } : { ok: true };
   }
 
   // 예전 저장 데이터나 망가진 데이터를 안전한 모양으로 고친다.
@@ -183,6 +200,11 @@
     const day = gym && gym.day; // 오늘 운동한 번 수 (규칙은 gym-life.js)
     if (day && /^\d{4}-\d\d-\d\d$/.test(day.d) && Number.isFinite(day.n) && day.n >= 0) out.day = { d: day.d, n: day.n, ...(Number.isInteger(day.p) && day.p > 0 ? { p: day.p } : {}) };
     if (gym && typeof gym.boost === 'number' && Number.isFinite(gym.boost) && gym.boost > 0) out.boost = gym.boost;
+    const at = gym && gym.att; // 출석 보상
+    if (at && Number.isInteger(at.n) && at.n > 0 && /^\d{4}-\d\d-\d\d$/.test(at.d)) {
+      out.att = { n: at.n, d: at.d };
+      for (const k of ['boost', 'protein']) if (Number.isInteger(at[k]) && at[k] > 0) out.att[k] = Math.min(at[k], foodGot(at.n));
+    }
     const gm = gym && gym.game; // 미니게임: 이긴 횟수 won, 마지막으로 이긴 대결 last, 종목별 최고 터치 수 top (무게는 mini-logic.js kgOf)
     if (gm && typeof gm === 'object') {
       const g = {}, top = {};
@@ -222,7 +244,7 @@
   const WIN = 30, wonOf = gym => ((gym.game && gym.game.won) || 0) * WIN;
   const winGame = (gym, gid) => (gym.game && gym.game.last === gid ? gym : { ...gym, game: { ...gym.game, won: ((gym.game && gym.game.won) || 0) + 1, last: gid } });
   const bestGame = (gym, ex, n) => { const b = (gym.game && gym.game.top) || {}; return (b[ex] || 0) >= n ? gym : { ...gym, game: { ...gym.game, top: { ...b, [ex]: n } } }; };
-  const wallet = (totalPts, gym) => totalPts + giftOf(gym) + wonOf(gym) + (gym.lqp || 0) + (gym.host || 0) - spent(gym); // 레벨 퀘스트 보상 lqp, 손님 포인트 host
+  const wallet = (totalPts, gym) => totalPts + giftOf(gym) + wonOf(gym) + (gym.lqp || 0) + (gym.host || 0) + (gym.att ? gym.att.n * ATTEND.point : 0) - spent(gym); // 레벨 퀘스트 보상 lqp, 손님 포인트 host, 출석 보상 att
   const unlocked = (kind, rankIdx) => !!item(kind) && rankIdx >= item(kind).tier;
 
   function canBuy(kind, totalPts, rankIdx, gym) {
@@ -362,7 +384,7 @@
     return Math.min(1.3, whole ? all : Math.max(all, Math.min(tall, vw * 1.12 / (n * 96))));
   }
 
-  const GymLogic = { openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, emblem, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  const GymLogic = { ATTEND, attendFood, attendInfo, attend, foodHave, clock, openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, emblem, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();
