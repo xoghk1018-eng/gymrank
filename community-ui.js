@@ -14,6 +14,7 @@
   let cards = {};          // uid → 카드 (멤버들 얼굴·출석)
   let cardsKey = '';
   let notice = '';         // 그룹 목록 위에 잠깐 보이는 안내
+  let sec = 'pals';        // 위쪽에서 고른 곳: pals(친구·그룹) · board(자유게시판)
   let G = null;            // 보고 있는 그룹 화면 (아래 '그룹 화면')
 
   const ready = () => !!(self.Cloud && self.Cloud.ready);
@@ -45,6 +46,10 @@
     D.$('faCode').addEventListener('input', () => { addPeek = null; D.$('faPeek').hidden = true; D.$('faGo').textContent = '확인'; D.$('faErr').textContent = ''; });
     for (const id of ['grpNew', 'grpJoin', 'postDlg', 'frAdd']) D.$(id).addEventListener('click', e => { if (e.target.closest('[data-close]')) D.$(id).close(); });
     D.$('grpMore').addEventListener('click', onMore);
+    D.$('cmSeg').addEventListener('click', e => {
+      const b = e.target.closest('[data-sec]'); if (!b || b.dataset.sec === sec) return;
+      sec = b.dataset.sec; render(); if (sec === 'board') self.BoardUI.show(); else self.BoardUI.hide(); scrollTo(0, 0);
+    });
     // 커뮤니티 화면 안의 버튼 (목록·그룹 화면)
     D.$('s-community').addEventListener('click', onClick);
     D.$('s-community').addEventListener('keydown', e => {
@@ -98,7 +103,7 @@
     if (now !== uid) {
       if (stopGroups) { stopGroups(); stopGroups = null; }
       if (stopPals) { stopPals(); stopPals = null; }
-      closeGroup();
+      closeGroup(); self.BoardUI.reset(); sec = 'pals';
       pals = []; gotPals = false; badge(); self.Online.friends([]);
       uid = now; groups = []; gotGroups = false; cards = {}; cardsKey = ''; bragOff.clear();
       if (uid) {
@@ -116,8 +121,8 @@
     if (!was) return;
     for (const u of CL.friendSplit(pals, uid).got) if (!was.includes(u)) self.Online.tell(u, n => `${n}님이 친구 요청을 보냈어요`, '보기', () => self.WhoCard.open(u));
   }
-  function show() { refresh(); loadCards(true); if (G && !G.live) startGroup(); }
-  function hide() { stopGroup(); } // 그룹 화면은 열려 있을 때만 실시간으로 듣는다 (무료 사용량)
+  function show() { refresh(); loadCards(true); if (G && !G.live) startGroup(); if (sec === 'board' && uid && !G) self.BoardUI.show(); }
+  function hide() { stopGroup(); self.BoardUI.hide(); } // 그룹 화면은 열려 있을 때만 실시간으로 듣는다 (무료 사용량)
 
   // 그룹 멤버들의 카드 (오늘 운동한 사람 수). 멤버가 바뀌었거나 탭을 다시 열면 새로 받는다.
   async function loadCards(force) {
@@ -148,7 +153,10 @@
     if (!D) return;
     renderBrag();
     if (!visible()) return;
-    const el = root(), esc = D.esc;
+    const el = root(), esc = D.esc, open = !!uid && !G, board = open && sec === 'board';
+    D.$('cmSeg').hidden = !open; el.hidden = board; D.$('bdMain').hidden = !board;
+    for (const b of D.$('cmSeg').children) b.setAttribute('aria-pressed', b.dataset.sec === sec);
+    if (board) { self.BoardUI.render(); return; }
     if (!ready()) { el.innerHTML = `<div class="card cm-empty"><h2>커뮤니티 준비 중</h2><p class="hint">곧 친구와 그룹을 만들 수 있어요. 지금은 혼자 쓰는 기능만 돼요.</p></div>`; return; }
     if (!uid && D.me()?.banned) { el.innerHTML = `<div class="card cm-empty" id="banCard"><h2>커뮤니티를 쓸 수 없어요</h2><p class="hint">관리자가 이 계정의 친구·그룹 사용을 막았어요. 출석과 체육관은 그대로 쓸 수 있어요.</p></div>`; return; }
     if (!uid && D.me()) { renderVerify(el); return; }
@@ -602,7 +610,7 @@
   }
 
   self.CommunityUI = {
-    mount, show, hide, refresh, render, cardOf, showCode, openGroup, postToGroups, brag, faceOf,
+    mount, show, hide, refresh, render, face, nameOf, whenOf, need: uids => needCards(uids), cardOf, showCode, openGroup, postToGroups, brag, faceOf,
     _state: () => ({ uid, groups, cards, G }), _D: () => D, _cardOf: cardOf,
     needCard: async u => { const c = await Cloud.getCards([u]); if (c[u]) { cards[u] = c[u]; render(); } },
     onlineChanged: () => { render(); self.WhoCard.refresh(); },

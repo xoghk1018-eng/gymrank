@@ -83,7 +83,7 @@
   function drawReports() {
     const esc = D.esc;
     body().innerHTML = !reports ? '<p class="hint">불러오는 중…</p>' : !reports.length ? '<p class="hint">신고된 글이 없어요.</p>'
-      : `<ul class="ad-reps">${reports.map(r => `<li data-rid="${esc(r.rid)}"><small>신고된 ${kind(r)}${banned(r.author) ? ' · 이미 막은 회원' : ''}</small><p>${esc(r.text) || '(글 없이 출석만 자랑함)'}</p>
+      : `<ul class="ad-reps">${reports.map(r => `<li data-rid="${esc(r.rid)}"><small>신고된 ${r.gid === 'board' ? '게시판 ' : ''}${kind(r)}${banned(r.author) ? ' · 이미 막은 회원' : ''}</small><p>${esc(r.text) || '(글 없이 출석만 자랑함)'}</p>
         <div class="ad-acts"><button class="go gp-sm" type="button" data-ad="rdel">글 지우기</button>${banned(r.author) || r.author === D.me().uid ? '' : '<button class="ghost gp-sm" type="button" data-ad="rban">회원 막기</button>'}<button class="ghost gp-sm" type="button" data-ad="rok">문제없음</button></div></li>`).join('')}</ul>`;
   }
 

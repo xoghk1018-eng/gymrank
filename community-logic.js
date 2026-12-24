@@ -3,7 +3,7 @@
 (function () {
   const P = typeof module !== 'undefined' && module.exports ? require('./profile-logic.js') : self.ProfileLogic;
 
-  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, chat: 60, notice: 200, recentDays: 60, feed: 30, pw: 8, friends: 100 };
+  const LIMITS = { groupMax: 20, myGroups: 5, name: [2, 16], post: 200, comment: 100, chat: 60, notice: 200, recentDays: 60, feed: 30, pw: 8, friends: 100, bTitle: [2, 30], bBody: 1000, bComment: 200, bPage: 20 };
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 뺌
   const CHEERS = [['muscle', '💪'], ['fire', '🔥'], ['clap', '👏']];
 
@@ -73,6 +73,26 @@
     const n = len(str(s));
     if (!n) return '댓글을 적어 주세요.';
     return n > LIMITS.comment ? `댓글은 ${LIMITS.comment}자까지 쓸 수 있어요.` : '';
+  }
+  // ---------- 자유게시판 ----------
+  // 말머리 (firestore.rules 의 board 와 같은 이름). 글은 첫 줄이 제목인 글 하나로 저장한다: 신고할 때 제목까지 그대로 가게
+  const BOARD = [['free', '자유'], ['ask', '질문'], ['tip', '운동 팁'], ['brag', '자랑']];
+  const boardName = k => (BOARD.find(b => b[0] === k) || BOARD[0])[1];
+  const oneLine = s => str(s).replace(/\s*[\r\n]+\s*/g, ' ');
+  function checkBoard(title, body) { // 서버가 이모지를 두 글자로 셀 수 있어 length 로 본다
+    const n = oneLine(title).length, [lo, hi] = LIMITS.bTitle;
+    if (n < lo || n > hi) return `제목은 ${lo}~${hi}자로 적어 주세요.`;
+    return str(body).length > LIMITS.bBody ? `내용은 ${LIMITS.bBody}자까지 쓸 수 있어요.` : '';
+  }
+  const boardText = (title, body) => str(oneLine(title) + '\n' + str(body));
+  function boardSplit(text) {
+    const t = String(text ?? ''), i = t.indexOf('\n');
+    return i < 0 ? { title: t, body: '' } : { title: t.slice(0, i), body: t.slice(i + 1) };
+  }
+  function checkBoardComment(s) {
+    const n = str(s).length;
+    if (!n) return '댓글을 적어 주세요.';
+    return n > LIMITS.bComment ? `댓글은 ${LIMITS.bComment}자까지 쓸 수 있어요.` : '';
   }
   // ---------- 같은 체육관 채팅 ----------
   function checkChat(s) { // 서버가 이모지를 두 글자로 셀 수 있어 length 로 본다
@@ -197,7 +217,7 @@
   }
 
   const CommunityLogic = {
-    LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, relation, whoInfo, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice, checkChat, roomVia, hereNow,
+    BOARD, boardName, checkBoard, boardText, boardSplit, checkBoardComment, LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, relation, whoInfo, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice, checkChat, roomVia, hereNow,
     checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;

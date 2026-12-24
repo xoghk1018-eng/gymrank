@@ -264,10 +264,10 @@ if (!ready) {
     // 신고된 글(댓글까지) 또는 댓글 하나를 지우고 신고도 지운다
     async removeReported({ rid, gid, pid, cid }) {
       if (gid === 'room') { const b = F.writeBatch(fs); b.delete(d('rooms', pid, 'chat', cid)); b.delete(d('reports', rid)); return b.commit(); } // 체육관 채팅
-      const post = ['groups', gid, 'posts', pid];
+      const board = gid === 'board', post = board ? ['board', pid] : ['groups', gid, 'posts', pid];
       if (cid) {
         const b = F.writeBatch(fs);
-        b.delete(d(...post, 'comments', cid)); b.update(d(...post), { n: F.increment(-1) }); b.delete(d('reports', rid));
+        b.delete(d(...post, 'comments', cid)); b.update(d(...post), { n: F.increment(-1), ...(board ? { c: cid } : {}) }); b.delete(d('reports', rid));
         return b.commit().catch(async e => { // 글이 그 사이에 지워졌으면 댓글 수는 고칠 곳이 없다
           if (e.code !== 'not-found' && e.code !== 'permission-denied') throw e;
           const c = F.writeBatch(fs); c.delete(d(...post, 'comments', cid)); c.delete(d('reports', rid)); await c.commit();
@@ -277,6 +277,39 @@ if (!ready) {
       for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(fs); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
       const b = F.writeBatch(fs); b.delete(d(...post)); b.delete(d('reports', rid));
       return b.commit();
+    },
+    // ---------- 자유게시판 (board/{pid}, 댓글 board/{pid}/comments) ----------
+    // 새 글부터 20개. 말머리를 고르면 그 말머리 시각(by.<말머리>)이 있는 글만 → 따로 색인을 만들지 않아도 된다
+    async boardPage(cat, after) {
+      const max = self.CommunityLogic.LIMITS.bPage;
+      const s = await F.getDocs(F.query(F.collection(fs, 'board'), F.orderBy(cat ? 'by.' + cat : 'at', 'desc'), ...(after ? [F.startAfter(after)] : []), F.limit(max)));
+      return { list: s.docs.map(x => ({ pid: x.id, ...x.data({ serverTimestamps: 'estimate' }) })), next: s.docs.length === max ? s.docs[max - 1] : null };
+    },
+    addBoard(uid, cat, text) {
+      const ref = F.doc(F.collection(fs, 'board')), t = F.serverTimestamp(), b = F.writeBatch(fs);
+      b.set(ref, { author: uid, cat, text, likes: [], n: 0, c: '', at: t, by: { [cat]: t } });
+      b.set(d('boardLast', uid), { at: t, pid: ref.id }); // 30초에 글 하나 (규칙이 확인)
+      return b.commit();
+    },
+    watchBoardPost: (pid, cb, onErr) => F.onSnapshot(d('board', pid), s => cb(s.exists() ? { pid, ...s.data({ serverTimestamps: 'estimate' }) } : null), onErr),
+    // 최근 댓글 100개를 쓴 순서로
+    watchBoardComments: (pid, cb) => F.onSnapshot(F.query(F.collection(fs, 'board', pid, 'comments'), F.orderBy('at', 'desc'), F.limit(100)), s => cb(s.docs.map(x => ({ cid: x.id, ...x.data({ serverTimestamps: 'estimate' }) })).reverse()), () => {}),
+    likeBoard: (pid, uid, on) => F.updateDoc(d('board', pid), { likes: on ? F.arrayUnion(uid) : F.arrayRemove(uid) }),
+    addBoardComment(pid, uid, text) {
+      const ref = F.doc(F.collection(fs, 'board', pid, 'comments')), b = F.writeBatch(fs);
+      b.set(ref, { author: uid, text, at: F.serverTimestamp() }); b.update(d('board', pid), { n: F.increment(1), c: ref.id });
+      return b.commit();
+    },
+    deleteBoardComment(pid, cid) {
+      const b = F.writeBatch(fs);
+      b.delete(d('board', pid, 'comments', cid)); b.update(d('board', pid), { n: F.increment(-1), c: cid });
+      return b.commit();
+    },
+    // 댓글을 먼저 지우고(400개씩) 글을 지운다
+    async deleteBoard(pid) {
+      const refs = (await F.getDocs(F.collection(fs, 'board', pid, 'comments'))).docs.map(x => x.ref);
+      for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(fs); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+      return F.deleteDoc(d('board', pid));
     },
     // ---------- 같은 체육관 채팅 (room = 체육관 주인 uid) ----------
     // 들어가기 → 서버가 적은 들어온 시각(Timestamp)
