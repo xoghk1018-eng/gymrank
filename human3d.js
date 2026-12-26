@@ -33,13 +33,19 @@ export function girth({ wide = 1, fat = 0, muscle = 0.2 } = {}, fem = false) {
 export function facePuff(fat = 0, faceShape = '') { return Math.round(Math.max(0, fat) * (faceShape === 'chubby' ? 0.7 : 1.5) * 20) / 20; }
 
 // ---------- 뼈대 ----------
-const STANDING = ['idle', 'walk', 'run', 'squat', 'deadlift', 'curl', 'rest', 'drink'], HANG = ['pullup', 'pullbar'];
+const STANDING = ['flex', 'idle', 'walk', 'run', 'squat', 'deadlift', 'curl', 'rest', 'drink'], HANG = ['pullup', 'pullbar'];
 const GRIP = 0.042;                              // 손 가운데에서 쥔 봉 가운데까지 (약 3cm)
 const DROP = 0.13;                               // 어깨를 내리는 각도(라디안)
 const FREE = ['idle', 'walk', 'run', 'drink'];   // 손이 아무것도 안 잡고 있는 동작
 const basis = (dir, side) => { const z = dir.clone().normalize(), y = side.clone().addScaledVector(z, -side.dot(z)).normalize(); return new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z); };
 const rot = (d0, s0, d1, s1) => basis(d1, s1).multiply(basis(d0, s0).transpose());
 const about = (axis, a) => new Matrix4().makeRotationAxis(axis, a);
+// 근육 포즈 (몸 변화 애니메이션): up 0 = 팔을 내림, 1 = 두 팔을 들어 알통. 예전 몸 기준 손 자리와 팔꿈치 방향
+export function flexHands(up, z = 1.6) {
+  const U = 0.41, L = 0.55, a = 0.2 + 0.95 * up, b = 0.12 + 3.15 * up; // 위팔·아래팔이 아래에서 바깥으로 돈 각도
+  const ex = Math.sin(a) * U, ez = -Math.cos(a) * U, hx = ex + Math.sin(b) * L, hz = ez - Math.cos(b) * L;
+  return { hands: [-1, 1].map(sx => [sx * (0.3 + hx), -0.06 - 0.06 * up, z + 0.3 + hz]), pole: [ex - hx / 2, 0.02, ez - hz / 2] };
+}
 export class Rig {
   constructor(meta, shape) {
     this.meta = meta; this.k = TALL / meta.ht; this.fem = meta.sex === 'f';
@@ -105,13 +111,15 @@ export class Rig {
       // 팔
       const S = at('clavicle_' + s, up), target = H[i]; let tuck = 1;
       if (FREE.includes(kind) && !(kind === 'drink' && i === 1)) { const os = old(sx * 0.3, 0, OLD.shZ); target.sub(os).multiplyScalar(armK * 0.985).add(S); target.x = S.x + sx * (0.1 + 0.05 * Math.max(0, g.waist[0] - 1)); }
+      if (kind === 'flex') target.sub(old(sx * 0.3, 0, OLD.shZ)).multiplyScalar(armK).add(S);
       if (kind === 'rest') target.copy(L.joint).add(V(sx * 0.01, 0.02, 0.09));
       if (kind === 'drink' && i === 1) target.y += 0.07;
-      if (!FREE.includes(kind) && kind !== 'rest') { // 봉은 손 가운데가 아니라 손바닥에 닿는다: 손을 그만큼 손등 쪽으로
+      if (!FREE.includes(kind) && kind !== 'rest' && kind !== 'flex') { // 봉은 손 가운데가 아니라 손바닥에 닿는다: 손을 그만큼 손등 쪽으로
         const a0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]), d0 = h['middle_01_' + s].clone().sub(hd), n0 = new Vector3().crossVectors(d0, a0), side = Math.sign(h['thumb_03_' + s].clone().sub(hd).dot(n0)) || 1;
         const f = Rig.ik(S, target, this.ua, this.fa, V(elbowPole[0] * sx, elbowPole[1], elbowPole[2])), dir = f.end.clone().sub(f.joint).normalize(); if (kind === 'curl') tuck = clamp((dir.z + 0.65) / 0.7, 0, 1);
         const w = kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : V(-sx, 0, 0); target.addScaledVector(new Vector3().crossVectors(dir, w).normalize(), -side * GRIP);
       }
+      const u = Math.PI * clamp((target.z - S.z + 0.9) / 1.15, 0, 1); // 근육 포즈에서 팔을 든 만큼 손목이 돈다
       const A = Rig.ik(S, target, this.ua, this.fa, V(elbowPole[0] * sx, elbowPole[1], elbowPole[2])), flex = A.pole.clone().negate();
       const u0 = lo.clone().sub(up), f0 = hd.clone().sub(lo), f1 = A.end.clone().sub(A.joint).normalize();
       // 위팔 비틀림: 어깨에서 다 돌면 겨드랑이 옷이 꼬이므로, 많이 돌 때는 조금만 돌고 나머지는 팔꿈치가 맡는다
@@ -120,17 +128,17 @@ export class Rig {
         const v0 = fwd.clone().applyMatrix4(Rp).applyMatrix4(about(ax.normalize(), ur.angleTo(u1))), v1 = fwd.clone().applyMatrix4(Ru); for (const q of [v0, v1]) q.addScaledVector(u1, -q.dot(u1)).normalize();
         const a = Math.atan2(new Vector3().crossVectors(v0, v1).dot(u1), v0.dot(v1)), over = Math.max(0, Math.abs(a) - 0.5); if (over) Ru.premultiply(about(u1, -Math.sign(a) * over * 0.85)); (out.twist = out.twist || [])[i] = a;
       }
-      this.put('upperarm_' + s, S, Ru, u0, fwd, g.arm, A.f);
+      this.put('upperarm_' + s, S, Ru, u0, fwd, g.arm * (kind === 'flex' ? 1 + 0.1 * u / Math.PI : 1), A.f); // 힘을 주면 알통
       // 손: 잡는 방향에 맞춰 돌리고, 아래팔이 절반을 나눠 돈다
       const hd0 = h['middle_01_' + s].clone().sub(hd), ac0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]);
-      const want = kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
+      const want = kind === 'flex' ? V(sx * Math.sin(u), Math.cos(u) * -1, 0) : kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
       const Rh = rot(hd0, ac0, f1, want), Rf = rot(f0, fwd, f1, flex);
       const q0 = ac0.clone().applyMatrix4(rot(hd0, fwd, f1, flex)), q1 = ac0.clone().applyMatrix4(Rh); for (const q of [q0, q1]) q.addScaledVector(f1, -q.dot(f1)).normalize();
       const tw = Math.atan2(new Vector3().crossVectors(q0, q1).dot(f1), q0.dot(q1));
       this.put('lowerarm_' + s, A.joint, about(f1, tw * 0.5).multiply(Rf), f0, fwd, g.fore, A.f);
       const wrist = A.end.clone().addScaledVector(f1, -this.palmLen * k);
       const hm = M[I['hand_' + s]].makeTranslation(wrist.x, wrist.y, wrist.z).multiply(Rh).scale(V(k, k, k)).multiply(new Matrix4().makeTranslation(-hd.x, -hd.y, -hd.z));
-      this.fingers(s, hm, hd0, ac0, FREE.includes(kind) && !(kind === 'drink' && i === 1) ? 0.3 : kind === 'rest' ? 0.35 : 1);
+      this.fingers(s, hm, hd0, ac0, FREE.includes(kind) && !(kind === 'drink' && i === 1) ? 0.3 : kind === 'rest' ? 0.35 : 1, kind === 'flex');
       out.palm[i] = A.end; out.elbow[i] = A.joint; out.fore[i] = [A.joint, wrist];
     });
     return out;
@@ -141,12 +149,12 @@ export class Rig {
     return new Matrix4().makeRotationX(a);
   }
   // 손가락 오므리기 (amount 1 = 봉을 쥠)
-  fingers(s, hm, d0, a0, amount) {
+  fingers(s, hm, d0, a0, amount, fist) {
     const h = this.h, axis = a0.clone().addScaledVector(d0, -a0.dot(d0) / d0.lengthSq()).normalize(), thumb = h['thumb_03_' + s].clone().sub(h['hand_' + s]);
     const palm = new Vector3().crossVectors(d0, axis).normalize(), side = Math.sign(thumb.dot(palm)) || 1, sign = Math.sign(d0.clone().applyMatrix4(about(axis, 0.1)).dot(palm)) * side;
     const turn = (p, a, ax) => new Matrix4().makeTranslation(p.x, p.y, p.z).multiply(about(ax, a)).multiply(new Matrix4().makeTranslation(-p.x, -p.y, -p.z));
     for (const f of ['index', 'middle', 'ring', 'pinky']) { let m = hm; ['01', '02', '03'].forEach((j, i) => { m = m.clone().multiply(turn(h[`${f}_${j}_${s}`], sign * amount * [1.2, 1.35, 0.8][i], axis)); this.m[this.i[`${f}_${j}_${s}`]].copy(m); }); }
-    let m = hm; ['01', '02', '03'].forEach((j, i) => { m = m.clone().multiply(turn(h[`thumb_${j}_${s}`], sign * amount * [0.35, 0.35, 0.5][i], axis)); this.m[this.i[`thumb_${j}_${s}`]].copy(m); });
+    const fwd = d0.clone().normalize(); let m = hm; /* fist: 엄지로 손가락을 감싼 주먹 */ ['01', '02', '03'].forEach((j, i) => { m = m.clone().multiply(turn(h[`thumb_${j}_${s}`], sign * amount * (fist ? [0.3, 0.8, 0.8] : [0.35, 0.35, 0.5])[i], axis)); if (fist && !i) m.multiply(turn(h[`thumb_01_${s}`], s === 'l' ? 1.2 : -1.2, fwd)); this.m[this.i[`thumb_${j}_${s}`]].copy(m); });
   }
 }
 

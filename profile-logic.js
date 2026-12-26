@@ -183,7 +183,19 @@
     return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, ...Object.fromEntries(['wide', 'fat', 'muscle'].map(k => [k, r3(a[k] + (b[k] - a[k]) * t)])) };
   }
 
-  const ProfileLogic = { checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
+  // 몸 변화 애니메이션 (grow-ui.js). 레벨 숫자: 예전 몸을 1초 보여 준 뒤 하나씩 오른다
+  const growLevel = (from, to, sec) => (sec < 1 ? from : Math.min(to, from + 1 + Math.floor((sec - 1) * 5.5)));
+  const nextBody = lv => { for (let n = lv + 1; n <= 50; n++) if (bodyStage(n) > bodyStage(lv)) return n; return null; };
+  // 몸이 목표를 용수철처럼 따라간다: 살짝 부풀었다가 멈춘다. dt = 지난 시간(초)
+  const growBody = shape => ({ now: { ...shape }, v: {}, done: true });
+  function growTo(s, to, dt) {
+    const now = { ...s.now }, v = { ...s.v }; let done = true;
+    for (let left = Math.min(0.1, dt); left > 1e-6; left -= 1 / 120) { const h = Math.min(1 / 120, left); for (const k in to) { v[k] = (v[k] || 0) + ((to[k] - now[k]) * 81 - (v[k] || 0) * 10) * h; now[k] += v[k] * h; } }
+    for (const k in to) if (Math.abs(to[k] - now[k]) > 1e-3 || Math.abs(v[k] || 0) > 1e-2) done = false;
+    return done ? { now: { ...to }, v: {}, done } : { now, v, done };
+  }
+
+  const ProfileLogic = { growLevel, nextBody, growBody, growTo, checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

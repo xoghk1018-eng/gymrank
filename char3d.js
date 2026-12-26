@@ -344,6 +344,12 @@ class Mascot {
       if (this.lastPose) this.pose(...this.lastPose);
     } catch (e) { console.warn('새 캐릭터를 못 만들었어요.', e); if (this.human) this.root.remove(this.human.group); this.human = null; this.showOld(true); }
   }
+  // 몸 변화 애니메이션: 화면마다 불러도 가볍게 굵기만 바꾸고, 얼굴 살은 티가 날 만큼 바뀔 때만 새로 만든다
+  morph(shape) {
+    if (!this.human || this.oldOn) { this.set({ shape }); return; }
+    Object.assign(this.shape, shape); this.human.rig.setShape(this.shape);
+    if (Math.abs(Math.max(0, shape.fat) - (this.puffAt ?? 9)) >= 0.06) { this.puffAt = Math.max(0, shape.fat); this.human.set({ ...this.look }, this.shape, RANKS[this.rank] || RANKS[0]); }
+  }
   showOld(on) { if (this.oldOn === on) return; this.oldOn = on; this.torso.visible = on; for (const k in this.L) this.L[k].visible = on; if (on) this.dress(); if (this.human) this.human.group.visible = !on; }
   free() { this.dead = true; if (this.human) this.human.dispose(); }
 
@@ -735,7 +741,9 @@ class Mascot {
     const s = (1 - Math.cos(2 * Math.PI * t)) / 2;
     const fx = 0.13 + 0.07 * w, hx = this.shx + 0.07 + 0.05 * f; // 발 벌림, 늘어뜨린 손 (엉덩이 바깥)
     const feet = (x = fx) => [[-x, 0, 0.08], [x, 0, 0.08]];
-    if (kind === 'idle') {
+    if (kind === 'flex' && this.human) { // 근육 포즈: t 0 = 팔을 내림, 1 = 알통
+      const f = H.flexHands(t, STAND); this.pose(V(0, 0, STAND), -2 * deg * t, f.hands, feet(fx + 0.03 * t), f.pole, [0.1, -1, 0], 0.02);
+    } else if (kind === 'idle' || kind === 'flex') {
       const bz = STAND + Math.sin(2 * Math.PI * t) * 0.012;
       this.pose(V(0, 0, bz), 0, [[-hx, 0.02, bz - 0.6], [hx, 0.02, bz - 0.6]], feet(), [0, 1, 0], [0, -1, 0], Math.sin(2 * Math.PI * t) * 0.02);
     } else if (kind === 'rest') { // 무릎 짚고 숨 고르기
@@ -916,7 +924,7 @@ function createView(canvas, mode = 'orbit') {
       if (!cast[i]) { cast[i] = new Mascot(mode === 'iso'); cast[i].outer.scale.copy(ch.outer.scale); place.add(cast[i].outer); }
       ch = cast[i]; cast.forEach(c => { if (c) c.outer.visible = c === ch; });
     },
-    set: o => ch.set(o),
+    set: o => ch.set(o), morph: s => ch.morph(s),
     gear: (lv, kind) => { ch.gear(lv, kind); if (mode === 'iso') hideBehind(kind); },
     walls: () => wall, // 검사용 (blender/human/gear-check.html)
     pose: (kind, t) => ch.act(kind, t, mode !== 'iso'),
