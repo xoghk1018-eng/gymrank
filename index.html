@@ -883,7 +883,12 @@ html:has(#lookDlg[open]){overflow:hidden}
 @keyframes grUp{0%{opacity:0;transform:scale(.3)}22%{opacity:1;transform:scale(1.12)}35%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
 @keyframes grRing{from{opacity:.95;transform:scale(.35)}to{opacity:0;transform:scale(2.1)}}
 @keyframes grPop{from{filter:brightness(2.3)}to{filter:none}}
-#grLv{width:100%;height:44px;margin:0;accent-color:#ffb52e}
+#grTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 6px}
+#grTabs button{position:relative;min-width:0;min-height:48px;margin:0;padding:4px 0;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:var(--ink);font:inherit;line-height:1.15;cursor:pointer}
+#grTabs b{display:block;font-size:17px;font-variant-numeric:tabular-nums}#grTabs small{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
+#grTabs button:active{transform:scale(.95)}#grTabs button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+#grTabs .mine{box-shadow:inset 0 0 0 2px #ffd23f}#grTabs [aria-pressed=true]{background:#ffd23f;color:#1b1400}#grTabs [aria-pressed=true] small{color:#1b1400}
+@media (max-height:640px){.gr-stage{height:44dvh}#grTabs button{min-height:44px}}
 #growDlg #grMsg{min-height:44px;word-break:keep-all}
 .gr-btm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gr-btm .go{margin:0;min-height:48px;font-size:16px}.gr-btm .ghost{min-height:48px;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.grew .gr-ring,.grew .gr-rays,.grew #grUp,.grew .gr-stage>canvas{animation:none}}
@@ -1136,7 +1141,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <dialog id="growDlg" class="cmDlg" aria-labelledby="grTitle">
   <h2 id="grTitle">내 몸의 변화</h2>
   <div class="gr-stage" id="grStage"><i class="gr-rays" aria-hidden="true"></i><i class="gr-ring" aria-hidden="true"></i><p class="gr-num">Lv.<b id="grNum">1</b></p><span id="grTag"></span><div id="grOld" hidden><canvas id="grOldCv" aria-hidden="true"></canvas><span id="grOldLv"></span></div><b id="grUp" aria-hidden="true"></b><span id="grPose"></span></div>
-  <input id="grLv" type="range" min="1" max="50" step="1" value="1" aria-label="레벨별 몸 보기">
+  <div id="grTabs" role="group" aria-label="레벨별 몸 보기"></div>
   <p class="lead" id="grMsg" role="status"></p>
   <div class="gr-btm"><button class="ghost" type="button" id="grAgain">↻ 다시 보기</button><button class="go" type="button" id="grClose">닫기</button></div>
 </dialog>
@@ -1249,7 +1254,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261226-170014'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261226-214606'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1281,35 +1286,35 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261226-170014"></script>
-<script src="gym-logic.js?v=20261226-170014"></script>
-<script src="gym-room.js?v=20261226-170014"></script>
-<script src="gym-life.js?v=20261226-170014"></script>
-<script src="gym-coach.js?v=20261226-170014"></script>
-<script src="gym-bgm.js?v=20261226-170014"></script>
-<script src="gym-sync.js?v=20261226-170014"></script>
-<script src="gym-world.js?v=20261226-170014"></script>
-<script src="profile-logic.js?v=20261226-170014"></script>
-<script src="community-logic.js?v=20261226-170014"></script>
-<script src="community-ui.js?v=20261226-170014"></script>
-<script src="board-ui.js?v=20261226-170014"></script>
-<script src="photo-logic.js?v=20261226-170014"></script>
-<script src="settings-logic.js?v=20261226-170014"></script>
-<script src="room-chat.js?v=20261226-170014"></script>
-<script src="who-card.js?v=20261226-170014"></script>
-<script src="picker.js?v=20261226-170014"></script>
-<script src="online-logic.js?v=20261226-170014"></script>
-<script src="online.js?v=20261226-170014"></script>
-<script src="push.js?v=20261226-170014"></script>
-<script src="mini-logic.js?v=20261226-170014"></script>
-<script src="mini-game.js?v=20261226-170014"></script>
-<script src="grow-ui.js?v=20261226-170014"></script>
-<script src="admin-ui.js?v=20261226-170014"></script>
-<script src="news.js?v=20261226-170014"></script>
-<script src="photo-ui.js?v=20261226-170014"></script>
-<script src="firebase-config.js?v=20261226-170014"></script>
-<script type="module" src="char3d.js?v=20261226-170014"></script>
-<script type="module" src="cloud.js?v=20261226-170014"></script>
+<script src="level-quest.js?v=20261226-214606"></script>
+<script src="gym-logic.js?v=20261226-214606"></script>
+<script src="gym-room.js?v=20261226-214606"></script>
+<script src="gym-life.js?v=20261226-214606"></script>
+<script src="gym-coach.js?v=20261226-214606"></script>
+<script src="gym-bgm.js?v=20261226-214606"></script>
+<script src="gym-sync.js?v=20261226-214606"></script>
+<script src="gym-world.js?v=20261226-214606"></script>
+<script src="profile-logic.js?v=20261226-214606"></script>
+<script src="community-logic.js?v=20261226-214606"></script>
+<script src="community-ui.js?v=20261226-214606"></script>
+<script src="board-ui.js?v=20261226-214606"></script>
+<script src="photo-logic.js?v=20261226-214606"></script>
+<script src="settings-logic.js?v=20261226-214606"></script>
+<script src="room-chat.js?v=20261226-214606"></script>
+<script src="who-card.js?v=20261226-214606"></script>
+<script src="picker.js?v=20261226-214606"></script>
+<script src="online-logic.js?v=20261226-214606"></script>
+<script src="online.js?v=20261226-214606"></script>
+<script src="push.js?v=20261226-214606"></script>
+<script src="mini-logic.js?v=20261226-214606"></script>
+<script src="mini-game.js?v=20261226-214606"></script>
+<script src="grow-ui.js?v=20261226-214606"></script>
+<script src="admin-ui.js?v=20261226-214606"></script>
+<script src="news.js?v=20261226-214606"></script>
+<script src="photo-ui.js?v=20261226-214606"></script>
+<script src="firebase-config.js?v=20261226-214606"></script>
+<script type="module" src="char3d.js?v=20261226-214606"></script>
+<script type="module" src="cloud.js?v=20261226-214606"></script>
 <script>
 {
 const PH=self.PhotoLogic;

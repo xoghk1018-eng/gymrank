@@ -178,7 +178,7 @@
     { lv: 25, part: 'leg', name: '다리', pose: 'absThigh', poseName: '앱도미널 앤 타이', yaw: 0.2 },
     { lv: 30, part: 'arm', name: '팔 뒤쪽', pose: 'sideTriceps', poseName: '사이드 트라이셉스', yaw: 1.15 },
     { lv: 35, part: 'back', name: '등', pose: 'backLat', poseName: '백 랫 스프레드', yaw: Math.PI - 0.1 },
-    { lv: 40, part: 'chest', name: '가슴과 어깨', pose: 'mostMuscular', poseName: '모스트 머스큘러', yaw: 0.2 },
+    { lv: 40, part: 'chest', name: '가슴과 어깨', tab: '어깨', pose: 'mostMuscular', poseName: '모스트 머스큘러', yaw: 0.2 },
     { lv: 45, part: 'leg', name: '다리', pose: 'absThigh', poseName: '앱도미널 앤 타이', yaw: 0.35 },
     { lv: 50, part: 'all', name: '온몸', pose: 'backDouble', poseName: '백 더블 바이셉스', yaw: Math.PI + 0.15 },
   ];
@@ -197,6 +197,9 @@
     const part = p => GROW.slice(0, s).reduce((n, g) => n + (g.part === p ? PART_UP : g.part === 'all' ? 1 - 2 * PART_UP : 0), 0); // 부위별 근육은 자기 차례에만 확 붙는다
     return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, wide: mix('wide', t), fat: mix('fat', t), muscle: mix('muscle', t), ...Object.fromEntries(PARTS4.map(p => [p, mix('muscle', part(p))])) };
   }
+
+  // 몸 미리보기 버튼: 처음 몸 + 몸이 커지는 레벨. mine = 지금 내 몸
+  const bodyTabs = me => [{ lv: 1, name: '처음' }, ...GROW.map(g => ({ lv: g.lv, name: g.tab || g.name }))].map(b => ({ ...b, mine: bodyStage(b.lv) === bodyStage(me) }));
 
   // 몸 변화 애니메이션 (grow-ui.js) 시간표. 단계마다: 예전 몸으로 포즈 잡기 → 힘 주기(charge 0~1) → 레벨이 오르며 확 커짐 → 보여 주기
   function growAt(from, to, sec) {
@@ -219,7 +222,7 @@
     return done ? { now: { ...to }, v: {}, done } : { now, v, done };
   }
 
-  const ProfileLogic = { GROW, growStep, growAt, nextBody, growBody, growTo, checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
+  const ProfileLogic = { GROW, growStep, growAt, bodyTabs, nextBody, growBody, growTo, checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();

@@ -7,12 +7,15 @@
   const red = () => matchMedia('(prefers-reduced-motion: reduce)').matches, shape = lv => P.bodyShape(D.prof(), lv);
 
   function mount(deps) {
-    D = deps; const $ = D.$, r = $('grLv');
+    D = deps; const $ = D.$;
     $('growBtn').addEventListener('click', () => open());
     $('grClose').addEventListener('click', () => $('growDlg').close());
     $('grAgain').addEventListener('click', () => { if (G) start(1, G.me >= 10 ? G.me : MAX); });
     $('growDlg').addEventListener('close', stop);
-    r.addEventListener('input', () => { if (!G) return; G.play = false; go(+r.value); say(); });
+    $('grTabs').addEventListener('click', e => { // 레벨 버튼: 바로 전 몸에서 그 레벨 몸으로 커지는 걸 보여 준다
+      const b = e.target.closest('button'); if (!G || !b) return; const lv = +b.dataset.lv; G.play = false;
+      if (P.growStep(lv)) { G.lv = lv - 1; G.body = P.growBody(shape(lv - 1)); G.view.morph(G.body.now); } go(lv); say();
+    });
     const s = $('grStage'); let px = 0; // 끌어서 돌려 보기
     s.addEventListener('pointerdown', e => { if (!G) return; G.drag = G.free = true; px = e.clientX; s.setPointerCapture(e.pointerId); });
     s.addEventListener('pointermove', e => { if (!G || !G.drag) return; G.yaw -= (e.clientX - px) * 0.012; px = e.clientX; });
@@ -27,6 +30,10 @@
       D.$('grStage').querySelector(':scope > canvas')?.remove(); D.$('grStage').append(cv);
       G = { view, cv, me, yaw: 0.25, live: !!was }; view.set({ look, rank: D.rank(), shape: shape(was || 1) });
     } catch (e) { G = null; return false; }
+    D.$('grTabs').replaceChildren(...P.bodyTabs(me).map(t => {
+      const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.type = 'button'; b.dataset.lv = t.lv; n.textContent = t.lv; s.textContent = t.name; b.append(n, s);
+      b.setAttribute('aria-label', `레벨 ${t.lv} ${t.name}${t.mine ? ', 지금 내 몸' : ''}`); b.classList.toggle('mine', t.mine); return b;
+    }));
     D.$('growDlg').showModal(); D.$('growDlg').scrollTop = 0; start(was || 1, was || me >= 10 ? me : MAX); requestAnimationFrame(loop); return true;
   }
   function start(from, to) {
@@ -45,10 +52,11 @@
   }
   function say() {
     const $ = D.$, { lv, me, play, step } = G, next = P.nextBody(me), key = [lv, play, G.live, step && step.lv].join(); if (G.said === key) return; G.said = key;
-    $('grNum').textContent = lv; $('grLv').value = lv; $('grLv').style.setProperty('--v', (lv - 1) / (MAX - 1)); $('grLv').setAttribute('aria-valuetext', `레벨 ${lv}`);
+    $('grNum').textContent = lv; for (const b of $('grTabs').children) b.setAttribute('aria-pressed', P.bodyStage(+b.dataset.lv) === P.bodyStage(lv));
     $('grTitle').textContent = G.live ? '몸이 더 좋아졌어요!' : '내 몸의 변화'; $('grPose').textContent = step ? step.poseName : '';
-    $('grTag').textContent = lv === me ? '지금 내 몸' : lv > me ? '앞으로 될 몸' : '예전 내 몸'; $('grTag').className = lv > me ? 'next' : lv === me ? 'me' : '';
-    $('grMsg').textContent = play ? '\u00a0' : next ? `레벨 ${next}에서 ${ga(P.growStep(next).name)} 확 커져요. 막대를 밀어 미리 보세요.` : '마지막 몸까지 완성했어요!';
+    const d = P.bodyStage(lv) - P.bodyStage(me); // 같은 단계면 몸이 같다
+    $('grTag').textContent = !d ? '지금 내 몸' : d > 0 ? '앞으로 될 몸' : '예전 내 몸'; $('grTag').className = d > 0 ? 'next' : d ? '' : 'me';
+    $('grMsg').textContent = play ? '\u00a0' : next ? `레벨 ${next}에서 ${ga(P.growStep(next).name)} 확 커져요. 버튼을 눌러 보세요.` : '마지막 몸까지 완성했어요!';
   }
   const PUMP = { arm: 0.3, chest: 0.24, back: 0.14, leg: 0.17 }, LOOK_AT = { arm: 1.95, chest: 1.75, back: 1.65, leg: 0.95, all: 1.5 }; // 커지는 순간 더 부푸는 만큼, 카메라가 다가가는 높이
   // 커지기 바로 전 레벨의 몸을 같은 포즈로 한 장 찍어 작은 창에 둔다 (전과 후를 나란히 보게)

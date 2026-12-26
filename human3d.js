@@ -306,13 +306,16 @@ function sneaker(m, lite) {
   };
 }
 // ---------- 살결 (2026-12-24): 눈·입술은 피부 그림에 이미 있다. 둥근 그늘과 볼의 붉은 기만 은은하게 더한다 ----------
-function skinShade(m) {
+function skinShade(m, mouth) { // mouth() = 입 높이와 코끝 자리 (Human.L)
   m.customProgramCacheKey = () => 'skin';
   m.onBeforeCompile = s => {
+    // 코 그림자가 입술을 비스듬히 갈라 입이 비뚤어 보인다: 입 둘레에서는 드리운 그림자를 거의 지운다 (턱 밑·목 그림자는 그대로)
+    s.uniforms.uMouth = mouth();
     // 옷에 덮인 살(cover)은 그릴 때 천보다 조금 뒤에 있는 것으로 친다: 몸을 크게 움직여도 천이 이긴다
-    s.vertexShader = 'attribute float cover;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = 'attribute float cover; uniform vec2 uMouth; varying float vCast;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec3 q = position; float dz = q.z - uMouth.x; vCast = 1. - .92 * smoothstep(-.034, -.020, dz) * (1. - smoothstep(.018, .034, dz)) * (1. - smoothstep(.040, .060, abs(q.x))) * (1. - smoothstep(.055, .075, q.y - uMouth.y)); }
       if (cover > 0.) { vec4 far = projectionMatrix * (mvPosition - vec4(0., 0., .035 * cover * length(modelMatrix[0].xyz), 0.)); gl_Position.z = far.z / far.w * gl_Position.w; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    s.fragmentShader = 'varying float vCast;\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', '#define shadowIntensity shadowIntensity*vCast\n#include <lights_fragment_begin>\n#undef shadowIntensity').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float e=1.-max(0.,dot(normal,normalize(vViewPosition))); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.16,.07,.05)*e*e; }`);
   };
 }
@@ -443,7 +446,7 @@ export class Human {
       shades: new MeshPhysicalMaterial({ color: 0x10131b, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.93, clearcoat: 1, clearcoatRoughness: 0.03 }), gel: std({ color: 0xf0e6dc, roughness: 0.35, transparent: true, opacity: 0.75 }),
     };
     const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), shoulder: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() }, mark: { value: new Color() }, neck: v3(), topHem: { value: 0 }, sleeve: { value: 0.6 }, legLo: { value: 0 }, waist: { value: 0 }, crotch: { value: 0 } };
-    skinShade(M.skin);
+    skinShade(M.skin, () => this.L.mouth);
     cloth(M.top, U, { lite, top: true }); cloth(M.hoodie, U, { lite, top: true, part: true, weave: 380 }); cloth(M.wind, U, { lite, top: true, part: true, wind: true, weave: 900 }); cloth(M.bottom, U, { lite, weave: 700 });
     this.L = { lineW: { value: V() }, mouth: { value: new Vector2() } }; M.line = outline(this.L);
     sneaker(M.shoe, lite); strands(M.hair, lite); M.hair.envMapIntensity = 0.4;
@@ -518,7 +521,7 @@ export class Human {
     if (big > 1) for (const sx of [-1, 1]) { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < eye.length; i += 3) if (eye[i] * sx > 0) for (let q = 0; q < 3; q++) { lo[q] = Math.min(lo[q], eye[i + q]); hi[q] = Math.max(hi[q], eye[i + q]); } for (let i = 0; i < eye.length; i += 3) if (eye[i] * sx > 0) for (let q = 0; q < 3; q++) { const m = q === 1 ? lo[1] : (lo[q] + hi[q]) / 2; eye[i + q] = m + (eye[i + q] - m) * big; } }
     this.part('eyes', 'eyes', this.M.eye, eye);
     // 눈썹: 고른 모양대로 굵기와 기울기를 바꾼다 (안쪽 끝이 처지면 화나 보인다). TILT = 이 얼굴의 눈썹을 순하게 편 만큼
-    const brow = follow(P.pos('brow.p'), from, mv, 6), fem = this.rig.fem, [bz, tilt, lift] = { soft: [0.68, 0.03, 0.001], straight: [0.66, 0.13, 0.001], thick: [1.1, 0.04, 0], angry: [0.9, -0.16, -0.0015], worried: [0.68, 0.28, 0.0015] }[look.brows] || [0.68, 0.03, 0.001];
+    const brow = follow(P.pos('brow.p'), from, mv, 6), fem = this.rig.fem, [bz, tilt, lift] = { soft: [0.68, 0.06, 0.0015], straight: [0.66, 0.13, 0.001], thick: [0.88, 0.13, 0.0022], angry: [0.9, -0.16, -0.0015], worried: [0.68, 0.28, 0.0015] }[look.brows] || [0.68, 0.06, 0.0015];
     for (const sx of [-1, 1]) { let c = 0, cx = 0, n = 0; for (let i = 0; i < brow.length; i += 3) if (brow[i] * sx > 0) { c += brow[i + 2]; cx += Math.abs(brow[i]); n++; } c /= n; cx /= n; for (let i = 0; i < brow.length; i += 3) if (brow[i] * sx > 0) { const o = Math.abs(brow[i]) - cx, mid = this.browMid(o, sx); brow[i + 2] = c + mid + (brow[i + 2] - c - mid) * bz * (fem ? 0.85 : 0.74) - o * tilt + lift; } }
     if (look.brows === 'none') this.drop('brow'); else this.part('brow', 'brow', this.M.brow, brow);
     this.part('lash', 'lash', this.M.lash, follow(P.pos('lash.p'), from, mv, 6));
@@ -532,7 +535,7 @@ export class Human {
   buildBody(hide, under = []) {
     const P = this.p, v = P.get('body.v'), i = P.get('body.i'), h = P.get('body.h'), all = i.map(x => v[x]), keep = [];
     for (let t = 0; t < i.length; t += 3) if (!(h[v[i[t]]] & hide && h[v[i[t + 1]]] & hide && h[v[i[t + 2]]] & hide)) keep.push(i[t], i[t + 1], i[t + 2]);
-    const N = normals(this.body, all), col = this.blush(), S = P.get('body.s'); this.softNormals(N, all);
+    const N = normals(this.body, all), col = this.blush(), S = P.get('body.s'); this.softNormals(N, all); this.lipLight(N);
     for (let a = 0; a < S.length; a++) { const s = S[a] / 255; col[a * 3] *= s ** 0.4; col[a * 3 + 1] *= s ** 0.7; col[a * 3 + 2] *= s ** 0.8; } // 눈가·코 옆·귀·턱 밑의 은은한 그늘
     const g = this.geo(pick(tuckIn(this.body, N, under), v, 3), pick(N, v, 3), P.get('body.u'), new Uint16Array(keep), pick(P.get('body.j'), v, 4), pick(P.get('body.w'), v, 4));
     const cover = new Uint8Array(P.get('body.h').length); for (const m of under) if (m) for (let a = 0; a < cover.length; a++) cover[a] = Math.max(cover[a], m[a]);
@@ -545,6 +548,14 @@ export class Human {
       const S = N.slice();
       for (let t = 0; t < all.length; t += 3) { if (b[all[t] * 3 + 2] < low) continue; for (let a = 0; a < 3; a++) for (const o of [all[t + (a + 1) % 3], all[t + (a + 2) % 3]]) for (let c = 0; c < 3; c++) S[all[t + a] * 3 + c] += N[o * 3 + c] * 0.35; }
       for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(S[i], S[i + 1], S[i + 2]) || 1; for (let c = 0; c < 3; c++) N[i + c] = S[i + c] / l; }
+    }
+  }
+  // 입술은 위아래로 심하게 꺾여 윗입술만 새까매진다: 입가의 빛 방향을 앞쪽으로 눕혀 두 입술이 같은 색으로 보이게 (모양은 그대로)
+  lipLight(N) {
+    const b = this.body, { mouthZ: mz, noseY: ny } = this.p.meta;
+    for (let i = 0; i < b.length; i += 3) {
+      if (b[i + 1] > ny + 0.05) continue; const k = 0.72 * Math.exp(-((b[i] / 0.03) ** 4) - (((b[i + 2] - mz) / 0.012) ** 4)); if (k < 0.01) continue;
+      const x = N[i] * (1 - k * 0.4), y = N[i + 1] * (1 - k) - k, z = N[i + 2] * (1 - k), l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l;
     }
   }
   // 볼을 점마다 번지듯 살짝 붉게
