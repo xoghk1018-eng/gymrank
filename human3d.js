@@ -379,18 +379,36 @@ export function tuckIn(p, nor, maps) {
 }
 // 긴바지 가랑이 (2026-12-26): 만들어 둔 바지는 가랑이가 몸보다 20cm 아래로 처져 네모난 터널 같았다.
 // 가운데 천을 몸 바로 밑(crotch - 7cm, 앉을 때 윗옷 자락을 가려 줄 만큼 여유)까지 끌어올리고, 허벅지 안쪽을 가운데로 모아 ㅅ자로 만들고, 앞의 불룩한 주름을 편다. p = 점들(그 자리에서 바꾼다), idx = 삼각형
-export function raiseCrotch(p, idx, crotch) {
+// hem = 반바지 밑단 높이: 밑단은 움직이지 않고, 가랑이와 밑단 사이만 늘어난다
+export function raiseCrotch(p, idx, crotch, hem = 0) {
   const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, n = p.length / 3, top = crotch - 0.07, end = crotch + 0.12, W = 0.15;
   let low = 9; for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i]) < 0.004) low = Math.min(low, p[i + 2]);
   const up = top - low; if (!(up > 0.02)) return p;
+  const keep = (z, a, b) => hem ? ss(hem + a, hem + b, z) : 1;
   // 1) 끌어올리기: 가랑이 위쪽은 end 까지 고르게 눌러 담고, 아래쪽은 발목 쪽으로 갈수록 덜 움직인다
-  for (let i = 0; i < p.length; i += 3) { const z = p[i + 2], k = (1 - ss(0.02, W, Math.abs(p[i]))) * (z > low ? clamp((end - z) / (end - low), 0, 1) : ss(low - 0.42, low, z)); p[i + 2] += up * k; }
+  for (let i = 0; i < p.length; i += 3) { const z = p[i + 2], k = (1 - ss(0.02, W, Math.abs(p[i]))) * (z > low ? clamp((end - z) / (end - low), 0, 1) : hem ? ss(hem + 0.005, low, z) : ss(low - 0.42, low, z)); p[i + 2] += up * k; }
   // 2) 허벅지 안쪽 모으기: 가랑이 바로 밑은 거의 붙고, 내려갈수록 벌어진다
-  for (let i = 0; i < p.length; i += 3) { const d = top - p[i + 2], a = Math.abs(p[i]); if (a < 1e-5 || d < -0.03) continue; const m = 0.052 * Math.exp(-Math.max(0, d) / 0.17) * ss(-0.03, 0.02, d) * ss(top - 0.55, top - 0.35, p[i + 2]) * clamp(1 - a / 0.13, 0, 1); p[i] = Math.sign(p[i]) * Math.max(Math.min(a, 0.003), a - m); }
+  for (let i = 0; i < p.length; i += 3) { const d = top - p[i + 2], a = Math.abs(p[i]); if (a < 1e-5 || d < -0.03) continue; const m = 0.052 * Math.exp(-Math.max(0, d) / 0.17) * ss(-0.03, 0.02, d) * ss(top - 0.55, top - 0.35, p[i + 2]) * clamp(1 - a / 0.13, 0, 1) * keep(p[i + 2], 0.006, 0.1); p[i] = Math.sign(p[i]) * Math.max(Math.min(a, 0.003), a - m); }
   // 3) 다리미질: 가랑이 둘레만 이웃 점의 가운데로 조금씩
   const near = Array.from({ length: n }, () => new Set()); for (let t = 0; t < idx.length; t += 3) for (let a = 0; a < 3; a++) { near[idx[t + a]].add(idx[t + (a + 1) % 3]).add(idx[t + (a + 2) % 3]); }
-  const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = 0.6 * (1 - ss(0.05, W, Math.abs(p[i * 3]))) * (1 - ss(end - 0.08, end, p[i * 3 + 2])) * ss(top - 0.30, top - 0.12, p[i * 3 + 2]);
+  const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = 0.6 * (1 - ss(0.05, W, Math.abs(p[i * 3]))) * (1 - ss(end - 0.08, end, p[i * 3 + 2])) * ss(top - 0.30, top - 0.12, p[i * 3 + 2]) * keep(p[i * 3 + 2], 0.006, 0.08);
   for (let r = 0; r < 14; r++) { const q = p.slice(); for (let i = 0; i < n; i++) if (w[i] > 0.01 && near[i].size) for (let c = 0; c < 3; c++) { let m = 0; for (const j of near[i]) m += q[j * 3 + c]; const to = q[i * 3 + c] + (m / near[i].size - q[i * 3 + c]) * w[i]; p[i * 3 + c] = c || to * q[i * 3] >= 0 ? to : 0; } }
+  return p;
+}
+// 후드티 겨드랑이 (2026-12-26): 만들어 둔 옷은 겨드랑이가 몸보다 7~8cm 아래에 붙어, 팔을 들면 날개처럼 늘어났다.
+// pitOf: 앞에서 봤을 때 옆구리와 팔 사이 가장 높이 파인 곳 [x, z]. sh = 어깨 관절
+export function pitOf(p, idx, sh) {
+  const N = 41, x0 = sh[0] - 0.075, d = 0.003, lo = new Float64Array(N).fill(9);
+  for (let t = 0; t < idx.length; t += 3) { const T = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3]; if (T.some(i => p[i + 2] < sh[2] - 0.32)) continue;
+    for (let a = 0; a < 3; a++) { const i = T[a], j = T[(a + 1) % 3], A = p[i], B = p[j]; if (A === B) continue; for (let k = Math.max(0, Math.ceil((Math.min(A, B) - x0) / d)); k < N && x0 + k * d <= Math.max(A, B); k++) lo[k] = Math.min(lo[k], p[i + 2] + (p[j + 2] - p[i + 2]) * (x0 + k * d - A) / (B - A)); } }
+  let best = [0, -9]; lo.forEach((z, k) => { if (z < 9 && z > best[1]) best = [x0 + k * d, z]; }); return best;
+}
+// 겨드랑이 둘레 천을 몸 겨드랑이 2.5cm 밑으로 옮긴다 (둘레 13cm 까지만, 멀수록 덜). p 를 그 자리에서 바꾼다
+export function raisePits(p, idx, body, sh) {
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, n = p.length / 3, pit = pitOf(p, idx, sh), R = 0.13, dz = body[1] - 0.025 - pit[1], dx = clamp(body[0] + 0.015 - pit[0], -0.03, 0.03); if (!(dz > 0.01)) return p;
+  const w = new Float32Array(n); for (let i = 0; i < n; i++) { const s = p[i * 3] < 0 ? -1 : 1, k = w[i] = 1 - ss(0.015, R, Math.hypot(s * p[i * 3] - pit[0], p[i * 3 + 2] - pit[1])); p[i * 3] += s * dx * k; p[i * 3 + 2] += dz * k; }
+  const near = Array.from({ length: n }, () => new Set()); for (let t = 0; t < idx.length; t += 3) for (let a = 0; a < 3; a++) near[idx[t + a]].add(idx[t + (a + 1) % 3]).add(idx[t + (a + 2) % 3]);
+  for (let r = 0; r < 4; r++) { const q = p.slice(); for (let i = 0; i < n; i++) if (w[i] > 0.3 && near[i].size) for (let c = 0; c < 3; c++) { let m = 0; for (const j of near[i]) m += q[j * 3 + c]; p[i * 3 + c] += (m / near[i].size - q[i * 3 + c]) * 0.5 * ss(0.3, 0.9, w[i]); } }
   return p;
 }
 // ---------- 겉모습 ----------
@@ -489,9 +507,10 @@ export class Human {
     const puff = facePuff((shape || {}).fat, look.faceShape), face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join() + puff, top = HIDE[look.upper] ? look.upper : 'tee', bot = HIDE[look.lower] ? look.lower : 'shorts', newFace = face !== k.face;
     if (newFace) { k.face = face; this.buildFace(look, puff); }
     if (newFace || k.body !== top + bot) { k.body = top + bot; this.buildBody(HIDE[top] | HIDE[bot], ['top.' + top, 'bot.' + bot].map(q => P.get(q + '.t'))); }
-    if (k.top !== top) { k.top = top; this.part('top', 'top.' + top, M[top] || M.top); }
+    const tri = q => { const v = P.get(q + '.v'), i = P.get(q + '.i'); return v ? i.map(a => v[a]) : i; }; // 옷 조각의 삼각형을 점 번호로
+    if (k.top !== top) { k.top = top; const q = 'top.' + top; this.part('top', q, M[top] || M.top, top === 'hoodie' ? raisePits(P.pos(q + '.p'), tri(q), pitOf(P.pos('body.p'), tri('body'), P.meta.rest.upperarm_l[0]), P.meta.rest.upperarm_l[0]) : undefined); }
     this.U.legLo.value = P.meta.fit.leg[bot === 'pants' ? 1 : 0];
-    if (k.bottom !== bot) { k.bottom = bot; const q = 'bot.' + bot, v = P.get(q + '.v'); this.part('bottom', q, M.bottom, bot === 'pants' ? raiseCrotch(P.pos(q + '.p'), P.get(q + '.i').map(i => v[i]), P.meta.fit.leg[3]) : undefined); }
+    if (k.bottom !== bot) { k.bottom = bot; const q = 'bot.' + bot, leg = P.meta.fit.leg; this.part('bottom', q, M.bottom, raiseCrotch(P.pos(q + '.p'), tri(q), leg[3], bot === 'pants' ? 0 : leg[0])); }
     if (newFace || k.hair !== n.h) { k.hair = n.h; this.buildHair(n.h && ready.get(`hair-${n.h}-${n.s}`)); }
     if (newFace || k.glasses !== look.glasses) { k.glasses = look.glasses; this.buildGlasses(look.glasses); }
     const ear = [look.ear, n.h, top].join(); if (newFace || k.ear !== ear) { k.ear = ear; this.buildEar(look.ear); }
