@@ -320,7 +320,7 @@ class Mascot {
     M.top.color.set(lk.top); M.bottom.color.set(lk.bottom);
     M.lip.color.set(fem ? '#c24f5f' : '#a8424d');
     if (rank !== undefined) M.band.color.set(RANKS[rank] || RANKS[0]);
-    if (shape) Object.assign(this.shape, { fat: 0, muscle: 0.2 }, shape);
+    if (shape) Object.assign(this.shape, { fat: 0, muscle: 0.2 }, shape); if (shape) for (const k of ['arm', 'chest', 'back', 'leg']) if (shape[k] === undefined) delete this.shape[k]; // 예전 버전 카드에는 부위별 근육이 없다: 앞사람 것이 남지 않게
     const bodyKey = JSON.stringify(this.shape) + lk.gender;
     if (bodyKey !== this.bodyKey) { this.bodyKey = bodyKey; this.buildBody(); }
     const faceKey = [lk.gender, lk.faceShape, lk.eyes, lk.brows, lk.nose, lk.mouth, lk.glasses, this.shape.fat].join();
@@ -345,9 +345,9 @@ class Mascot {
     } catch (e) { console.warn('새 캐릭터를 못 만들었어요.', e); if (this.human) this.root.remove(this.human.group); this.human = null; this.showOld(true); }
   }
   // 몸 변화 애니메이션: 화면마다 불러도 가볍게 굵기만 바꾸고, 얼굴 살은 티가 날 만큼 바뀔 때만 새로 만든다
-  morph(shape) {
+  morph(shape, pump) {
     if (!this.human || this.oldOn) { this.set({ shape }); return; }
-    Object.assign(this.shape, shape); this.human.rig.setShape(this.shape);
+    Object.assign(this.shape, shape); this.human.rig.setShape(this.shape, pump);
     if (Math.abs(Math.max(0, shape.fat) - (this.puffAt ?? 9)) >= 0.06) { this.puffAt = Math.max(0, shape.fat); this.human.set({ ...this.look }, this.shape, RANKS[this.rank] || RANKS[0]); }
   }
   showOld(on) { if (this.oldOn === on) return; this.oldOn = on; this.torso.visible = on; for (const k in this.L) this.L[k].visible = on; if (on) this.dress(); if (this.human) this.human.group.visible = !on; }
@@ -741,9 +741,9 @@ class Mascot {
     const s = (1 - Math.cos(2 * Math.PI * t)) / 2;
     const fx = 0.13 + 0.07 * w, hx = this.shx + 0.07 + 0.05 * f; // 발 벌림, 늘어뜨린 손 (엉덩이 바깥)
     const feet = (x = fx) => [[-x, 0, 0.08], [x, 0, 0.08]];
-    if (kind === 'flex' && this.human) { // 근육 포즈: t 0 = 팔을 내림, 1 = 알통
-      const f = H.flexHands(t, STAND); this.pose(V(0, 0, STAND), -2 * deg * t, f.hands, feet(fx + 0.03 * t), f.pole, [0.1, -1, 0], 0.02);
-    } else if (kind === 'idle' || kind === 'flex') {
+    if (kind === 'stage' && this.human) { // 보디빌딩 대회 포즈 (human3d.js STAGE): st.a 에서 st.b 로 t 만큼
+      const r = this.human.rig; r.stage = { ...this.st, k: t }; const f = r.stand(); this.pose(V(0, 0, STAND), f.pitch, [[0, 0, 0], [0, 0, 0]], f.feet, [0, 1, 0], [0.1, -1, 0], f.nod);
+    } else if (kind === 'idle' || kind === 'stage') {
       const bz = STAND + Math.sin(2 * Math.PI * t) * 0.012;
       this.pose(V(0, 0, bz), 0, [[-hx, 0.02, bz - 0.6], [hx, 0.02, bz - 0.6]], feet(), [0, 1, 0], [0, -1, 0], Math.sin(2 * Math.PI * t) * 0.02);
     } else if (kind === 'rest') { // 무릎 짚고 숨 고르기
@@ -924,7 +924,7 @@ function createView(canvas, mode = 'orbit') {
       if (!cast[i]) { cast[i] = new Mascot(mode === 'iso'); cast[i].outer.scale.copy(ch.outer.scale); place.add(cast[i].outer); }
       ch = cast[i]; cast.forEach(c => { if (c) c.outer.visible = c === ch; });
     },
-    set: o => ch.set(o), morph: s => ch.morph(s),
+    set: o => ch.set(o), morph: (s, pump) => ch.morph(s, pump), stage: (a, b, k) => { ch.st = { a, b }; ch.act('stage', k); },
     gear: (lv, kind) => { ch.gear(lv, kind); if (mode === 'iso') hideBehind(kind); },
     walls: () => wall, // 검사용 (blender/human/gear-check.html)
     pose: (kind, t) => ch.act(kind, t, mode !== 'iso'),

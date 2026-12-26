@@ -1,9 +1,9 @@
 // 짐랭크 몸 변화 애니메이션: 레벨이 올라 몸이 좋아질 때 예전 몸에서 새 몸으로 커지는 장면. 내 정보에서 다시 볼 수도 있다.
-// 숫자 계산은 profile-logic.js (growLevel, growTo), 몸 그리기는 char3d.js (morph, 동작 'flex')
+// 숫자 계산은 profile-logic.js (GROW, growAt, growTo), 몸 그리기는 char3d.js (morph, stage), 대회 포즈는 human3d.js (STAGE)
 (function () {
   const P = self.ProfileLogic, MAX = 50;
   let D = null; // mount 때 받은 것: {$, sound, prof, look, rank, lv}
-  let G = null; // 지금 보는 중: {view, from, to, me, sec, at, lv, body, up, yaw, play, drag}
+  let G = null; // 지금 보는 중: {view, from, to, me, sec, at, lv, body, yaw, play, drag, step(커지는 부위), a·b·k(포즈 a→b), hit(커진 뒤 지난 초), free(손으로 돌려 둠)}
   const red = () => matchMedia('(prefers-reduced-motion: reduce)').matches, shape = lv => P.bodyShape(D.prof(), lv);
 
   function mount(deps) {
@@ -14,7 +14,7 @@
     $('growDlg').addEventListener('close', stop);
     r.addEventListener('input', () => { if (!G) return; G.play = false; go(+r.value); say(); });
     const s = $('grStage'); let px = 0; // 끌어서 돌려 보기
-    s.addEventListener('pointerdown', e => { if (!G) return; G.drag = true; px = e.clientX; s.setPointerCapture(e.pointerId); });
+    s.addEventListener('pointerdown', e => { if (!G) return; G.drag = G.free = true; px = e.clientX; s.setPointerCapture(e.pointerId); });
     s.addEventListener('pointermove', e => { if (!G || !G.drag) return; G.yaw -= (e.clientX - px) * 0.012; px = e.clientX; });
     for (const k of ['pointerup', 'pointercancel']) s.addEventListener(k, () => { if (G) G.drag = false; });
   }
@@ -24,38 +24,59 @@
     const me = D.lv(), look = D.look(); await Char3D.prepare(look); if (G || D.$('growDlg').open || (was && document.querySelector('dialog[open]'))) return false;
     try { // 3D 화면은 닫을 때 버리고 열 때 새로 만든다
       const cv = document.createElement('canvas'), view = Char3D.createView(cv, 'orbit'); cv.setAttribute('aria-hidden', 'true');
-      D.$('grStage').querySelector('canvas')?.remove(); D.$('grStage').append(cv);
+      D.$('grStage').querySelector(':scope > canvas')?.remove(); D.$('grStage').append(cv);
       G = { view, cv, me, yaw: 0.25, live: !!was }; view.set({ look, rank: D.rank(), shape: shape(was || 1) });
     } catch (e) { G = null; return false; }
     D.$('growDlg').showModal(); D.$('growDlg').scrollTop = 0; start(was || 1, was || me >= 10 ? me : MAX); requestAnimationFrame(loop); return true;
   }
   function start(from, to) {
-    Object.assign(G, { from, to, sec: 0, at: 0, up: 0, play: true, lv: from, body: P.growBody(shape(from)) }); G.view.morph(G.body.now);
-    D.$('growDlg').classList.remove('grew'); if (red()) { G.play = false; go(to); G.body = P.growBody(shape(to)); G.up = 1; G.view.morph(G.body.now); }
+    Object.assign(G, { from, to, sec: 0, at: 0, play: true, lv: from, step: null, hit: 99, charge: 0, zoom: 0, a: 'rest', b: 'rest', k: 1, want: 'rest', snap: false, free: false, body: P.growBody(shape(from)) }); G.view.morph(G.body.now);
+    D.$('grOld').hidden = true; D.$('growDlg').classList.remove('grew'); if (red()) { G.play = false; go(to); G.body = P.growBody(shape(to)); G.view.morph(G.body.now); G.a = G.b = G.want; G.yaw = home(); }
     say();
   }
-  function go(lv) { // 레벨 숫자를 바꾼다. 몸이 바뀌는 레벨을 지나면 번쩍
-    const was = G.lv; G.lv = lv; if (P.bodyStage(lv) === P.bodyStage(was)) return;
-    if (lv < was || red()) return;
-    const d = D.$('growDlg'); d.classList.remove('grew'); d.offsetWidth; d.classList.add('grew'); if (G.play) D.sound((P.nextBody(lv) || 99) > G.to ? 'level' : 'big');
+  const home = () => (G.step ? G.step.yaw : 0.12), ga = w => w + ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? '이' : '가');
+  function aim(step, pose) { if (G.want !== pose) { G.free = false; D.$('grOld').hidden = true; } G.step = step; G.want = pose; } // 잡을 대회 포즈
+  function go(lv) { // 레벨 숫자를 바꾼다. 몸이 커지는 레벨이 되는 순간 번쩍
+    const was = G.lv, up = P.bodyStage(lv) - P.bodyStage(was); G.lv = lv; if (!G.play) { const s = P.growStep(lv); aim(s, s ? s.pose : 'frontDouble'); }
+    G.snap = up > 0 || (up < 0 && !!P.growStep(lv)); if (!P.growStep(lv)) D.$('grOld').hidden = true; // '전' 모습 작은 창
+    if (up <= 0 || red()) { if (up < 0) { G.hit = 99; D.$('growDlg').classList.remove('grew'); } return; }
+    const s = P.growStep(lv), d = D.$('growDlg'); G.hit = 0; D.$('grUp').textContent = `${s.name} UP!`; d.classList.remove('grew'); d.offsetWidth; d.classList.add('grew');
+    if (G.play) D.sound((P.nextBody(lv) || 99) > G.to ? 'level' : 'big');
   }
   function say() {
-    const $ = D.$, { lv, me, play, to } = G, next = P.nextBody(me), key = [lv, play, G.live].join(); if (G.said === key) return; G.said = key;
+    const $ = D.$, { lv, me, play, step } = G, next = P.nextBody(me), key = [lv, play, G.live, step && step.lv].join(); if (G.said === key) return; G.said = key;
     $('grNum').textContent = lv; $('grLv').value = lv; $('grLv').style.setProperty('--v', (lv - 1) / (MAX - 1)); $('grLv').setAttribute('aria-valuetext', `레벨 ${lv}`);
-    $('grTitle').textContent = G.live ? '몸이 더 좋아졌어요!' : '내 몸의 변화';
+    $('grTitle').textContent = G.live ? '몸이 더 좋아졌어요!' : '내 몸의 변화'; $('grPose').textContent = step ? step.poseName : '';
     $('grTag').textContent = lv === me ? '지금 내 몸' : lv > me ? '앞으로 될 몸' : '예전 내 몸'; $('grTag').className = lv > me ? 'next' : lv === me ? 'me' : '';
-    $('grMsg').textContent = play ? '\u00a0' : next ? `레벨 ${next}에서 몸이 또 좋아져요. 막대를 밀어 미리 보세요.` : '마지막 몸까지 완성했어요!';
+    $('grMsg').textContent = play ? '\u00a0' : next ? `레벨 ${next}에서 ${ga(P.growStep(next).name)} 확 커져요. 막대를 밀어 미리 보세요.` : '마지막 몸까지 완성했어요!';
+  }
+  const PUMP = { arm: 0.3, chest: 0.24, back: 0.14, leg: 0.17 }, LOOK_AT = { arm: 1.95, chest: 1.75, back: 1.65, leg: 0.95, all: 1.5 }; // 커지는 순간 더 부푸는 만큼, 카메라가 다가가는 높이
+  // 커지기 바로 전 레벨의 몸을 같은 포즈로 한 장 찍어 작은 창에 둔다 (전과 후를 나란히 보게)
+  function before(pump) {
+    const g = G, v = g.view, cv = g.cv, o = D.$('grOldCv'), was = shape(g.step.lv - 1), f = P.fitView(cv.clientHeight, 4, 4, -0.05, 2.62 * was.tall), H = cv.height, W = Math.min(cv.width, H * 0.92);
+    v.morph(was, {}); Object.assign(v.orbit, { yaw: home(), pitch: 0.04, dist: f.dist * (g.step.part === 'all' ? 0.7 : 0.55) }); v.orbit.target.z = { arm: 1.85, chest: 1.75, back: 1.72, leg: 0.72, all: 1.65 }[g.step.part] * was.tall; v.stage(g.b, g.b, 1); v.render();
+    o.width = 184; o.height = 200; o.getContext('2d').drawImage(cv, (cv.width - W) / 2, 0, W, H, 0, 0, 184, 200); D.$('grOldLv').textContent = `전 Lv.${g.step.lv - 1}`; D.$('grOld').hidden = false; v.morph(g.body.now, pump);
   }
   function loop(t) {
     if (!G) return; requestAnimationFrame(loop);
-    const g = G, v = g.view, dt = Math.min(0.1, g.at ? (t - g.at) / 1000 : 0), cv = g.cv, w = cv.clientWidth, h = cv.clientHeight; g.at = t; if (!w || !h) return;
+    const g = G, v = g.view, dt = Math.min(0.1, g.at ? (t - g.at) / 1000 : 0), cv = g.cv, w = cv.clientWidth, h = cv.clientHeight, calm = red(); g.at = t; if (!w || !h) return;
     if (g.wh !== w + 'x' + h) { g.wh = w + 'x' + h; v.size(w, h, Math.min(devicePixelRatio || 1, 2)); }
-    if (g.play) { g.sec += dt; const lv = P.growLevel(g.from, g.to, g.sec); if (lv !== g.lv) go(lv); if (lv === g.to && g.body.done && g.sec > 2.2) g.play = false; say(); }
-    const aim = shape(g.lv), was = g.body; if (!was.done || Object.keys(aim).some(k => aim[k] !== was.now[k])) { g.body = P.growTo({ ...was, done: false }, aim, dt); v.morph(g.body.now); }
-    const flex = !g.play || P.bodyStage(g.lv) > P.bodyStage(g.from) || g.sec > 1; g.up += ((flex ? 1 : 0) - g.up) * (1 - Math.exp(-dt * 5));
-    const calm = red(), e = g.up * (1 - (calm ? 0 : 0.03 * (1 + Math.sin(t / 420)))); if (!g.drag && !calm) g.yaw += (0.32 * Math.sin(t / 1700) - g.yaw) * Math.min(1, dt * 1.6);
-    const tall = aim.tall, f = P.fitView(h, 8, 14, -0.05, 2.62 * tall), wide = 2.15 * tall / (w / h) / 2 / Math.tan(15 * Math.PI / 180);
-    Object.assign(v.orbit, { yaw: g.yaw, pitch: 0.04, dist: Math.max(f.dist, wide) }); v.orbit.target.z = f.z; v.pose('flex', e); v.render();
+    g.hit += dt; g.charge = 0;
+    if (g.play) { g.sec += dt; const a = P.growAt(g.from, g.to, g.sec); aim(a.step, a.pose); g.charge = a.charge; if (a.lv !== g.lv) go(a.lv); if (a.done) g.play = false; say(); }
+    // 몸: 용수철처럼 새 몸으로 커지고, 커지는 부위는 잠깐 더 부푼다
+    const to = shape(g.lv), was = g.body, puff = calm || !g.step ? 0 : Math.max(0.12 * g.charge, g.hit < 1.4 ? Math.exp(-g.hit * 3.6) : 0), pump = {};
+    if (puff) for (const k in PUMP) if (g.step.part === k || g.step.part === 'all') pump[k] = PUMP[k] * puff * (g.step.part === 'all' ? 0.7 : 1);
+    if (puff || g.puff || !was.done || Object.keys(to).some(k => to[k] !== was.now[k])) { g.body = P.growTo({ ...was, done: false }, to, dt); v.morph(g.body.now, pump); } g.puff = puff;
+    if (g.snap && g.k >= 1 && g.b === g.want && g.step) { g.snap = false; before(pump); }
+    // 포즈: 지금 포즈를 다 잡은 뒤 다음 포즈로
+    if (g.k >= 1 && g.want !== g.b) { g.a = g.b; g.b = g.want; g.k = 0; } g.k = Math.min(1, g.k + (calm ? 1 : dt / 0.55));
+    const k = g.k * g.k * (3 - 2 * g.k), live = calm || g.k < 1 ? 0 : 0.012 * (1 + Math.sin(t / 420)) + 0.012 * g.charge * (1 + Math.sin(t / 11));
+    // 카메라: 포즈가 잘 보이는 쪽으로 돌고, 힘을 줄 때 그 부위로 다가갔다가 커지는 순간 확 물러나며 흔들린다
+    if (!g.drag && !g.free && !calm) g.yaw += (home() + 0.1 * Math.sin(t / 1700) - g.yaw) * Math.min(1, dt * 5); else if (calm && !g.drag && !g.free) g.yaw = home();
+    g.zoom += ((calm ? 0 : g.charge > 0 || g.hit < 0.12 ? 1 : 0) - g.zoom) * Math.min(1, dt * (g.charge > 0 ? 7 : 9));
+    const tall = to.tall, f = P.fitView(h, 8, 14, -0.05, 2.62 * tall), wide = 2.05 * tall / (w / h) / 2 / Math.tan(15 * Math.PI / 180), z = 0.26 * g.zoom, shake = calm || g.hit > 0.45 ? 0 : 0.035 * (1 - g.hit / 0.45);
+    Object.assign(v.orbit, { yaw: g.yaw + shake * Math.sin(t / 17), pitch: 0.04, dist: Math.max(f.dist, wide) * (1 - z) }); v.orbit.target.z = f.z + ((g.step ? LOOK_AT[g.step.part] : 1.5) * tall - f.z) * z * 2 + shake * Math.sin(t / 13);
+    v.stage(g.a, g.b, k * (1 - live)); v.render();
   }
   function stop() { if (!G) return; const g = G; G = null; g.view.dispose(); g.cv.remove(); D.$('growDlg').classList.remove('grew'); }
 

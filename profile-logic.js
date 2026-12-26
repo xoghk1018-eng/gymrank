@@ -170,6 +170,20 @@
   // tall: 키 (175cm = 1), wide: 굵기, fat: 살(-0.6 마름 ~ 1 뚱뚱), muscle: 근육 0~1. [처음, 다 큰 몸]
   const BODY = { thin: [{ wide: 0.86, fat: -0.6, muscle: 0 }, { wide: 1.12, fat: -0.3, muscle: 1 }], fat: [{ wide: 1.32, fat: 1, muscle: 0.04 }, { wide: 1.2, fat: -0.15, muscle: 1 }] };
   const TOP_STAGE = 9; // 50레벨 (마지막 레벨, gym-life.js MAX_LV)
+  // 단계마다 커지는 부위와, 그 부위가 가장 잘 보이는 보디빌딩 대회 포즈 (human3d.js STAGE). yaw = 보는 방향(0 앞, 3.14 뒤, + = 캐릭터 왼쪽)
+  const GROW = [
+    { lv: 10, part: 'arm', name: '팔', pose: 'frontDouble', poseName: '프런트 더블 바이셉스', yaw: 0.12 },
+    { lv: 15, part: 'chest', name: '가슴', pose: 'sideChest', poseName: '사이드 체스트', yaw: 0.95 },
+    { lv: 20, part: 'back', name: '광배', pose: 'frontLat', poseName: '프런트 랫 스프레드', yaw: 0.1 },
+    { lv: 25, part: 'leg', name: '다리', pose: 'absThigh', poseName: '앱도미널 앤 타이', yaw: 0.2 },
+    { lv: 30, part: 'arm', name: '팔 뒤쪽', pose: 'sideTriceps', poseName: '사이드 트라이셉스', yaw: 1.15 },
+    { lv: 35, part: 'back', name: '등', pose: 'backLat', poseName: '백 랫 스프레드', yaw: Math.PI - 0.1 },
+    { lv: 40, part: 'chest', name: '가슴과 어깨', pose: 'mostMuscular', poseName: '모스트 머스큘러', yaw: 0.2 },
+    { lv: 45, part: 'leg', name: '다리', pose: 'absThigh', poseName: '앱도미널 앤 타이', yaw: 0.35 },
+    { lv: 50, part: 'all', name: '온몸', pose: 'backDouble', poseName: '백 더블 바이셉스', yaw: Math.PI + 0.15 },
+  ];
+  const growStep = lv => GROW[bodyStage(lv) - 1] || null;
+  const PART_UP = 0.42, PARTS4 = ['arm', 'chest', 'back', 'leg']; // 부위마다 자기 차례가 두 번: 42% + 42%, 나머지 16%는 마지막 레벨에
   const bodyStage = lv => (lv >= 10 ? Math.min(TOP_STAGE, Math.floor((lv - 5) / 5)) : 0);
   // 고른 체형. 아직 안 골랐으면 체지방(없으면 BMI)으로
   function bodyType(prof) {
@@ -179,12 +193,22 @@
   }
   const lookOf = prof => ({ ...normLook(prof && prof.look), body: bodyType(prof) });
   function bodyShape(prof, lv = 1) {
-    const h = prof && +prof.h, [a, b] = BODY[bodyType(prof)], s = bodyStage(lv), t = s ? (s + 1) / (TOP_STAGE + 1) : 0, r3 = v => Math.round(v * 1000) / 1000; // 레벨 10에서 20%, 그 뒤 단계마다 10%씩 (바뀐 것이 늘 보이게)
-    return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, ...Object.fromEntries(['wide', 'fat', 'muscle'].map(k => [k, r3(a[k] + (b[k] - a[k]) * t)])) };
+    const h = prof && +prof.h, [a, b] = BODY[bodyType(prof)], s = bodyStage(lv), t = s ? (s + 1) / (TOP_STAGE + 1) : 0, r3 = v => Math.round(v * 1000) / 1000, mix = (k, u) => r3(a[k] + (b[k] - a[k]) * u); // 레벨 10에서 20%, 그 뒤 단계마다 10%씩
+    const part = p => GROW.slice(0, s).reduce((n, g) => n + (g.part === p ? PART_UP : g.part === 'all' ? 1 - 2 * PART_UP : 0), 0); // 부위별 근육은 자기 차례에만 확 붙는다
+    return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, wide: mix('wide', t), fat: mix('fat', t), muscle: mix('muscle', t), ...Object.fromEntries(PARTS4.map(p => [p, mix('muscle', part(p))])) };
   }
 
-  // 몸 변화 애니메이션 (grow-ui.js). 레벨 숫자: 예전 몸을 1초 보여 준 뒤 하나씩 오른다
-  const growLevel = (from, to, sec) => (sec < 1 ? from : Math.min(to, from + 1 + Math.floor((sec - 1) * 5.5)));
+  // 몸 변화 애니메이션 (grow-ui.js) 시간표. 단계마다: 예전 몸으로 포즈 잡기 → 힘 주기(charge 0~1) → 레벨이 오르며 확 커짐 → 보여 주기
+  function growAt(from, to, sec) {
+    const list = GROW.filter(g => g.lv > from && g.lv <= to), slow = list.length < 3 ? 1.45 : 1, IN = 0.75 * slow, HOLD = 0.4 * slow, SHOW = 0.95 * slow, ONE = IN + HOLD + SHOW, LEAD = 0.5;
+    const rest = growStep(from), t = sec - LEAD, count = (a, b, k) => a + Math.floor((b - a) * Math.min(1, Math.max(0, k)) + 1e-6);
+    if (!list.length) return { lv: count(from, to, t / 0.6), booms: 0, pose: rest ? rest.pose : 'frontDouble', step: rest, charge: 0, since: 99, done: t >= 0.8 };
+    if (t < 0) return { lv: from, booms: 0, pose: 'rest', step: null, charge: 0, since: 99, done: false };
+    const n = Math.min(list.length - 1, Math.floor(t / ONE)), u = t - n * ONE, g = list[n], was = n ? list[n - 1].lv : from, hit = IN + HOLD;
+    if (u < hit) return { lv: count(was, g.lv - 1, u / IN), booms: n, pose: g.pose, step: g, charge: Math.max(0, (u - IN) / HOLD), since: 99, done: false };
+    const end = n === list.length - 1 ? count(g.lv, to, (u - hit - 0.5) / 0.5) : g.lv;
+    return { lv: end, booms: n + 1, pose: g.pose, step: g, charge: 0, since: u - hit, done: n === list.length - 1 && u >= ONE + 0.2 };
+  }
   const nextBody = lv => { for (let n = lv + 1; n <= 50; n++) if (bodyStage(n) > bodyStage(lv)) return n; return null; };
   // 몸이 목표를 용수철처럼 따라간다: 살짝 부풀었다가 멈춘다. dt = 지난 시간(초)
   const growBody = shape => ({ now: { ...shape }, v: {}, done: true });
@@ -195,7 +219,7 @@
     return done ? { now: { ...to }, v: {}, done } : { now, v, done };
   }
 
-  const ProfileLogic = { growLevel, nextBody, growBody, growTo, checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
+  const ProfileLogic = { GROW, growStep, growAt, nextBody, growBody, growTo, checkName, normName, checkBody, isSignedUp, merge, fatText, PARTS, ROUTINE, REST_DAY, normRoutine, checkRoutine, LOOK, COLOR_NAME, DEFAULT_LOOK, normLook, FACE_PRESETS, randomFace, randomLook, bodyShape, bodyStage, bodyType, lookOf, STUDIO, PART_NAME, LOOK_PRESETS, presetOf, thumbs, thumbAt, fitView, lookZoom, lookFrame };
   if (typeof module !== 'undefined' && module.exports) module.exports = ProfileLogic;
   else self.ProfileLogic = ProfileLogic;
 })();
