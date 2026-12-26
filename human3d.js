@@ -20,11 +20,11 @@ export function unpack(buf) {
 // ---------- 체형: 부위마다 굵기 [좌우, 앞뒤] ----------
 export function girth({ wide = 1, fat = 0, muscle = 0.2 } = {}, fem = false) {
   const g = 1 + (wide - 1) * 0.75, f = Math.max(0, fat), thin = Math.min(0, fat), m = muscle, l = 0.85 + 0.15 * wide, c = v => clamp(v, 0.74, 1.7);
+  const chest = [c(g * (0.965 + (fem ? 0.17 : 0.2) * m - 0.09 * f + 0.03 * thin)), c(g * (0.95 + (fem ? 0.11 : 0.17) * m + 0.02 * f + 0.05 * thin))], waist = [c(g * (0.99 + 0.25 * f + 0.05 * thin - (fem ? 0.18 : 0.23) * m)), c(g * (0.98 + 0.52 * f + 0.05 * thin - 0.05 * m))];
+  const lat = [0, 1].map(i => waist[i] + (chest[i] - waist[i]) * (0.45 + (i ? 0.1 : 0.62) * m)); // 광배: 근육이 붙을수록 등 가운데가 가슴 너비를 따라가 역삼각형이 된다
   return {
-    chest: [c(g * (0.965 + 0.15 * m - 0.09 * f + 0.03 * thin)), c(g * (0.95 + (fem ? 0.11 : 0.17) * m + 0.02 * f + 0.05 * thin))],
-    waist: [c(g * (0.99 + 0.25 * f + 0.05 * thin - (fem ? 0.17 : 0.11) * m)), c(g * (0.98 + 0.52 * f + 0.05 * thin - 0.05 * m))],
-    hip: [c(g * (0.99 + 0.13 * f + 0.03 * thin + (fem ? 0.01 : 0) * m)), c(g * (0.99 + 0.2 * f + (fem ? 0.04 : 0) * m))],
-    arm: c(l * (0.86 + 0.52 * m + 0.2 * f)), fore: c(l * (0.92 + (fem ? 0.25 : 0.3) * m + 0.12 * f)),
+    chest, waist, lat, hip: [c(g * (0.99 + 0.13 * f + 0.03 * thin + (fem ? 0.01 : 0) * m)), c(g * (0.99 + 0.2 * f + (fem ? 0.04 : 0) * m))],
+    arm: c(l * (0.86 + (fem ? 0.36 : 0.35) * m + 0.2 * f)), fore: c(l * (0.92 + (fem ? 0.22 : 0.25) * m + 0.12 * f)),
     leg: c(l * (0.92 + (fem ? 0.34 : 0.24) * m + 0.28 * f)), calf: c(l * (0.94 + 0.24 * m + 0.16 * f)), neck: c(0.93 + (fem ? 0.1 : 0.2) * m + 0.14 * f),
   };
 }
@@ -84,8 +84,8 @@ export class Rig {
     else if (HANG.includes(kind)) { const b = H[0].clone().add(H[1]).multiplyScalar(0.5); hip.copy(b).add(oldSh.sub(b).multiplyScalar(armK)).sub(torso); F.forEach(f => f.sub(oldHip).multiplyScalar(1.12).add(hip)); }
     // 2) 몸통: 허리는 기울기를 나눠 갖는다
     const trunk = (name, gg) => { const c = this.hipM, d = V(gg[0] * k, gg[1] * k, k); M[I[name]].makeTranslation(hip.x, hip.y, hip.z).multiply(Rp).scale(d).multiply(new Matrix4().makeTranslation(-c.x, -c.y, -c.z)); };
-    const w = g.waist, c = g.chest, mix = t => [w[0] + (c[0] - w[0]) * t, w[1] + (c[1] - w[1]) * t];
-    trunk('pelvis', g.hip); trunk('spine_01', w); trunk('spine_02', mix(0.45)); trunk('spine_03', c);
+    const w = g.waist, c = g.chest;
+    trunk('pelvis', g.hip); trunk('spine_01', w); trunk('spine_02', g.lat); trunk('spine_03', c);
     for (const s of ['l', 'r']) { // 어깨: 팔을 내리고 있을 때는 힘을 빼고 내려온다
       const q = M[I['clavicle_' + s]].copy(M[I.spine_03]), c0 = h['clavicle_' + s];
       if (FREE.includes(kind) || kind === 'rest') q.multiply(new Matrix4().makeTranslation(c0.x, c0.y, c0.z)).multiply(new Matrix4().makeRotationY((s === 'l' ? 1 : -1) * DROP)).multiply(new Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z));
@@ -128,7 +128,7 @@ export class Rig {
         const v0 = fwd.clone().applyMatrix4(Rp).applyMatrix4(about(ax.normalize(), ur.angleTo(u1))), v1 = fwd.clone().applyMatrix4(Ru); for (const q of [v0, v1]) q.addScaledVector(u1, -q.dot(u1)).normalize();
         const a = Math.atan2(new Vector3().crossVectors(v0, v1).dot(u1), v0.dot(v1)), over = Math.max(0, Math.abs(a) - 0.5); if (over) Ru.premultiply(about(u1, -Math.sign(a) * over * 0.85)); (out.twist = out.twist || [])[i] = a;
       }
-      this.put('upperarm_' + s, S, Ru, u0, fwd, g.arm * (kind === 'flex' ? 1 + 0.1 * u / Math.PI : 1), A.f); // 힘을 주면 알통
+      this.put('upperarm_' + s, S, Ru, u0, fwd, g.arm * (kind === 'flex' ? 1 + 0.06 * u / Math.PI : 1), A.f); // 힘을 주면 알통
       // 손: 잡는 방향에 맞춰 돌리고, 아래팔이 절반을 나눠 돈다
       const hd0 = h['middle_01_' + s].clone().sub(hd), ac0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]);
       const want = kind === 'flex' ? V(sx * Math.sin(u), Math.cos(u) * -1, 0) : kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
