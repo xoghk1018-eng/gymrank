@@ -20,15 +20,16 @@
   const drink = (s, sec) => add(s, DRINK, sec);
   const calm = (s, sec) => add(s, CALM, sec);
   // 근력: 운동하며 쓴 체력만큼 점수(gym.str)가 쌓이고, 레벨 n에서 다음 레벨까지 50×n점
-  const gain = (kind, frac) => (COST[kind] || [0])[0] * frac, MAX_LV = 99;
+  const gain = (kind, frac) => (COST[kind] || [0])[0] * frac, MAX_LV = 50; // 마지막 레벨 (2026-12-26 사용자). 몸도 여기서 다 큰다 (profile-logic.js TOP_STAGE)
   // 평준화: 무거운 기구는 한 번에 근력이 더 오르지만 한 번이 더 길고(repLen) 하루 운동량도 더 씀(weight).
   // 그래서 1초에 오르는 근력과 하루에 오르는 근력(운동량 1 = 18점)이 어느 기구든 같다. 평균 기구(체력 18)가 1
   const AVG = 18, weight = kind => (COST[kind] ? COST[kind][0] / AVG : 1);
   const repLen = (kind, r) => (7 + 4 * r) * weight(kind); // r: 0~1 무작위
+  const LV_UP = 20; // 다음 레벨까지 = 지금 레벨 × LV_UP. 하루 운동을 매일 다 하면 약 27일에 50레벨 (2026-12-26 사용자 "한달내로")
   function strength(str) {
     let now = str > 0 ? str : 0, lv = 1;
-    while (lv < MAX_LV && now >= lv * 50) now -= lv++ * 50;
-    return lv === MAX_LV ? { lv, now: 1, need: 1 } : { lv, now, need: lv * 50 };
+    while (lv < MAX_LV && now >= lv * LV_UP) now -= lv++ * LV_UP;
+    return lv === MAX_LV ? { lv, now: 1, need: 1 } : { lv, now, need: lv * LV_UP };
   }
   // 하루 운동량: day = {d: 날짜, n: 오늘 한 번 수(하다 만 만큼은 소수)}. DAILY번을 채우면 그날은 근력이 더 안 오른다
   const DAILY = 50, near = 1e-6;
@@ -80,7 +81,7 @@
     return list[Math.floor(rnd() * list.length)];
   }
 
-  const GymLife = { weight, repLen, COST, TIRED, THIRSTY, LINES, full, work, rest, drink, calm, need, rested, gain, strength, DAILY, dayFull, dayCount, addDay, laterDay, load, spot, line };
+  const GymLife = { MAX_LV, weight, repLen, COST, TIRED, THIRSTY, LINES, full, work, rest, drink, calm, need, rested, gain, strength, DAILY, dayFull, dayCount, addDay, laterDay, load, spot, line };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLife;
   else self.GymLife = GymLife;
 })();

@@ -166,10 +166,10 @@
   }
 
   // 체형 (꾸미기에서는 못 바꾸고 내 정보를 따른다)
-  // 몸 (2026-12-24 사용자): 마른 몸·뚱뚱한 몸으로 시작해서, 근력 레벨 10부터 5레벨마다 한 단계씩 좋아진다.
+  // 몸 (2026-12-24 사용자): 마른 몸·뚱뚱한 몸으로 시작해서, 근력 레벨 10부터 마지막 50까지 5레벨마다 한 단계씩 좋아진다.
   // tall: 키 (175cm = 1), wide: 굵기, fat: 살(-0.6 마름 ~ 1 뚱뚱), muscle: 근육 0~1. [처음, 다 큰 몸]
   const BODY = { thin: [{ wide: 0.86, fat: -0.6, muscle: 0 }, { wide: 1.12, fat: -0.3, muscle: 1 }], fat: [{ wide: 1.32, fat: 1, muscle: 0.04 }, { wide: 1.2, fat: -0.15, muscle: 1 }] };
-  const TOP_STAGE = 18; // 95레벨
+  const TOP_STAGE = 9; // 50레벨 (마지막 레벨, gym-life.js MAX_LV)
   const bodyStage = lv => (lv >= 10 ? Math.min(TOP_STAGE, Math.floor((lv - 5) / 5)) : 0);
   // 고른 체형. 아직 안 골랐으면 체지방(없으면 BMI)으로
   function bodyType(prof) {
@@ -179,7 +179,7 @@
   }
   const lookOf = prof => ({ ...normLook(prof && prof.look), body: bodyType(prof) });
   function bodyShape(prof, lv = 1) {
-    const h = prof && +prof.h, [a, b] = BODY[bodyType(prof)], t = 1 - (1 - bodyStage(lv) / TOP_STAGE) ** 1.8, r3 = v => Math.round(v * 1000) / 1000; // 처음 단계일수록 많이 좋아진다
+    const h = prof && +prof.h, [a, b] = BODY[bodyType(prof)], s = bodyStage(lv), t = s ? (s + 1) / (TOP_STAGE + 1) : 0, r3 = v => Math.round(v * 1000) / 1000; // 레벨 10에서 20%, 그 뒤 단계마다 10%씩 (바뀐 것이 늘 보이게)
     return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, ...Object.fromEntries(['wide', 'fat', 'muscle'].map(k => [k, r3(a[k] + (b[k] - a[k]) * t)])) };
   }
 

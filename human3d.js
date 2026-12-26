@@ -21,11 +21,11 @@ export function unpack(buf) {
 export function girth({ wide = 1, fat = 0, muscle = 0.2 } = {}, fem = false) {
   const g = 1 + (wide - 1) * 0.75, f = Math.max(0, fat), thin = Math.min(0, fat), m = muscle, l = 0.85 + 0.15 * wide, c = v => clamp(v, 0.74, 1.7);
   return {
-    chest: [c(g * (0.965 + (fem ? 0.07 : 0.15) * m - 0.09 * f + 0.03 * thin)), c(g * (0.95 + (fem ? 0.08 : 0.17) * m + 0.02 * f + 0.05 * thin))],
-    waist: [c(g * (0.99 + 0.25 * f + 0.05 * thin - 0.11 * m)), c(g * (0.98 + 0.52 * f + 0.05 * thin - 0.05 * m))],
-    hip: [c(g * (0.99 + 0.13 * f + 0.03 * thin)), c(g * (0.99 + 0.2 * f))],
-    arm: c(l * (0.86 + (fem ? 0.3 : 0.52) * m + 0.2 * f)), fore: c(l * (0.92 + (fem ? 0.18 : 0.3) * m + 0.12 * f)),
-    leg: c(l * (0.92 + 0.24 * m + 0.28 * f)), calf: c(l * (0.94 + 0.24 * m + 0.16 * f)), neck: c(0.93 + (fem ? 0.1 : 0.2) * m + 0.14 * f),
+    chest: [c(g * (0.965 + 0.15 * m - 0.09 * f + 0.03 * thin)), c(g * (0.95 + (fem ? 0.11 : 0.17) * m + 0.02 * f + 0.05 * thin))],
+    waist: [c(g * (0.99 + 0.25 * f + 0.05 * thin - (fem ? 0.17 : 0.11) * m)), c(g * (0.98 + 0.52 * f + 0.05 * thin - 0.05 * m))],
+    hip: [c(g * (0.99 + 0.13 * f + 0.03 * thin + (fem ? 0.01 : 0) * m)), c(g * (0.99 + 0.2 * f + (fem ? 0.04 : 0) * m))],
+    arm: c(l * (0.86 + 0.52 * m + 0.2 * f)), fore: c(l * (0.92 + (fem ? 0.25 : 0.3) * m + 0.12 * f)),
+    leg: c(l * (0.92 + (fem ? 0.34 : 0.24) * m + 0.28 * f)), calf: c(l * (0.94 + 0.24 * m + 0.16 * f)), neck: c(0.93 + (fem ? 0.1 : 0.2) * m + 0.14 * f),
   };
 }
 
