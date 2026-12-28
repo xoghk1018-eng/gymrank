@@ -200,8 +200,8 @@
     return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, wide: mix('wide', t), fat: mix('fat', t), muscle: mix('muscle', t), ...Object.fromEntries(PARTS4.map(p => [p, mix('muscle', part(p))])) };
   }
 
-  // 몸 미리보기 버튼: 처음 몸 + 몸이 커지는 레벨. mine = 지금 내 몸
-  const bodyTabs = me => [{ lv: 1, name: '처음' }, ...GROW.map(g => ({ lv: g.lv, name: g.tab || g.name }))].map(b => ({ ...b, mine: bodyStage(b.lv) === bodyStage(me) }));
+  // 몸 미리보기 버튼: 처음 몸 + 몸이 커지는 레벨. mine = 지금 내 몸, lock = 근력 레벨이 아직 모자라 잠긴 몸
+  const bodyTabs = me => [{ lv: 1, name: '처음' }, ...GROW.map(g => ({ lv: g.lv, name: g.tab || g.name }))].map(b => ({ ...b, mine: bodyStage(b.lv) === bodyStage(me), lock: b.lv > me }));
 
   // 몸 변화 애니메이션 (grow-ui.js) 시간표. 단계마다: 예전 몸으로 포즈 잡기 → 힘 주기(charge 0~1) → 레벨이 오르며 확 커짐 → 보여 주기
   function growAt(from, to, sec) {
