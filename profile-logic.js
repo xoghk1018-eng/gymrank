@@ -170,7 +170,7 @@
   // 체형 (꾸미기에서는 못 바꾸고 내 정보를 따른다)
   // 몸 (2026-12-24 사용자): 마른 몸·뚱뚱한 몸으로 시작해서, 근력 레벨 10부터 마지막 50까지 5레벨마다 한 단계씩 좋아진다.
   // tall: 키 (175cm = 1), wide: 굵기, fat: 살(-0.6 마름 ~ 1 뚱뚱), muscle: 근육 0~1. [처음, 다 큰 몸]
-  const BODY = { thin: [{ wide: 0.86, fat: -0.6, muscle: 0 }, { wide: 1.12, fat: -0.3, muscle: 1 }], fat: [{ wide: 1.32, fat: 1, muscle: 0.04 }, { wide: 1.2, fat: -0.15, muscle: 1 }] };
+  const BODY = { thin: [{ wide: 0.86, fat: -0.6, muscle: 0, cut: 1 }, { wide: 1.12, fat: -0.3, muscle: 1, cut: 1 }], fat: [{ wide: 1.32, fat: 1, muscle: 0.04, cut: 0 }, { wide: 1.2, fat: -0.15, muscle: 1, cut: 0 }] }; // cut = 마른 체형: 허리가 잘록하고 근육 선이 또렷하다 (2026-12-29 사용자)
   const TOP_STAGE = 9; // 50레벨 (마지막 레벨, gym-life.js MAX_LV)
   // 단계마다 커지는 부위와, 그 부위가 가장 잘 보이는 보디빌딩 대회 포즈 (human3d.js STAGE). yaw = 보는 방향(0 앞, 3.14 뒤, + = 캐릭터 왼쪽)
   const GROW = [
@@ -197,7 +197,7 @@
   function bodyShape(prof, lv = 1) {
     const h = prof && +prof.h, [a, b] = BODY[bodyType(prof)], s = bodyStage(lv), t = s ? (s + 1) / (TOP_STAGE + 1) : 0, r3 = v => Math.round(v * 1000) / 1000, mix = (k, u) => r3(a[k] + (b[k] - a[k]) * u); // 레벨 10에서 20%, 그 뒤 단계마다 10%씩
     const part = p => GROW.slice(0, s).reduce((n, g) => n + (g.part === p ? PART_UP : g.part === 'all' ? 1 - 2 * PART_UP : 0), 0); // 부위별 근육은 자기 차례에만 확 붙는다
-    return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, wide: mix('wide', t), fat: mix('fat', t), muscle: mix('muscle', t), ...Object.fromEntries(PARTS4.map(p => [p, mix('muscle', part(p))])) };
+    return { tall: h > 0 ? Math.min(1.15, Math.max(0.85, h / 175)) : 1, wide: mix('wide', t), fat: mix('fat', t), muscle: mix('muscle', t), cut: mix('cut', t), ...Object.fromEntries(PARTS4.map(p => [p, mix('muscle', part(p))])) };
   }
 
   // 몸 미리보기 버튼: 처음 몸 + 몸이 커지는 레벨. mine = 지금 내 몸, lock = 근력 레벨이 아직 모자라 잠긴 몸

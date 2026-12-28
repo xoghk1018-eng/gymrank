@@ -320,7 +320,7 @@ class Mascot {
     M.top.color.set(lk.top); M.bottom.color.set(lk.bottom);
     M.lip.color.set(fem ? '#c24f5f' : '#a8424d');
     if (rank !== undefined) M.band.color.set(RANKS[rank] || RANKS[0]);
-    if (shape) Object.assign(this.shape, { fat: 0, muscle: 0.2 }, shape); if (shape) for (const k of ['arm', 'chest', 'back', 'leg']) if (shape[k] === undefined) delete this.shape[k]; // 예전 버전 카드에는 부위별 근육이 없다: 앞사람 것이 남지 않게
+    if (shape) Object.assign(this.shape, { fat: 0, muscle: 0.2, cut: 0 }, shape); if (shape) for (const k of ['arm', 'chest', 'back', 'leg']) if (shape[k] === undefined) delete this.shape[k]; // 예전 버전 카드에는 부위별 근육이 없다: 앞사람 것이 남지 않게
     const bodyKey = JSON.stringify(this.shape) + lk.gender;
     if (bodyKey !== this.bodyKey) { this.bodyKey = bodyKey; this.buildBody(); }
     const faceKey = [lk.gender, lk.faceShape, lk.eyes, lk.brows, lk.nose, lk.mouth, lk.glasses, this.shape.fat].join();
