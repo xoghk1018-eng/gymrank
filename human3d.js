@@ -395,7 +395,7 @@ export function raiseCrotch(p, idx, crotch, hem = 0) {
   for (let r = 0; r < 14; r++) { const q = p.slice(); for (let i = 0; i < n; i++) if (w[i] > 0.01 && near[i].size) for (let c = 0; c < 3; c++) { let m = 0; for (const j of near[i]) m += q[j * 3 + c]; const to = q[i * 3 + c] + (m / near[i].size - q[i * 3 + c]) * w[i]; p[i * 3 + c] = c || to * q[i * 3] >= 0 ? to : 0; } }
   return p;
 }
-// 후드티 겨드랑이 (2026-12-26): 만들어 둔 옷은 겨드랑이가 몸보다 7~8cm 아래에 붙어, 팔을 들면 날개처럼 늘어났다.
+// 윗옷 겨드랑이 (2026-12-26 후드티, 12-27 티셔츠·바람막이): 만들어 둔 옷은 겨드랑이가 몸보다 7~8cm 아래에 붙어, 팔을 들면 날개처럼 늘어났다.
 // pitOf: 앞에서 봤을 때 옆구리와 팔 사이 가장 높이 파인 곳 [x, z]. sh = 어깨 관절
 export function pitOf(p, idx, sh) {
   const N = 41, x0 = sh[0] - 0.075, d = 0.003, lo = new Float64Array(N).fill(9);
@@ -403,10 +403,12 @@ export function pitOf(p, idx, sh) {
     for (let a = 0; a < 3; a++) { const i = T[a], j = T[(a + 1) % 3], A = p[i], B = p[j]; if (A === B) continue; for (let k = Math.max(0, Math.ceil((Math.min(A, B) - x0) / d)); k < N && x0 + k * d <= Math.max(A, B); k++) lo[k] = Math.min(lo[k], p[i + 2] + (p[j + 2] - p[i + 2]) * (x0 + k * d - A) / (B - A)); } }
   let best = [0, -9]; lo.forEach((z, k) => { if (z < 9 && z > best[1]) best = [x0 + k * d, z]; }); return best;
 }
-// 겨드랑이 둘레 천을 몸 겨드랑이 2.5cm 밑으로 옮긴다 (둘레 13cm 까지만, 멀수록 덜). p 를 그 자리에서 바꾼다
+// 겨드랑이 둘레 천을 몸 겨드랑이 2.5cm 밑으로 옮긴다 (둘레 13cm 까지만, 멀수록 덜. 짧은 소매 끝은 제자리). p 를 그 자리에서 바꾼다
 export function raisePits(p, idx, body, sh) {
   const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, n = p.length / 3, pit = pitOf(p, idx, sh), R = 0.13, dz = body[1] - 0.025 - pit[1], dx = clamp(body[0] + 0.015 - pit[0], -0.03, 0.03); if (!(dz > 0.01)) return p;
-  const w = new Float32Array(n); for (let i = 0; i < n; i++) { const s = p[i * 3] < 0 ? -1 : 1, k = w[i] = 1 - ss(0.015, R, Math.hypot(s * p[i * 3] - pit[0], p[i * 3 + 2] - pit[1])); p[i * 3] += s * dx * k; p[i * 3 + 2] += dz * k; }
+  const edge = new Map(); for (let i = 0; i < idx.length; i++) { const a = idx[i], b = idx[i % 3 === 2 ? i - 2 : i + 1], k = Math.min(a, b) * n + Math.max(a, b); edge.set(k, (edge.get(k) || 0) + 1); }
+  const rim = []; for (const [k, c] of edge) if (c === 1) for (const v of [Math.floor(k / n), k % n]) if (Math.hypot(Math.abs(p[v * 3]) - pit[0], p[v * 3 + 2] - pit[1]) < R + 0.05) rim.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]); // 한쪽만 이어진 변 = 옷 끝
+  const w = new Float32Array(n); for (let i = 0; i < n; i++) { const s = p[i * 3] < 0 ? -1 : 1; let k = 1 - ss(0.015, R, Math.hypot(s * p[i * 3] - pit[0], p[i * 3 + 2] - pit[1])), e = 1; if (k > 0) for (let r = 0; r < rim.length; r += 3) e = Math.min(e, Math.hypot(p[i * 3] - rim[r], p[i * 3 + 1] - rim[r + 1], p[i * 3 + 2] - rim[r + 2])); w[i] = k *= ss(0, 0.05, e); p[i * 3] += s * dx * k; p[i * 3 + 2] += dz * k; }
   const near = Array.from({ length: n }, () => new Set()); for (let t = 0; t < idx.length; t += 3) for (let a = 0; a < 3; a++) near[idx[t + a]].add(idx[t + (a + 1) % 3]).add(idx[t + (a + 2) % 3]);
   for (let r = 0; r < 4; r++) { const q = p.slice(); for (let i = 0; i < n; i++) if (w[i] > 0.3 && near[i].size) for (let c = 0; c < 3; c++) { let m = 0; for (const j of near[i]) m += q[j * 3 + c]; p[i * 3 + c] += (m / near[i].size - q[i * 3 + c]) * 0.5 * ss(0.3, 0.9, w[i]); } }
   return p;
@@ -508,7 +510,7 @@ export class Human {
     if (newFace) { k.face = face; this.buildFace(look, puff); }
     if (newFace || k.body !== top + bot) { k.body = top + bot; this.buildBody(HIDE[top] | HIDE[bot], ['top.' + top, 'bot.' + bot].map(q => P.get(q + '.t'))); }
     const tri = q => { const v = P.get(q + '.v'), i = P.get(q + '.i'); return v ? i.map(a => v[a]) : i; }; // 옷 조각의 삼각형을 점 번호로
-    if (k.top !== top) { k.top = top; const q = 'top.' + top; this.part('top', q, M[top] || M.top, top === 'hoodie' ? raisePits(P.pos(q + '.p'), tri(q), pitOf(P.pos('body.p'), tri('body'), P.meta.rest.upperarm_l[0]), P.meta.rest.upperarm_l[0]) : undefined); }
+    if (k.top !== top) { k.top = top; const q = 'top.' + top; this.part('top', q, M[top] || M.top, raisePits(P.pos(q + '.p'), tri(q), pitOf(P.pos('body.p'), tri('body'), P.meta.rest.upperarm_l[0]), P.meta.rest.upperarm_l[0])); }
     this.U.legLo.value = P.meta.fit.leg[bot === 'pants' ? 1 : 0];
     if (k.bottom !== bot) { k.bottom = bot; const q = 'bot.' + bot, leg = P.meta.fit.leg; this.part('bottom', q, M.bottom, raiseCrotch(P.pos(q + '.p'), tri(q), leg[3], bot === 'pants' ? 0 : leg[0])); }
     if (newFace || k.hair !== n.h) { k.hair = n.h; this.buildHair(n.h && ready.get(`hair-${n.h}-${n.s}`)); }

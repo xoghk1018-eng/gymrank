@@ -196,9 +196,29 @@
       : q.step === 'locked' ? [waitFor(q.kind), 'good']
       : [`다음은 ${josa(name(q.kind), '이에요', '예요')}. ${q.step === 'gift' ? gift(q.kind) : '이어서 해 볼까요?'}`, q.step === 'gift' ? 'tip' : 'good'],
   ];
+  // ---------- 앱 사용 방법 (tour.js): 처음 들어오면 트레이너가 탭을 넘기며 알려 준다. at: 비출 곳(보이는 첫 번째) ----------
+  const TOUR = [
+    { tab: 'home', pic: 'hi', text: '반가워요! 짐랭크를 어떻게 쓰는지 제가 하나씩 보여 줄게요. 금방 끝나요!' },
+    { tab: 'home', at: '#photoBtn', pic: 'tip', text: '여기는 홈이에요. 운동하러 가면 이 버튼으로 헬스장을 찍고 출석해요. 출석하면 10P를 받아요.' },
+    { tab: 'home', at: '#chips', pic: 'tip', text: '오늘 운동한 부위를 고르고 운동 완료를 눌러도 출석이 돼요. 사진은 없어도 괜찮아요.' },
+    { tab: 'home', at: '#s-home .hero', pic: 'good', text: '내 운동 등급이에요. 포인트와 출석을 쌓고, 3대 중량이 늘면 등급이 올라가요!' },
+    { tab: 'home', at: '#dayBtn', pic: 'good', text: '매일 들어오면 출석 보상도 있어요. 하루에 한 번, 잊지 말고 받아 가세요!' },
+    { tab: 'gym', at: '#stage', pic: 'hi', text: '여기는 내 체육관이에요. 기구를 놓아 두면 내 캐릭터가 운동하면서 근력이 올라가요.' },
+    { tab: 'gym', at: '#s-gym [data-sheet=shop]', pic: 'tip', text: '기구는 이 상점에서 포인트로 사요. 기구마다 쓰는 방법은 체육관에서 따로 알려 줄게요.' },
+    { tab: 'community', at: '#cmSeg, #cmMain > *', pic: 'hi', text: '커뮤니티에서는 친구를 추가하고 그룹도 만들어요. 친구 체육관에 놀러 갈 수도 있어요!' },
+    { tab: 'log', at: '#cal', pic: 'tip', text: '기록에서는 언제 운동했는지 달력으로 한눈에 볼 수 있어요.' },
+    { tab: 'me', at: '#lookBtn', pic: 'good', text: '내 정보에서는 캐릭터를 꾸미고, 몸 정보와 3대 중량을 적을 수 있어요.' },
+    { tab: 'me', at: '#setBtn', pic: 'tip', text: '이 설명을 다시 듣거나 트레이너를 바꾸고 싶으면, 위에 있는 설정을 눌러 주세요.' },
+    { tab: 'home', pic: 'good', text: '이제 준비가 다 됐어요! 내 체육관에 가서 첫 기구를 받아 볼까요?' },
+  ];
+  // 앱에 처음 들어왔을 때 먼저 할 일: 트레이너 고르기 → 앱 사용 방법 → 없음(null). 체육관 인사까지 마친 예전 사용자에게는 안 띄운다
+  const firstOpen = gym => {
+    const q = (gym && gym.quest) || {};
+    return q.seen || q.tour ? null : TRAINERS.some(w => w.id === q.coach) ? 'tour' : 'trainer';
+  };
   function allLines() {
     const qs = [null, ...ORDER.flatMap(kind => ['gift', 'use', ...(G.item(kind).tier ? ['locked'] : [])].map(step => ({ kind, step })))];
-    return [...new Set([...qs.flatMap(q => [...welcome(q), ...praise(ORDER[0], q)]), ...ORDER.flatMap(k => [...praise(k, null), ...lesson(k)])].map(l => l[0]))];
+    return [...new Set([...TOUR.map(s => [s.text]), ...qs.flatMap(q => [...welcome(q), ...praise(ORDER[0], q)]), ...ORDER.flatMap(k => [...praise(k, null), ...lesson(k)])].map(l => l[0]))];
   }
   // 소리 내어 읽을 말: 120P → 백이십 포인트 (숫자로 두면 발음이 흐려짐)
   const sino = n => String(n).split('').map((d, i, a) => { const p = a.length - 1 - i; return +d ? (+d === 1 && p ? '' : '일이삼사오육칠팔구'[d - 1]) + ['', '십', '백', '천'][p] : ''; }).join('');
@@ -206,7 +226,7 @@
   // 대사 → 목소리 파일 이름 (FNV-1a)
   const voiceKey = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h.toString(36); };
 
-  const GymCoach = { TRAINERS, trainer, picOf, firstVisit, ORDER, LESSONS, quest, welcome, lesson, praise, allLines, spoken, voiceKey };
+  const GymCoach = { TRAINERS, trainer, picOf, firstVisit, firstOpen, TOUR, ORDER, LESSONS, quest, welcome, lesson, praise, allLines, spoken, voiceKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymCoach;
   else self.GymCoach = GymCoach;
 })();

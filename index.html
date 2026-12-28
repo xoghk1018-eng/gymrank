@@ -607,10 +607,18 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .co-dots{flex:1;display:flex;gap:3px}
 .co-dots i{flex:none;width:7px;height:7px;border-radius:50%;background:#4a464e}
 .co-dots i.on{background:var(--blue)}
-.steps.off,#trX[hidden]{display:none!important}
-#trDlg .steps{display:flex;gap:6px;margin-bottom:14px}
-#trDlg .steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}
-#trDlg .steps i.on{background:linear-gradient(90deg,var(--blue),var(--violet))}
+#trX[hidden]{display:none!important}
+/* 앱 사용 방법 (tour.js): 화면을 어둡게 하고 알려 줄 곳만 비춘다 */
+#tourDlg{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--ink);overflow:hidden}
+#tourDlg::backdrop{background:none}
+#tuRing{position:absolute;border:3px solid var(--violet);border-radius:20px;box-shadow:0 0 0 200vmax rgba(6,6,10,.74),0 0 22px rgba(255,185,61,.6);transition:left .3s,top .3s,width .3s,height .3s}
+#tourDlg .coach{left:50%;right:auto;transform:translateX(-50%);width:min(448px,calc(100% - 20px));bottom:calc(12px + env(safe-area-inset-bottom));animation:none}
+#tourDlg.up .coach{bottom:auto;top:calc(10px + env(safe-area-inset-top))}
+#tourDlg.up .coach>img{display:none}
+#tuPrev[hidden],#tuSkip[hidden]{display:none}
+#tuTxt{min-height:72px;margin:6px 0 8px;font-size:16.5px;line-height:1.5;word-break:keep-all}
+#tuSkip[hidden]+#tuPrev{margin-left:auto}
+#tuSkip{margin-right:auto;border:0;background:none;color:var(--mute);padding:0 6px}
 #trDlg .jbtns .go{margin:0}
 .tr-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
 .tr-list button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:0 4px 10px;border:2px solid var(--line);border-radius:20px;background:var(--glass2);color:var(--ink);overflow:hidden}
@@ -1111,16 +1119,26 @@ html:has(#lookDlg[open]){overflow:hidden}
   <div class="set-row"><label for="voiceVol">트레이너 목소리 크기</label><output id="voiceVal" for="voiceVol">100%</output></div>
   <div class="set-vol"><button class="sfxBtn" id="voiceBtn" type="button" aria-label="트레이너 목소리 끄기">🗣️</button><input id="voiceVol" type="range" min="0" max="100" step="5" value="100"></div>
   <button class="tr-now" type="button" id="trOpen"><img alt=""><span><small>내 트레이너</small><b></b></span><i>바꾸기</i></button>
+  <button class="ghost" type="button" id="tourBtn" style="width:100%;margin-top:8px">📖 앱 사용 방법 듣기</button>
   <p class="hint">효과음 막대를 움직이면 그 크기로 소리가 나요. BGM은 체육관에서 들려요. 더 크게 듣고 싶으면 휴대폰 음량을 올려 주세요.</p>
   <p class="hint" id="setVer"></p>
   <button class="go" type="button" id="setClose">완료</button>
 </dialog>
 <dialog id="trDlg" class="cmDlg" aria-labelledby="trTitle">
-  <div class="steps" id="trSteps"><i class="on"></i><i></i></div>
   <h2 id="trTitle">트레이너를 골라 주세요</h2>
-  <p class="lead">누르면 목소리도 들을 수 있어요</p>
+  <p class="lead" id="trLead"></p>
   <div class="tr-list" id="trList" role="group" aria-labelledby="trTitle"></div>
   <div class="jbtns"><button class="ghost" type="button" id="trX">닫기</button><button class="go" type="button" id="trGo">이 트레이너로 할게요</button></div>
+</dialog>
+<dialog id="tourDlg" aria-labelledby="tuName">
+  <i id="tuRing" aria-hidden="true"></i>
+  <div class="coach"><img id="tuPic" src="img/coach-hi.webp" alt="">
+    <div class="co-box" id="tuBox">
+      <div class="co-top"><b id="tuName"></b><span id="tuN"></span><button type="button" id="tuSnd">🔊</button></div>
+      <p id="tuTxt" aria-live="polite"></p>
+      <div class="co-btm"><button class="ghost" type="button" id="tuSkip">건너뛰기</button><button class="ghost" type="button" id="tuPrev">이전</button><button class="go" type="button" id="tuNext">다음</button></div>
+    </div>
+  </div>
 </dialog>
 <aside class="coach" id="coach" role="dialog" aria-labelledby="coName" hidden>
   <img id="coPic" src="img/coach-hi.webp" alt="">
@@ -1254,7 +1272,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261227-010614'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261228-233758'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1286,35 +1304,36 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261227-010614"></script>
-<script src="gym-logic.js?v=20261227-010614"></script>
-<script src="gym-room.js?v=20261227-010614"></script>
-<script src="gym-life.js?v=20261227-010614"></script>
-<script src="gym-coach.js?v=20261227-010614"></script>
-<script src="gym-bgm.js?v=20261227-010614"></script>
-<script src="gym-sync.js?v=20261227-010614"></script>
-<script src="gym-world.js?v=20261227-010614"></script>
-<script src="profile-logic.js?v=20261227-010614"></script>
-<script src="community-logic.js?v=20261227-010614"></script>
-<script src="community-ui.js?v=20261227-010614"></script>
-<script src="board-ui.js?v=20261227-010614"></script>
-<script src="photo-logic.js?v=20261227-010614"></script>
-<script src="settings-logic.js?v=20261227-010614"></script>
-<script src="room-chat.js?v=20261227-010614"></script>
-<script src="who-card.js?v=20261227-010614"></script>
-<script src="picker.js?v=20261227-010614"></script>
-<script src="online-logic.js?v=20261227-010614"></script>
-<script src="online.js?v=20261227-010614"></script>
-<script src="push.js?v=20261227-010614"></script>
-<script src="mini-logic.js?v=20261227-010614"></script>
-<script src="mini-game.js?v=20261227-010614"></script>
-<script src="grow-ui.js?v=20261227-010614"></script>
-<script src="admin-ui.js?v=20261227-010614"></script>
-<script src="news.js?v=20261227-010614"></script>
-<script src="photo-ui.js?v=20261227-010614"></script>
-<script src="firebase-config.js?v=20261227-010614"></script>
-<script type="module" src="char3d.js?v=20261227-010614"></script>
-<script type="module" src="cloud.js?v=20261227-010614"></script>
+<script src="level-quest.js?v=20261228-233758"></script>
+<script src="gym-logic.js?v=20261228-233758"></script>
+<script src="gym-room.js?v=20261228-233758"></script>
+<script src="gym-life.js?v=20261228-233758"></script>
+<script src="gym-coach.js?v=20261228-233758"></script>
+<script src="tour.js?v=20261228-233758"></script>
+<script src="gym-bgm.js?v=20261228-233758"></script>
+<script src="gym-sync.js?v=20261228-233758"></script>
+<script src="gym-world.js?v=20261228-233758"></script>
+<script src="profile-logic.js?v=20261228-233758"></script>
+<script src="community-logic.js?v=20261228-233758"></script>
+<script src="community-ui.js?v=20261228-233758"></script>
+<script src="board-ui.js?v=20261228-233758"></script>
+<script src="photo-logic.js?v=20261228-233758"></script>
+<script src="settings-logic.js?v=20261228-233758"></script>
+<script src="room-chat.js?v=20261228-233758"></script>
+<script src="who-card.js?v=20261228-233758"></script>
+<script src="picker.js?v=20261228-233758"></script>
+<script src="online-logic.js?v=20261228-233758"></script>
+<script src="online.js?v=20261228-233758"></script>
+<script src="push.js?v=20261228-233758"></script>
+<script src="mini-logic.js?v=20261228-233758"></script>
+<script src="mini-game.js?v=20261228-233758"></script>
+<script src="grow-ui.js?v=20261228-233758"></script>
+<script src="admin-ui.js?v=20261228-233758"></script>
+<script src="news.js?v=20261228-233758"></script>
+<script src="photo-ui.js?v=20261228-233758"></script>
+<script src="firebase-config.js?v=20261228-233758"></script>
+<script type="module" src="char3d.js?v=20261228-233758"></script>
+<script type="module" src="cloud.js?v=20261228-233758"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -2255,12 +2274,12 @@ const coVoice=(()=>{
     out=a.createGain();out.gain.value=V.gain(set);out.connect(a.destination);
     src=a.createBufferSource();src.buffer=buf;src.connect(out);src.onended=()=>{if(me===turn)stop()};src.start();bgmDuck(true);
   }
-  const again=()=>{if(co)say(co.lines[co.i][0])};
+  const again=()=>{const l=co?co.lines[co.i][0]:Tour.line();if(l)say(l)};
   function put(s){const was=set.on;set=s;localStorage.setItem('gymrank-voice',s.on?'on':'off');localStorage.setItem('gymrank-voice-vol',s.vol);show();if(!s.on)stop();else if(src)out.gain.value=V.gain(s);else if(!was)again()}
   function show(){
     const v=V.level(set);$('voiceBtn').textContent=v?'🗣️':'🔇';$('voiceBtn').setAttribute('aria-label',v?'트레이너 목소리 끄기':'트레이너 목소리 켜기');
     $('voiceVol').value=v;$('voiceVal').textContent=v?v+'%':'꺼짐';$('voiceVol').setAttribute('aria-valuetext',v?v+'%':'꺼짐');
-    $('coSnd').textContent=v?'🔊':'🔇';$('coSnd').setAttribute('aria-label',v?'트레이너 목소리 끄기':'트레이너 목소리 켜기');
+    for(const id of['coSnd','tuSnd']){$(id).textContent=v?'🔊':'🔇';$(id).setAttribute('aria-label',v?'트레이너 목소리 끄기':'트레이너 목소리 켜기')}
   }
   const flip=()=>{put(V.toggle(set));held=set},test=()=>{if(set.on&&!co)say(GymCoach.welcome(null)[0][0])};
   $('voiceVol').addEventListener('input',e=>put(V.slide(held,+e.target.value)));
@@ -2268,7 +2287,7 @@ const coVoice=(()=>{
   $('voiceBtn').addEventListener('click',()=>{flip();test()});$('coSnd').addEventListener('click',flip);
   $('setDlg').addEventListener('close',()=>{if(!co)stop()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-  show();return{say,stop};
+  show();return{say,stop,flip};
 })();
 const myCoach=()=>S.gym.quest&&S.gym.quest.coach; // 고른 트레이너 (없으면 처음부터 있던 트레이너)
 let co=null; // 지금 대화 {lines,i,title,src,last,onEnd,onClose}
@@ -2298,7 +2317,7 @@ function drawTrainers(){
 }
 function openTrainer(first){
   trFirst=first;trPick=first?'':GymCoach.trainer(myCoach()).id;
-  $('trX').hidden=first;$('trSteps').classList.toggle('off',!first||!!S.prof.look||!!(S.gym.quest&&S.gym.quest.seen)); // 캐릭터 만들기가 이어질 때만 단계 표시
+  $('trX').hidden=first;$('trLead').textContent=(first&&firstTodo()?'앱 사용 방법을 알려 줄 거예요. ':'')+'누르면 목소리도 들을 수 있어요';
   drawTrainers();$('trDlg').showModal();
 }
 function showCoach(){const w=GymCoach.trainer(myCoach()),b=$('trOpen');b.querySelector('img').src=`img/${GymCoach.picOf(w.id,'hi')}.webp`;b.querySelector('b').textContent=w.name}
@@ -2310,12 +2329,22 @@ $('trList').addEventListener('click',e=>{
 $('trGo').addEventListener('click',()=>{if(!trPick)return;trAt=performance.now();putGym({...S.gym,quest:{gift:[],learned:[],seen:false,...S.gym.quest,coach:trPick}});showCoach();$('trDlg').close()});
 $('trX').addEventListener('click',()=>$('trDlg').close());
 $('trDlg').addEventListener('cancel',e=>{if(trFirst)e.preventDefault()});
-$('trDlg').addEventListener('close',()=>coVoice.stop());
+$('trDlg').addEventListener('close',()=>{coVoice.stop();firstAsk()});
 $('trOpen').addEventListener('click',()=>openTrainer(false));
-// 체육관에 처음 들어왔을 때 (가입 창이 닫힌 뒤): 트레이너 → 캐릭터 → 인사
+// 앱에 처음 들어왔을 때 (가입 창이 닫히고 계정 기록을 다 받은 뒤): 트레이너 → 앱 사용 방법
+const firstTodo=()=>GymCoach.firstOpen(S.gym);
+function firstAsk(){
+  const todo=firstTodo();
+  if(!todo||co||visit||document.hidden||$('splash')||document.querySelector('dialog[open]')||!dayReady())return;
+  if(todo==='trainer')openTrainer(true);else Tour.open();
+}
+Tour.mount({$,say:coVoice.say,stop:coVoice.stop,flip:coVoice.flip,coach:myCoach,show:t=>showTab(t),tab:()=>TABS.find(t=>!$('s-'+t).hidden),
+  done:()=>{if(firstTodo())putGym({...S.gym,quest:{gift:[],learned:[],seen:false,...S.gym.quest,tour:true}})}});
+$('tourBtn').addEventListener('click',()=>{$('setDlg').addEventListener('close',()=>Tour.open(),{once:true});$('setDlg').close()});
+// 체육관에 처음 들어왔을 때: 트레이너(예전 사용자만) → 캐릭터 → 인사
 const firstDo=()=>GymCoach.firstVisit(S.gym,S.prof,lookAsked);
 function greet(){
-  if(co||visit||mode==='connecting'||$('splash')||document.querySelector('dialog[open]')||!P.isSignedUp(S.prof)||$('s-gym').hidden)return;
+  if(co||visit||mode==='connecting'||$('splash')||document.querySelector('dialog[open]')||!P.isSignedUp(S.prof)||$('s-gym').hidden||firstTodo())return;
   const todo=firstDo();if(!todo)return;
   if(todo==='trainer'){openTrainer(true);return}
   if(todo==='look'){if(self.Char3D){lookAsked=true;openLook(true)}else if(performance.now()-trAt>15000)lookAsked=true;return} // 3D를 못 받으면 인사부터
@@ -2454,7 +2483,7 @@ $('dayGo').addEventListener('click',()=>{
   putGym(g);drawDay();FX.sound('coin');if(G.attendFood(G.attendInfo(g,today()).day))setTimeout(()=>FX.sound('level'),350);
   $('dayDlg').addEventListener('close',()=>coinFly([innerWidth/2,innerHeight/2],pillXY()),{once:true});
 });
-setInterval(()=>{showBoost();askDay()},1000);
+setInterval(()=>{showBoost();firstAsk();askDay()},1000);
 // 손님 포인트: 내 체육관에 같이 있는 사람 한 명당 1분마다 3P (내가 내 체육관을 보고 있을 때만, 규칙은 level-quest.js)
 let hostAcc={},hostAt=performance.now();
 function hostPop(x,y,t){const s=$('stage'),r=s.getBoundingClientRect(),e=document.createElement('div');e.className='hostp';e.textContent=t;e.style.left=x-r.left+'px';e.style.top=y-r.top+'px';s.append(e);setTimeout(()=>e.remove(),1500)}

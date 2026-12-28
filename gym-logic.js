@@ -221,6 +221,7 @@
       const kinds = v => (Array.isArray(v) ? [...new Set(v)].filter(k => isGear(k)) : []);
       const q = { gift: kinds(gym.quest.gift), learned: kinds(gym.quest.learned), seen: !!gym.quest.seen };
       if (typeof gym.quest.coach === 'string' && /^[a-z]{2,12}$/.test(gym.quest.coach)) q.coach = gym.quest.coach; // 고른 트레이너 (목록은 gym-coach.js)
+      if (gym.quest.tour === true) q.tour = true; // 앱 사용 방법을 들었음 (tour.js)
       if (q.coach || q.seen || q.gift.length || q.learned.length) out.quest = q;
     }
     Object.assign(out, LQ.clean(gym || {}));
