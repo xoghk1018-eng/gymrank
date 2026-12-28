@@ -13,16 +13,31 @@ const OLD = { hipZ: -0.5, shZ: 0.3, arm: 0.96, stand: 1.02 }; // 예전 몸: 엉
 export function unpack(buf) {
   const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), T = { uint8: Uint8Array, uint16: Uint16Array, int8: Int8Array };
   const get = k => { const a = meta.a[k]; return a && new T[a.t](buf, 4 + n + a.o, a.n); };
-  const pos = k => { const a = meta.a[k], q = get(k), o = new Float32Array(q.length); for (let i = 0; i < q.length; i++) o[i] = a.lo[i % 3] + q[i] * a.sc[i % 3]; return o; };
+  const pos = k => { const a = meta.a[k], q = get(k), o = new Float32Array(q.length); for (let i = 0; i < q.length; i++) o[i] = a.lo[i % 3] + q[i] * a.sc[i % 3]; return meta.sex === 'f' && /^(body|top\.|bot\.)/.test(k) ? figure(o, meta) : o; };
   return { meta, get, pos };
 }
 
+// 여자 몸통 (2026-12-29 사용자 "인터넷에서 여자 신체를 참고해서"): 만들어 둔 몸은 가슴 바로 밑(키의 65%)이 가장 가늘고 그 아래가 고깔처럼 퍼졌다.
+// 한국 20~30대 여성 1,344명 평균(남영란·이은영 2020, 사이즈코리아)은 허리가 키의 60%, 엉덩이가 49% 높이. 갈비뼈는 넓히고 허리를 제자리로 내린다.
+// 몸과 옷에 똑같이 써서 옷과 살의 사이는 그대로다. 팔은 안 건드린다. [키에서의 높이, 좌우, 앞뒤]
+const FIGURE = [[0.505, 1, 1], [0.53, 0.975, 0.99], [0.555, 0.92, 0.96], [0.58, 0.865, 0.90], [0.61, 0.855, 0.87], [0.64, 0.945, 0.92], [0.67, 1.035, 0.99], [0.70, 1.03, 1], [0.735, 1, 1]];
+export function figureAt(r) {
+  if (r <= FIGURE[0][0] || r >= FIGURE[FIGURE.length - 1][0]) return [1, 1];
+  const n = FIGURE.length, i = FIGURE.findIndex(q => q[0] > r) - 1, A = FIGURE[i], B = FIGURE[i + 1], h = B[0] - A[0], t = (r - A[0]) / h;
+  const sl = (j, c) => j <= 0 || j >= n - 1 ? 0 : (FIGURE[j + 1][c] - FIGURE[j - 1][c]) / (FIGURE[j + 1][0] - FIGURE[j - 1][0]); // 매끈한 곡선으로 잇는다
+  return [1, 2].map(c => { const a = t * t; return A[c] * (1 + a * (2 * t - 3)) + B[c] * a * (3 - 2 * t) + h * (sl(i, c) * t * (1 - t) ** 2 - sl(i + 1, c) * a * (1 - t)); });
+}
+export function figure(p, meta) {
+  const y0 = meta.rest.spine_02[0][1];
+  for (let i = 0; i < p.length; i += 3) { const [sx, sy] = figureAt((p[i + 2] - meta.z0) / meta.ht); if (sx === 1 && sy === 1) continue; const t = clamp((Math.abs(p[i]) - 0.19) / 0.04, 0, 1), k = 1 - t * t * (3 - 2 * t); p[i] *= 1 + (sx - 1) * k; p[i + 1] = y0 + (p[i + 1] - y0) * (1 + (sy - 1) * k); }
+  return p;
+}
 // ---------- 체형: 부위마다 굵기 [좌우, 앞뒤] ----------
 // arm·chest·back·leg: 부위별 근육 (없으면 muscle). pump: 커지는 순간에만 잠깐 더 부푸는 만큼 {arm: 0.2}
 export function girth({ wide = 1, fat = 0, muscle = 0.2, arm = muscle, chest: pec = muscle, back = muscle, leg = muscle, cut = 0 } = {}, fem = false, pump = {}) {
   const w = fem ? cut : 0, slim = 1 - 0.11 * w * clamp(muscle, 0, 1); // 여자 마른 체형: 엉덩이·팔다리가 덜 커져 허리에서 부드럽게 이어진다 (2026-12-29 사용자)
   const F = fem ? 1 : 0; // 여자: 살은 배보다 엉덩이·허벅지에 붙고, 어깨·팔은 덜 넓어진다 (2026-12-29 사용자)
-  const g = 1 + (wide - 1) * 0.75, f = Math.max(0, fat), thin = Math.min(0, fat), m = muscle, l = 0.85 + 0.15 * wide, c = v => clamp(v, 0.74, 1.7);
+  const g = 1 + (wide - 1) * (fem ? 0.5 : 0.75), f = Math.max(0, fat), thin = Math.min(0, fat), m = muscle, l = 0.85 + 0.15 * wide, c = v => clamp(v, 0.74, 1.7);
   const chest = [c(g * (0.925 + (fem ? 0.125 : 0.24) * pec - (0.09 - 0.05 * F) * f + 0.03 * thin)), c(g * (0.9 + (fem ? 0.17 : 0.24) * pec + 0.02 * f + 0.05 * thin))], waist = [c(g * (0.99 + (0.25 - 0.29 * F) * f + 0.05 * thin - (fem ? 0.21 : 0.23) * back)), c(g * (0.98 + (0.52 - 0.49 * F) * f + 0.05 * thin - 0.05 * back))];
   if (cut) { const s = cut * clamp(m, 0, 1) ** 0.6; waist[0] = Math.max(0.68, waist[0] - 0.035 * cut - (fem ? 0.065 : 0.085) * s); waist[1] = Math.max(0.7, waist[1] - 0.01 * cut - (fem ? 0.09 : 0.03) * s); } // 마른 체형: 근육이 붙을수록 허리가 더 잘록해진다
   const lat = [0, 1].map(i => waist[i] + (chest[i] - waist[i]) * (0.45 + (i ? 0.1 : 0.62) * back)); // 광배: 근육이 붙을수록 등 가운데가 가슴 너비를 따라가 역삼각형이 된다
@@ -288,11 +303,11 @@ function cloth(m, U, { lite, part, top, wind, weave = 620 }) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     const put = (k, a, b) => { s[k] = s[k].replace(a, a + b); };
-    s.vertexShader = `uniform float hem; varying vec3 vP; ${part ? 'attribute vec4 part; varying vec4 vPart;' : top ? 'attribute float rim; varying float vRim;' : ''}\n` + s.vertexShader;
+    s.vertexShader = `uniform float hem,pit; varying vec3 vP; ${part ? 'attribute vec4 part; varying vec4 vPart;' : top ? 'attribute float rim; varying float vRim;' : ''}\n` + s.vertexShader;
     put('vertexShader', '#include <begin_vertex>', `\n vP=position; ${part ? 'vPart=part;' : top ? 'vRim=rim;' : ''}`);
     // 윗옷 밑단은 바지보다 조금 앞에 그린다: 숙이거나 앉아도 바지가 뚫고 나오지 않게
     if (top) put('vertexShader', '#include <project_vertex>', `
-        { vec4 q = projectionMatrix * (mvPosition + vec4(0., 0., .008 * length(modelMatrix[0].xyz) * (1. - smoothstep(hem - .02, hem + .02, position.z)), 0.)); gl_Position.z = q.z / q.w * gl_Position.w; }`);
+        { vec4 q = projectionMatrix * (mvPosition + vec4(0., 0., (.008 + .016 * pit) * length(modelMatrix[0].xyz) * (1. - smoothstep(hem - .02, hem + .02, position.z)), 0.)); gl_Position.z = q.z / q.w * gl_Position.w; }`);
     s.fragmentShader = `uniform vec4 bend[4]; uniform vec3 trim,tee,elbow,wrist,shoulder; uniform float mid,chest; uniform vec2 side; uniform vec3 trim2,mark,neck; uniform float topHem,sleeve,legLo,waist,crotch; ${MUSCLE_U} varying vec3 vP; ${part ? 'varying vec4 vPart;' : top ? 'varying float vRim;' : ''}\n#define WEAVE ${weave.toFixed(1)}\n${NOISE}\n` + s.fragmentShader;
     if (!wind) put('fragmentShader', '#include <color_fragment>', '\n diffuseColor.rgb*=1.-sG*.24; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.70+vec3(.035),sT*.55); diffuseColor.rgb*=1.-cR*.10;' + (top ? 'diffuseColor.rgb=mix(diffuseColor.rgb,mark,mK*.92);' : ''));
     if (part) {
@@ -309,7 +324,8 @@ function cloth(m, U, { lite, part, top, wind, weave = 620 }) {
     // 여자 윗옷 겨드랑이: 드리운 그림자·칠해 둔 그늘·옆면 음영을 옅게 (2026-12-29 사용자)
     if (top) {
       s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `
-      float pA=0.; if(pit>0.){ vec3 pq=(vec3(abs(vP.x),vP.yz)-vec3(shoulder.x*.95,mid,shoulder.z-.15))/vec3(.13,.21,.21); pA=pit*(1.-smoothstep(.70,1.45,length(pq))); normal=normalize(mix(normal,normalize(vViewPosition),.75*pA)); diffuseColor.rgb/=mix(1.,max(vColor.r,.3),pA); }
+      float pA=0.; if(pit>0.){ vec3 pq=(vec3(abs(vP.x),vP.yz)-vec3(shoulder.x*.95,mid,shoulder.z-.15))/vec3(.13,.21,.21); pA=pit*(1.-smoothstep(.70,1.45,length(pq))); normal=normalize(mix(normal,normalize(vViewPosition),.75*pA*mix(1.,.68+.32*smoothstep(.06,.17,abs(vP.x)),1.-smoothstep(-.06,-.01,vP.y)))); diffuseColor.rgb/=mix(1.,max(vColor.r,.3),pA);
+      }
       #include <lights_physical_fragment>`).replace('#include <lights_fragment_begin>', '#define shadowIntensity shadowIntensity*(1.-.95*pA)\n#include <lights_fragment_begin>\n#undef shadowIntensity');
     }
     if (lite) return; // 체육관처럼 작게 보일 때는 색만
@@ -451,6 +467,18 @@ export function raisePits(p, idx, body, sh) {
   const w = new Float32Array(n); for (let i = 0; i < n; i++) { const s = p[i * 3] < 0 ? -1 : 1; let k = 1 - ss(0.015, R, Math.hypot(s * p[i * 3] - pit[0], p[i * 3 + 2] - pit[1])), e = 1; if (k > 0) for (let r = 0; r < rim.length; r += 3) e = Math.min(e, Math.hypot(p[i * 3] - rim[r], p[i * 3 + 1] - rim[r + 1], p[i * 3 + 2] - rim[r + 2])); w[i] = k *= ss(0, 0.05, e); p[i * 3] += s * dx * k; p[i * 3 + 2] += dz * k; }
   const near = Array.from({ length: n }, () => new Set()); for (let t = 0; t < idx.length; t += 3) for (let a = 0; a < 3; a++) near[idx[t + a]].add(idx[t + (a + 1) % 3]).add(idx[t + (a + 2) % 3]);
   for (let r = 0; r < 4; r++) { const q = p.slice(); for (let i = 0; i < n; i++) if (w[i] > 0.3 && near[i].size) for (let c = 0; c < 3; c++) { let m = 0; for (const j of near[i]) m += q[j * 3 + c]; p[i * 3 + c] += (m / near[i].size - q[i * 3 + c]) * 0.5 * ss(0.3, 0.9, w[i]); } }
+  return p;
+}
+// 여자 윗옷 가슴 (2026-12-29 사용자 "여자 가슴을 자연스럽게"): 앞면이 평평해서 음영이 안 졌다. 그림자를 그리지 않고 천의 곡선을 다듬는다.
+// 위는 완만하게, 아래쪽이 조금 더 도톰하고, 그 밑은 천이 몸 쪽으로 살짝 들어간다. 앞뒤(y)로만 움직인다. p 를 그 자리에서 바꾼다
+// tuck = 가슴 밑이 들어가는 정도: 바람막이는 빳빳하고, 많이 들어가면 점이 드문 지퍼가 천에 묻힌다
+export function softBust(p, sh, tuck = 1) {
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, g = (d, w) => Math.exp(-d * d / (w * w));
+  for (let i = 0; i < p.length; i += 3) {
+    const x = Math.abs(p[i]), h = p[i + 2] - sh[2], front = 1 - ss(-0.05, -0.005, p[i + 1]); if (!front) continue;
+    const top = h + 0.112, under = h + 0.186 - 0.5 * x * x / 0.15;
+    p[i + 1] += front * (-0.012 * g(x - 0.072, 0.050) * g(top, top > 0 ? 0.060 : 0.042) + 0.011 * tuck * (1 - ss(0.06, 0.135, x)) * g(under, under > 0 ? 0.034 : 0.075));
+  }
   return p;
 }
 // ---------- 겉모습 ----------
@@ -616,7 +644,7 @@ export class Human {
     if (newFace) { k.face = face; this.buildFace(look, puff); }
     if (newFace || k.body !== top + bot) { k.body = top + bot; this.buildBody(HIDE[top] | HIDE[bot], ['top.' + top, 'bot.' + bot].map(q => P.get(q + '.t'))); }
     const tri = q => { const v = P.get(q + '.v'), i = P.get(q + '.i'); return v ? i.map(a => v[a]) : i; }; // 옷 조각의 삼각형을 점 번호로
-    if (k.top !== top) { k.top = top; const q = 'top.' + top; this.part('top', q, M[top] || M.top, raisePits(P.pos(q + '.p'), tri(q), pitOf(P.pos('body.p'), tri('body'), P.meta.rest.upperarm_l[0]), P.meta.rest.upperarm_l[0])); }
+    if (k.top !== top) { k.top = top; const q = 'top.' + top; const cut = raisePits(P.pos(q + '.p'), tri(q), pitOf(P.pos('body.p'), tri('body'), P.meta.rest.upperarm_l[0]), P.meta.rest.upperarm_l[0]); this.part('top', q, M[top] || M.top, n.s === 'f' ? softBust(cut, P.meta.rest.upperarm_l[0], top === 'wind' ? 0.15 : 1) : cut); }
     this.U.legLo.value = P.meta.fit.leg[bot === 'pants' ? 1 : 0];
     if (k.bottom !== bot) { k.bottom = bot; const q = 'bot.' + bot, leg = P.meta.fit.leg; this.part('bottom', q, M.bottom, raiseCrotch(P.pos(q + '.p'), tri(q), leg[3], bot === 'pants' ? 0 : leg[0])); }
     const hat = look.hat === 'beanie' || look.hat === 'cap' ? look.hat : 'none', newHat = newFace || k.hat !== hat;
