@@ -162,7 +162,7 @@ const MOUTH = {
 };
 const DEFAULT_LOOK = {
   gender: 'male', skin: '#f0c39c', hair: 'short', hairColor: '#2a211c', upper: 'tee', lower: 'shorts', top: '#3b5bdb', bottom: '#24272d',
-  faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none', body: 'thin',
+  faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none', hat: 'none', hatColor: '#212529', body: 'thin',
 };
 
 // ---------- 사실적인 캐릭터 (human3d.js) ----------

@@ -73,12 +73,14 @@
     mouth: opts([['smile', '미소'], ['grin', '활짝'], ['flat', '무표정'], ['o', '놀란 입'], ['smirk', '씩'], ['cat', '고양이 입'], ['none', '없음']]),
     glasses: opts([['none', '없음'], ['glasses', '뿔테 안경'], ['round', '동그란 안경'], ['sunglasses', '각진 선글라스']]),
     ear: opts([['none', '없음'], ['headset', '헤드셋'], ['buds', '무선 이어폰'], ['wired', '줄 이어폰']]),
+    hat: opts([['none', '없음'], ['beanie', '비니'], ['cap', '야구모자']]), // 2026-12-28 사용자
   };
-  const CHOICE = ['gender', 'body', 'hair', 'upper', 'lower', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear'];
+  LOOK.hatColor = LOOK.top;
+  const CHOICE = ['gender', 'body', 'hair', 'upper', 'lower', 'faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear', 'hat'];
   const COLOR_NAME = { '#f3cdab': '연한 피부', '#c98d5c': '중간 피부', '#754327': '어두운 피부' };
   const DEFAULT_LOOK = {
     gender: 'male', skin: '#f3cdab', hair: 'short', hairColor: '#2a211c', upper: 'tee', lower: 'shorts', top: '#3b5bdb', bottom: '#24272d',
-    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none', body: 'thin',
+    faceShape: 'oval', eyes: 'round', brows: 'soft', nose: 'small', mouth: 'smile', glasses: 'none', ear: 'none', hat: 'none', hatColor: '#212529', body: 'thin',
   };
   // 예전 얼굴(face) 하나짜리 값 → 새 부위 (새 값이 없을 때만)
   const OLD_FACE = {
@@ -130,8 +132,8 @@
   }
 
   // ---------- 만들기 화면 (2026-12-22): 아래 탭 → 부위 → 동그란 그림 ----------
-  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['body', 'skin']], ['옷', ['upper', 'top', 'lower', 'bottom']], ['소품', ['glasses', 'ear']]].map(([name, parts]) => ({ name, parts }));
-  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', body: '체형', upper: '윗옷', top: '윗옷 색', lower: '바지', bottom: '바지 색', glasses: '안경', ear: '이어폰' };
+  const STUDIO = [['프리셋', ['preset']], ['얼굴', ['faceShape', 'eyes', 'brows', 'nose', 'mouth']], ['머리', ['hair', 'hairColor']], ['몸', ['body', 'skin']], ['옷', ['upper', 'top', 'lower', 'bottom']], ['소품', ['glasses', 'ear', 'hat', 'hatColor']]].map(([name, parts]) => ({ name, parts }));
+  const PART_NAME = { preset: '프리셋', gender: '성별', faceShape: '얼굴형', eyes: '눈', brows: '눈썹', nose: '코', mouth: '입', hair: '머리 모양', hairColor: '머리색', skin: '피부색', body: '체형', upper: '윗옷', top: '윗옷 색', lower: '바지', bottom: '바지 색', glasses: '안경', ear: '이어폰', hat: '모자', hatColor: '모자 색' };
   const LOOK_PRESETS = { // 머리·머리색·윗옷·윗옷 색·바지·바지 색·얼굴형·눈·눈썹·코·입·안경·피부
     male: [
       ['gym', '헬스인', 'short', '#0e0e10', 'tee', '#212529', 'shorts', '#24272d', 'square', 'sharp', 'thick', 'high', 'flat', 'none', '#c98d5c'],
@@ -141,16 +143,16 @@
     ],
   };
   for (const g of Object.keys(LOOK_PRESETS)) LOOK_PRESETS[g] = LOOK_PRESETS[g].map(([id, name, hair, hairColor, upper, top, lower, bottom, faceShape, eyes, brows, nose, mouth, glasses, skin]) =>
-    ({ id, name, look: { gender: g, skin, hair, hairColor, upper, lower, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, ear: 'none', body: 'thin' } }));
+    ({ id, name, look: { gender: g, skin, hair, hairColor, upper, lower, top, bottom, faceShape, eyes, brows, nose, mouth, glasses, ear: 'none', hat: 'none', hatColor: '#212529', body: 'thin' } }));
   const presetOf = look => (LOOK_PRESETS[look.gender].find(p => Object.keys(p.look).every(k => k === 'body' || p.look[k] === look[k])) || {}).id || null;
   // 주사위(전체): 성별·피부·체형은 두고 머리·얼굴·옷·색을 새로
   function randomLook(rand = Math.random, cur = DEFAULT_LOOK) {
     const one = (list, not) => { const l = list.filter(x => x !== not); return l[Math.min(l.length - 1, Math.floor(rand() * l.length))]; }, ids = k => LOOK[k].map(o => o.id);
-    return { ...cur, ...randomFace(rand, cur), hair: one(ids('hair').filter(h => h !== 'bald'), cur.hair), hairColor: one(LOOK.hairColor.slice(0, 5)), upper: one(ids('upper')), lower: one(ids('lower')), ear: rand() < 0.3 ? one(ids('ear')) : 'none', top: one(LOOK.top), bottom: one(LOOK.bottom) };
+    return { ...cur, ...randomFace(rand, cur), hair: one(ids('hair').filter(h => h !== 'bald'), cur.hair), hairColor: one(LOOK.hairColor.slice(0, 5)), upper: one(ids('upper')), lower: one(ids('lower')), ear: rand() < 0.3 ? one(ids('ear')) : 'none', hat: rand() < 0.3 ? one(ids('hat')) : 'none', hatColor: one(LOOK.hatColor), top: one(LOOK.top), bottom: one(LOOK.bottom) };
   }
   // 동그란 그림표(human/thumbs-m.webp, thumbs-f.webp): 이 순서대로 왼쪽 위부터 채운다. blender/human/thumbs.html 로 찍는다
   const THUMB_COLS = 9;
-  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear', 'hair', 'body', 'upper', 'lower'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
+  const thumbs = g => [...LOOK_PRESETS[g].map(p => ['preset', p.id]), ...['faceShape', 'eyes', 'brows', 'nose', 'mouth', 'glasses', 'ear', 'hat', 'hair', 'body', 'upper', 'lower'].flatMap(k => LOOK[k].map(o => [k, o.id]))];
   function thumbAt(g, key, id) {
     const list = thumbs(g), i = list.findIndex(([k, v]) => k === key && v === id);
     return i < 0 ? null : { col: i % THUMB_COLS, row: Math.floor(i / THUMB_COLS), cols: THUMB_COLS, rows: Math.ceil(list.length / THUMB_COLS) };
@@ -158,7 +160,7 @@
 
   // 카메라(세로 화각 30도): 화면 높이 h 에서 위 top, 아래 bottom 픽셀을 비우고, 높이 lo~hi 가 그 사이에 꼭 맞는 거리와 가운데 높이
   // 만들기 화면: 고르는 부위마다 얼마나 다가가는지와, 그때 보이는 높이 [아래, 위] (키 175cm 기준)
-  const LOOK_FACE = ['faceShape', 'eyes', 'brows', 'nose', 'glasses', 'ear', 'hair', 'hairColor', 'skin'], LOOK_FRAME = { full: [-0.05, 2.52], face: [1.84, 2.56], mouth: [2.0, 2.4] };
+  const LOOK_FACE = ['faceShape', 'eyes', 'brows', 'nose', 'glasses', 'ear', 'hat', 'hatColor', 'hair', 'hairColor', 'skin'], LOOK_FRAME = { full: [-0.05, 2.52], face: [1.84, 2.56], mouth: [2.0, 2.4] };
   const lookZoom = part => part === 'mouth' ? 'mouth' : LOOK_FACE.includes(part) ? 'face' : 'full', lookFrame = zoom => LOOK_FRAME[zoom] || LOOK_FRAME.full;
   function fitView(h, top, bottom, lo, hi) {
     const f = Math.max(0.2, (h - top - bottom) / h), seen = (hi - lo) / f; // seen = 화면 전체에 보이는 높이

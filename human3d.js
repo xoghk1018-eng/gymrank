@@ -465,6 +465,72 @@ const RING = Array.from({ length: 12 }, (_, k) => { const a = k / 12 * Math.PI *
 function rim(outer, inner, th, sx) { // 테 한쪽: 앞뒤 모서리가 둥근 두툼한 판
   return loft((sx > 0 ? outer.map((o, i) => [o, inner[i]]) : outer.map((o, i) => [o, inner[i]]).reverse()).map(([o, n]) => RING.map(([u, v]) => [(o[0] + n[0]) / 2 * sx + (o[0] - n[0]) / 2 * u * sx, -v * th / 2, (o[1] + n[1]) / 2 + (o[1] - n[1]) / 2 * u])), true);
 }
+// ---------- 헤드셋 귀덮개와 모자 (2026-12-28) ----------
+// 귀 크기: 눈높이 옆에서 가장 튀어나온 곳. b = 몸의 점들
+export function earBox(b, ez) {
+  const at = i => Math.abs(b[i + 2] - ez + 0.012), lo = [9, 9, 9], hi = [-9, -9, -9]; let ex = 0;
+  for (let i = 0; i < b.length; i += 3) if (at(i) < 0.035) ex = Math.max(ex, b[i]);
+  for (let i = 0; i < b.length; i += 3) if (b[i] > ex - 0.013 && at(i) < 0.05) for (let q = 0; q < 3; q++) { lo[q] = Math.min(lo[q], b[i + q]); hi[q] = Math.max(hi[q], b[i + q]); }
+  return { lo, hi };
+}
+// 귀를 다 덮는 타원: 가운데(y, z)와 반지름(ry 앞뒤, rz 위아래)
+export function cupOf({ lo, hi }) { const h = (hi[1] - lo[1]) / 2, v = (hi[2] - lo[2]) / 2; return { y: (lo[1] + hi[1]) / 2, z: (lo[2] + hi[2]) / 2 - 0.002, ry: clamp(h * 1.42 + 0.0125, 0.037, 0.047), rz: clamp(v * 1.42 + 0.011, 0.045, 0.057) }; }
+// 두상: 머리 가운데 O 에서 본 방향마다의 두피까지 거리. a = 둘레 각(0 = 앞, + = 왼쪽), t = 올려다보는 각
+export function headShape(b, ez) {
+  let f = 9, k = -9; for (let i = 0; i < b.length; i += 3) if (Math.abs(b[i]) < 0.02 && Math.abs(b[i + 2] - ez - 0.045) < 0.01) { f = Math.min(f, b[i + 1]); k = Math.max(k, b[i + 1]); }
+  const O = [0, (f + k) / 2, ez + 0.02], A = 24, T = 9, T0 = -0.45, dT = (Math.PI / 2 - T0) / (T - 1), e = earBox(b, ez), pts = [], polar = (x, y, z) => { const dx = x - O[0], dy = y - O[1], dz = z - O[2], h = Math.hypot(dx, dy); return { r: Math.hypot(h, dz), a: Math.atan2(dx, -dy), t: Math.atan2(dz, h) }; };
+  for (let i = 0; i < b.length; i += 3) { const q = polar(b[i], b[i + 1], b[i + 2]); if (q.t > T0 - 0.2 && q.r > 0.06 && !(Math.abs(b[i]) > e.lo[0] - 0.002 && b[i + 2] < e.hi[2] + 0.003)) pts.push((b[i] - O[0]) / q.r, (b[i + 1] - O[1]) / q.r, (b[i + 2] - O[2]) / q.r, q.r); }
+  const G = Array.from({ length: T }, (_, j) => Array.from({ length: A }, (_, i) => {
+    const a = i / A * Math.PI * 2, t = T0 + j * dT, x = Math.sin(a) * Math.cos(t), y = -Math.cos(a) * Math.cos(t), z = Math.sin(t); let W = 0, R = 0;
+    for (const s of [90, 14]) { for (let p = 0; p < pts.length; p += 4) { const c = x * pts[p] + y * pts[p + 1] + z * pts[p + 2]; if (c < 0.8) continue; const w = Math.exp((c - 1) * s) * (pts[p + 3] * 10) ** 10; W += w; R += w * pts[p + 3]; } if (W > 1e-3) break; } return W ? R / W : 0.1;
+  }));
+  const cr = (p, q, r, s, u) => q + 0.5 * u * (r - p + u * (2 * p - 5 * q + 4 * r - s + u * (3 * (q - r) + s - p)));
+  const r = (a, t) => { const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * A, i = Math.floor(u), v = clamp((t - T0) / dT, 0, T - 1), j = Math.min(T - 2, Math.floor(v)), row = n => { const g = G[clamp(n, 0, T - 1)]; return cr(g[(i + A - 1) % A], g[i % A], g[(i + 1) % A], g[(i + 2) % A], u - i); }; return cr(row(j - 1), row(j), row(j + 1), row(j + 2), v - j); };
+  return { O, ez, r, polar };
+}
+// 모자 아랫단 높이(눈높이에서): 앞은 눈썹 위, 옆은 귀 바로 위, 뒤는 뒤통수 아래
+export const hatEdge = (kind, a) => { const c = Math.cos(a); return kind === 'cap' ? 0.024 + 0.0225 * c - 0.0015 * c * c : 0.021 + 0.026 * c - 0.010 * c * c; };
+const edgeT = (kind, head, a) => { let t = 0; const dz = hatEdge(kind, a) + head.ez - head.O[2]; for (let i = 0; i < 6; i++) t = Math.asin(clamp(dz / head.r(a, t), -0.6, 0.9)); return t; };
+// 모자 밑의 머리카락을 눌러 담는다. 아랫단 밑으로는 내려갈수록 다시 풀어 준다. p 를 그 자리에서 바꾼다
+export function underHat(p, kind, head) {
+  const { O, ez } = head;
+  for (let i = 0; i < p.length; i += 3) {
+    const q = head.polar(p[i], p[i + 1], p[i + 2]), d = ez + hatEdge(kind, q.a) - p[i + 2];
+    if (d < 0) { const m = head.r(q.a, q.t) + 0.006; if (q.r > m) for (let c = 0; c < 3; c++) p[i + c] = O[c] + (p[i + c] - O[c]) * m / q.r; } // 가운데로 당기면 앞쪽은 조금 내려간다
+    else { const t = edgeT(kind, head, q.a), h = Math.hypot(p[i], p[i + 1] - O[1]), m = head.r(q.a, t) * Math.cos(t) + 0.006, k = clamp(d / 0.045, 0, 1); if (h > m) { const s = (m + (h - m) * k * (2 - k)) / h; p[i] *= s; p[i + 1] = O[1] + (p[i + 1] - O[1]) * s; } } // 잘라 내지 않고 비율로 줄여야 묶은 머리의 두께가 남는다
+  }
+  return p;
+}
+export function makeHat(kind, head) {
+  const pos = [], col = [], idx = [], { O } = head, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, cap = kind === 'cap', N = cap ? 144 : 264, RIB = 44;
+  const at = (a, t, off) => { const r = head.r(a, t) + off; return [O[0] + Math.sin(a) * Math.cos(t) * r, O[1] - Math.cos(a) * Math.cos(t) * r, O[2] + Math.sin(t) * r]; };
+  const put = (p, c) => { pos.push(...p); col.push(c, c, c); return pos.length / 3 - 1; };
+  // [아랫단에서 올라간 길이, 두피에서 뜬 두께]: 안쪽에서 시작해 단을 둥글게 넘어온다. 비니는 접은 단이 도톰하다
+  const low = cap ? [[0.008, 0.002], [0.001, 0.004], [-0.001, 0.0075], [0.0005, 0.0105], [0.004, 0.0118], [0.012, 0.0122], [0.022, 0.0124]] : [[0.008, 0.003], [0, 0.006], [-0.003, 0.0105], [-0.002, 0.0155], [0.002, 0.0182], [0.008, 0.0192], [0.016, 0.0195], [0.024, 0.0195], [0.031, 0.0190], [0.036, 0.0175], [0.0385, 0.0150], [0.0390, 0.0130]];
+  const up = cap ? 18 : 20, rows = low.length + up, E = Array.from({ length: N }, (_, i) => edgeT(kind, head, i / N * Math.PI * 2));
+  for (let j = 0; j < rows; j++) for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, L = low[Math.min(j, low.length - 1)], t0 = E[i] + L[0] / 0.1, u = Math.max(0, j - low.length + 1) / up, t = t0 + (Math.PI / 2 - t0) * u, c = Math.max(0, Math.cos(a)); let off = L[1], tone = 1;
+    if (cap) { // 여섯 쪽을 이은 솔기, 앞판은 살짝 서 있다
+      off += 0.007 * c * c * ss(0, 0.3, u) * (1 - ss(0.45, 1, u)) + 0.003 * ss(0.3, 1, u); const s = Math.abs(((a / (Math.PI / 3)) % 1 + 1.5) % 1 - 0.5) * 60, g = Math.exp(-((s / 1.9) ** 2)) * ss(0.02, 0.15, u) * (1 - ss(0.9, 1, u)); off -= 0.0013 * g; tone = 1 - 0.3 * g;
+      if (j < 3) tone = 0.6;
+    } else { const k = Math.cos(a * RIB), fold = j < low.length - 1, m = 1 - ss(0.62, 0.97, u); off += (fold ? 0.0014 : 0.0012) * k * m + 0.013 * ss(0.25, 1, u); tone = (0.86 + 0.14 * k * m) * (j < 3 ? 0.6 : j >= low.length - 2 && u < 0.03 ? 0.62 : 1); }
+    put(at(a, t, off), tone);
+    if (j) { const p = (j - 1) * N + i, q = (j - 1) * N + (i + 1) % N, r = j * N + (i + 1) % N, s = j * N + i; idx.push(p, q, r, p, r, s); }
+  }
+  if (cap) {
+    const top = at(0, Math.PI / 2, 0.0145), n = 16, m = 5, o = pos.length / 3; // 꼭대기 단추
+    for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const e = j / m * Math.PI / 2, a = i / n * Math.PI * 2; put([top[0] + Math.sin(a) * Math.cos(e) * 0.0085, top[1] - Math.cos(a) * Math.cos(e) * 0.0085, top[2] - 0.001 + Math.sin(e) * 0.0052], 0.92); if (j) { const p = o + (j - 1) * n + i, q = o + (j - 1) * n + (i + 1) % n; idx.push(p, q, q + n, p, q + n, p + n); } }
+    // 챙: 앞 아랫단에서 나와 살짝 숙이고, 양옆은 아래로 휜다. 위 → 끝 → 아래로 한 바퀴
+    const U = 64, D = 10, w = 1.05, b0 = pos.length / 3, M = (D + 1) * 2;
+    for (let i = 0; i <= U; i++) {
+      const u = Math.sin((i / U * 2 - 1) * Math.PI / 2), a = u * w, r = at(a, edgeT(kind, head, a) + 0.03, 0.0085), l = 0.072 * Math.sqrt(1 - Math.abs(u) ** 2.4);
+      const pt = (v, s) => { const x = r[0] * (1 + 0.10 * v), y = r[1] - l * v; return [x, y, r[2] - 0.20 * l * v - 0.16 * l * v * v - 2.6 * x * x * ss(0, 0.035, v * l) + s * 0.0021 * (v > 0.97 ? 0.45 : 1)]; };
+      for (let j = 0; j <= D; j++) put(pt(j / D, 1), j === D ? 0.82 : Math.abs(j - D + 1.5) < 0.6 ? 0.86 : 1); for (let j = D; j >= 0; j--) put(pt(j / D, -1), 0.62);
+      if (i) for (let j = 0; j < M; j++) { const p = b0 + (i - 1) * M + j, q = b0 + (i - 1) * M + (j + 1) % M; idx.push(p, p + M, q + M, p, q + M, q); }
+    }
+  }
+  return { pos, col, idx };
+}
 // 길을 따라 납작하고 모서리가 둥근 띠. side = 넓은 쪽 방향, w = 폭, t = 두께 (길을 따라 바뀌면 함수로)
 export function sweep(path, side, w, t, n = 28) {
   const c = new CatmullRomCurve3(path), at = (f, u) => typeof f === 'function' ? f(u) : f, R = [];
@@ -479,7 +545,7 @@ export class Human {
       skin: std({ roughness: 0.62, vertexColors: true }), eye: std({ roughness: 0.18 }), brow: std({ roughness: 0.8, side: DoubleSide }), lash: std({ color: 0x1d1512, roughness: 0.8, side: DoubleSide }),
       shoe: std({ roughness: 0.5, side: DoubleSide }), top: std({ roughness: 0.85, side: DoubleSide }), hoodie: std({ roughness: 0.92, side: DoubleSide }), wind: std({ roughness: 0.64, side: DoubleSide }), bottom: std({ roughness: 0.88, side: DoubleSide }), hair: std({ roughness: 0.8 }),
       band: std({ roughness: 0.5, side: DoubleSide }), frame: std({ color: 0x1b1a20, roughness: 0.22 }), gold: std({ color: 0xcaa24a, roughness: 0.28, metalness: 0.9 }), lens: new MeshPhysicalMaterial({ color: 0xdfe9ff, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false }), white: std({ color: 0xf4f4f6, roughness: 0.28 }), dark: std({ color: 0x23242a, roughness: 0.42 }), pad: std({ color: 0x141519, roughness: 0.9 }), steel: std({ color: 0xb9bcc4, roughness: 0.3, metalness: 0.85 }),
-      shades: new MeshPhysicalMaterial({ color: 0x10131b, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.93, clearcoat: 1, clearcoatRoughness: 0.03 }), gel: std({ color: 0xf0e6dc, roughness: 0.35, transparent: true, opacity: 0.75 }),
+      hat: std({ roughness: 0.9, vertexColors: true }), shades: new MeshPhysicalMaterial({ color: 0x10131b, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.93, clearcoat: 1, clearcoatRoughness: 0.03 }), gel: std({ color: 0xf0e6dc, roughness: 0.35, transparent: true, opacity: 0.75 }),
     };
     const v3 = () => ({ value: V() }), U = this.U = { hem: { value: 0 }, bend: { value: new Float32Array(16) }, trim: { value: new Color() }, tee: { value: new Color(0xe9e4da) }, elbow: v3(), wrist: v3(), shoulder: v3(), mid: { value: 0 }, chest: { value: 0 }, side: { value: new Vector2(0, 0.09) }, trim2: { value: new Color() }, mark: { value: new Color() }, neck: v3(), topHem: { value: 0 }, sleeve: { value: 0.6 }, legLo: { value: 0 }, waist: { value: 0 }, crotch: { value: 0 } };
     skinShade(M.skin, () => this.L.mouth);
@@ -504,7 +570,7 @@ export class Human {
     this.rig.setShape(shape); this.wrist(band);
     M.skin.color.copy(lin(look.skin)); const av = lin(SKIN[n.s]); for (const c of ['r', 'g', 'b']) M.skin.color[c] = Math.min(1.25, M.skin.color[c] / av[c]) * { r: 0.98, g: 0.88, b: 0.83 }[c];
     M.skin.emissive.copy(lin(look.skin)).multiply(new Color(0.075, 0.035, 0.028)); // 살빛이 은은히 비쳐 그늘이 부드럽다
-    for (const m of [M.top, M.hoodie, M.wind]) m.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); this.U.trim2.value.copy(stripeColor(look.bottom)); this.U.mark.value.copy(stripeColor(look.top));
+    for (const m of [M.top, M.hoodie, M.wind]) m.color.set(look.top); this.U.trim.value.copy(trimColor(look.top)); M.bottom.color.set(look.bottom); M.hat.color.set(look.hatColor || '#212529'); this.U.trim2.value.copy(stripeColor(look.bottom)); this.U.mark.value.copy(stripeColor(look.top));
     M.hair.color.copy(lin(look.hairColor)).multiplyScalar(0.72).addScalar(0.002); M.brow.color.copy(lin(look.hairColor)).multiplyScalar(0.8).addScalar(0.006);
     const puff = facePuff((shape || {}).fat, look.faceShape), face = ['faceShape', 'eyes', 'brows', 'nose', 'mouth'].map(x => look[x]).join() + puff, top = HIDE[look.upper] ? look.upper : 'tee', bot = HIDE[look.lower] ? look.lower : 'shorts', newFace = face !== k.face;
     if (newFace) { k.face = face; this.buildFace(look, puff); }
@@ -513,9 +579,11 @@ export class Human {
     if (k.top !== top) { k.top = top; const q = 'top.' + top; this.part('top', q, M[top] || M.top, raisePits(P.pos(q + '.p'), tri(q), pitOf(P.pos('body.p'), tri('body'), P.meta.rest.upperarm_l[0]), P.meta.rest.upperarm_l[0])); }
     this.U.legLo.value = P.meta.fit.leg[bot === 'pants' ? 1 : 0];
     if (k.bottom !== bot) { k.bottom = bot; const q = 'bot.' + bot, leg = P.meta.fit.leg; this.part('bottom', q, M.bottom, raiseCrotch(P.pos(q + '.p'), tri(q), leg[3], bot === 'pants' ? 0 : leg[0])); }
-    if (newFace || k.hair !== n.h) { k.hair = n.h; this.buildHair(n.h && ready.get(`hair-${n.h}-${n.s}`)); }
+    const hat = look.hat === 'beanie' || look.hat === 'cap' ? look.hat : 'none', newHat = newFace || k.hat !== hat;
+    if (newHat) { k.hat = hat; this.buildHat(hat); }
+    if (newHat || k.hair !== n.h) { k.hair = n.h; this.buildHair(n.h && ready.get(`hair-${n.h}-${n.s}`)); }
     if (newFace || k.glasses !== look.glasses) { k.glasses = look.glasses; this.buildGlasses(look.glasses); }
-    const ear = [look.ear, n.h, top].join(); if (newFace || k.ear !== ear) { k.ear = ear; this.buildEar(look.ear); }
+    const ear = [look.ear, n.h, top, hat].join(); if (newFace || k.ear !== ear) { k.ear = ear; this.buildEar(look.ear); }
   }
   drop(name) { const m = this.meshes[name]; if (m) { if (m.userData.edge) this.group.remove(m.userData.edge); this.group.remove(m); m.geometry.dispose(); delete this.meshes[name]; } }
   skinned(name, g, mat) {
@@ -602,9 +670,15 @@ export class Human {
       const l = Math.exp(-((b[i] / 0.021) ** 4) - (((b[i + 2] - mz + 0.0065) / 0.0065) ** 2)), q = this.rig.fem ? [1, 0.76, 0.76] : [0.98, 0.88, 0.87]; for (let c = 0; c < 3; c++) C[i + c] *= 1 + (q[c] - 1) * l; } // 아랫입술이 하얗게 뜨지 않게
     return C;
   }
+  buildHat(kind) { // 두상을 재서 씌운다. 머리카락보다 먼저 만들어야 머리카락이 눌린다
+    this.drop('hat'); this.head = null; if (kind === 'none') return;
+    const h = makeHat(kind, this.head = headShape(this.body, this.p.meta.eyeZ)), p = new Float32Array(h.pos), i = new Uint32Array(h.idx), g = this.geo(p, normals(p, i), null, i);
+    g.setAttribute('color', new Float32BufferAttribute(h.col, 3)); this.skinned('hat', g, this.M.hat);
+  }
   buildHair(F) {
     if (!F) { this.drop('hair'); return; }
-    const q = F.pos('p'), N = q.length / 3, j = new Uint8Array(N * 4), w = new Uint8Array(N * 4), I = this.rig.i, ez = this.p.meta.eyeZ;
+    const q = F.pos('p'); if (this.head) underHat(q, this.keys.hat, this.head);
+    const N = q.length / 3, j = new Uint8Array(N * 4), w = new Uint8Array(N * 4), I = this.rig.i, ez = this.p.meta.eyeZ;
     for (let i = 0; i < N; i++) { const t = Math.round(clamp((ez - 0.14 - q[i * 3 + 2]) / 0.12, 0, 0.85) * 255); j[i * 4] = I.head; w[i * 4] = 255 - t; j[i * 4 + 1] = I.spine_03; w[i * 4 + 1] = t; } // 목 아래 머리카락은 등도 따라감
     const g = this.geo(q, F.get('n'), F.get('u'), F.get('i'), j, w);
     this.skinned('hair', g, this.M.hair);
@@ -652,23 +726,24 @@ export class Human {
     const e = V(); let n = 0; for (let i = 0; i < b.length; i += 3) if (Math.abs(b[i + 2] - ez + 0.015) < 0.045 && b[i] > ex - 0.012) { e.y += b[i + 1]; e.z += b[i + 2]; n++; } e.multiplyScalar(1 / n); e.x = ex;
     const hair = this.meshes.hair && this.meshes.hair.geometry.attributes.position.array;
     if (kind === 'headset') {
-      // 머리띠: 정수리 쪽 단면의 가장 바깥을 재서 매끈하게 두른다
-      const cz = e.z, S = 24, R = new Float32Array(S + 1); let cup = ex;
-      for (const p of [b, hair]) if (p) for (let i = 0; i < p.length; i += 3) {
-        const dy = Math.abs(p[i + 1] - e.y), z = p[i + 2] - cz; if (dy < 0.03 && Math.abs(z) < 0.03) cup = Math.max(cup, Math.abs(p[i]));
+      // 머리띠: 정수리 쪽 단면의 가장 바깥(모자·머리카락 포함)을 재서 매끈하게 두른다
+      const c = cupOf(earBox(b, ez)), cy = c.y, cz = c.z, S = 24, R = new Float32Array(S + 1), hat = this.meshes.hat && this.meshes.hat.geometry.attributes.position.array; let cup = ex;
+      for (const p of [b, hair, hat]) if (p) for (let i = 0; i < p.length; i += 3) {
+        const dy = Math.abs(p[i + 1] - cy), z = p[i + 2] - cz; if (dy < 0.03 && Math.abs(z) < 0.034) cup = Math.max(cup, Math.abs(p[i]));
         if (dy < 0.016 && z > 0) { const a = Math.atan2(z, Math.abs(p[i])) / (Math.PI / 2) * S, r = Math.hypot(p[i], z); for (const q of [Math.floor(a), Math.ceil(a)]) R[q] = Math.max(R[q], r); }
       }
       cup = Math.min(cup, ex + 0.022); for (let i = 1; i <= S; i++) if (!R[i]) R[i] = R[i - 1] || cup;
       const top = Math.max(...R.slice(S - 4)) + 0.007, side = Math.max(cup + 0.010, ...R.slice(4, 14).map((r, i) => r * Math.cos((i + 4) / S * Math.PI / 2)).map(x => x + 0.007)), pts = [];
-      for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40, c = Math.cos(a), q = Math.sin(a); pts.push(V(Math.sign(c) * Math.abs(c) ** 0.8 * side, e.y, cz + q ** 0.8 * top)); }
+      for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40, k = Math.cos(a), q = Math.sin(a); pts.push(V(Math.sign(k) * Math.abs(k) ** 0.8 * side, cy, cz + q ** 0.8 * top)); }
       const Y = V(0, 1, 0), slim = u => 0.6 + 0.4 * Math.min(1, Math.sin(Math.PI * u) * 1.5);
-      add(sweep(pts.slice(5, 36), Y, u => 0.021 * slim(u), 0.0056, 44), M.dark); add(sweep(pts.slice(10, 31).map(p => V(p.x * 0.968, p.y, cz + (p.z - cz) * 0.968)), Y, u => 0.019 * slim(u), 0.0062, 36), M.pad);
-      const lathe = (L, x, sx, m) => { const o = add(new LatheGeometry(L.map(([r, h]) => new Vector2(Math.max(r, 1e-5), h)), 48), m, V(sx * x, e.y, cz)); o.rotation.z = -sx * Math.PI / 2; o.scale.x = 1.16; return o; }, x = cup - 0.0045;
-      for (const sx of [-1, 1]) { // 귀덮개: 푹신한 쿠션 + 둥근 껍데기 + 은색 고리, 위로는 은색 조절대
-        const k = sx > 0 ? pts.slice(0, 9) : pts.slice(32).reverse(); add(sweep(k.map((p, i) => i ? p : V(p.x, p.y, p.z + 0.012)), Y, 0.0072, 0.0034, 14), M.steel);
-        lathe([[0.012, 0], [0.024, 0], [0.0285, 0.0018], [0.0305, 0.006], [0.0295, 0.0105], [0.026, 0.0125]], x, sx, M.pad);
-        lathe([[0.0265, 0.0108], [0.0300, 0.0118], [0.0312, 0.0145], [0.0306, 0.0185], [0.0280, 0.0218], [0.0240, 0.0236], [0.0212, 0.0240]], x, sx, M.dark);
-        lathe([[0.0214, 0.0237], [0.0210, 0.0247], [0.0196, 0.0249], [0.0188, 0.0238]], x, sx, M.steel); lathe([[0.0190, 0.0237], [0.0150, 0.0240], [0.0080, 0.0246], [0, 0.0248]], x, sx, M.dark);
+      add(sweep(pts.slice(5, 36), Y, u => 0.024 * slim(u), 0.0062, 44), M.dark); add(sweep(pts.slice(10, 31).map(p => V(p.x * 0.968, p.y, cz + (p.z - cz) * 0.968)), Y, u => 0.021 * slim(u), 0.0062, 36), M.pad);
+      // 귀덮개: r 은 1 이 가장 넓은 곳, h 는 머리에서 바깥으로. 쿠션은 머리 옆면까지 파고들어 귀 둘레에 틈이 없다
+      const lathe = (L, x, sx, m) => { const o = add(new LatheGeometry(L.map(([r, h]) => new Vector2(Math.max(r, 1e-4), h)), 56), m, V(sx * x, cy, cz)); o.rotation.z = -sx * Math.PI / 2; o.scale.set(c.rz, 1, c.ry); return o; }, x = cup - 0.0045, deep = Math.min(-0.012, ex - 0.024 - x);
+      for (const sx of [-1, 1]) {
+        const k = sx > 0 ? pts.slice(0, 9) : pts.slice(32).reverse(); add(sweep(k.map((p, i) => i ? p : V(p.x, p.y, p.z + 0.012)), Y, 0.0082, 0.0038, 14), M.steel);
+        lathe([[0.60, deep], [0.90, deep], [0.985, deep + 0.004], [1, deep + 0.010], [1, 0.0060], [0.975, 0.0105], [0.86, 0.0125]], x, sx, M.pad);
+        lathe([[0.87, 0.0108], [0.965, 0.0118], [0.995, 0.0145], [0.975, 0.0190], [0.89, 0.0228], [0.76, 0.0246], [0.66, 0.0250]], x, sx, M.dark);
+        lathe([[0.665, 0.0247], [0.652, 0.0258], [0.612, 0.0260], [0.588, 0.0248]], x, sx, M.steel); lathe([[0.594, 0.0247], [0.47, 0.0250], [0.25, 0.0256], [0, 0.0258]], x, sx, M.dark);
       }
     } else {
       // 귓구멍: 귀 가운데에서 조금 앞, 귓바퀴보다 안쪽
