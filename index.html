@@ -341,9 +341,11 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 .buy:disabled{background:var(--line);color:var(--mute);cursor:default}
 
 /* 내 정보 */
-.prof{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center}
+.prof #meBtn{align-self:start;display:flex;align-items:center;gap:5px;min-height:44px;margin:-4px -4px 0 0;color:var(--ink);font-weight:700}
+.prof #meBtn svg{width:17px;height:17px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.prof{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center}
 .prof img{width:72px;height:72px;border-radius:22px;background:linear-gradient(140deg,var(--tier),color-mix(in srgb,var(--tier) 55%,#14202a));object-fit:cover}
-.prof b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;display:block}
+.prof b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;display:block;overflow-wrap:anywhere}
 .stats4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .stats4 div{padding:10px;border-radius:14px;background:var(--glass2);text-align:center}
 .stats4 span{display:block;font-size:12px;color:var(--mute)}
@@ -491,6 +493,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
       <div class="prof">
         <img id="pfPic" src="img/avatar-0.png" alt="">
         <div><b id="pfId">-</b><span class="hint" id="pfRank"></span></div>
+        <button class="ghost gp-sm" id="meBtn" type="button" aria-label="내 정보 수정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20zM14.2 6.6l3.2 3.2"/></svg>수정</button>
       </div>
       <div class="fc-row"><span>친구 코드</span><b id="pfCode"></b><button class="ghost gp-sm" id="pfCopy" type="button" hidden>복사</button></div>
       <div class="stats4">
@@ -498,9 +501,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
         <div><span>체중</span><b id="pfW">-</b></div>
         <div><span>체지방</span><b id="pfF">-</b></div>
       </div>
-      <button class="go" id="lookBtn" type="button" style="margin-top:14px">🎨 캐릭터 꾸미기</button>
-      <button class="ghost" id="growBtn" type="button" style="width:100%;margin-top:8px">💪 몸 변화 보기</button>
-      <button class="ghost" id="meBtn" style="width:100%;margin-top:8px">내 정보 고치기</button>
+      <button class="ghost" id="growBtn" type="button" style="width:100%;margin-top:14px">💪 몸 변화 보기</button>
       <button class="ghost" id="installBtn" style="width:100%;margin-top:8px" hidden>📲 앱으로 설치하기</button>
     </div>
     <div class="card">
@@ -559,6 +560,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 #join::backdrop{background:radial-gradient(80% 45% at 50% 20%,rgba(90,54,20,.75),transparent 75%),rgba(10,10,13,.82);backdrop-filter:blur(6px)}
 #join form{padding:24px 22px 20px}
 .emo{display:block;width:120px;height:120px;margin:-8px auto 4px;filter:drop-shadow(0 10px 12px rgba(0,0,0,.28));animation:bob 2.6s ease-in-out infinite}
+.emo[hidden]{display:none}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
 #join h2{font-size:25px;margin-bottom:6px;text-align:center}
 #join .lead{margin:0 0 6px;color:var(--mute);font-size:15px;text-align:center}
@@ -628,6 +630,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
 .tr-list [aria-pressed=true]{border-color:var(--blue);background:linear-gradient(180deg,rgba(255,154,46,.22),rgba(255,154,46,.06))}
 .tr-list [aria-pressed=true]::after{content:'✓';position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--blue);color:var(--onb);font-weight:800;line-height:26px}
 .tr-now{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;margin-top:12px;padding:6px 12px 6px 8px;border:1px solid var(--line);border-radius:16px;background:var(--glass2);color:var(--ink);text-align:left}
+.tr-now[hidden]{display:none}#lookBtn{margin:14px 0 16px}
 .tr-now img{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 0;background:linear-gradient(160deg,#5a3d20,#2a2730)}
 .tr-now span{flex:1;min-width:0}.tr-now small{display:block;color:var(--mute);font-size:13px}.tr-now i{font-style:normal;font-weight:700;color:var(--blue)}
 .rt-none{display:block;width:100%;margin:10px 0}
@@ -824,9 +827,10 @@ html:has(#lookDlg[open]){overflow:hidden}
       <button class="linkbtn" type="button" id="jvOther" style="display:block;margin:12px auto 0">다른 이메일로 가입하기</button>
     </div>
     <div id="jStep1">
-      <img class="emo" src="img/emoji-dumbbell.png" alt="">
+      <img class="emo" id="jEmo" src="img/emoji-dumbbell.png" alt="">
       <h2 id="jTitle">짐랭크에 오신 걸 환영해요</h2>
-      <p class="lead">이름을 적어 주세요. 체육관과 커뮤니티에 이 이름이 보여요.</p>
+      <button class="tr-now" type="button" id="lookBtn" hidden><img id="jPic" alt=""><span><b>캐릭터 꾸미기</b><small>머리 · 옷 · 소품 바꾸기</small></span><i>꾸미기</i></button>
+      <p class="lead" id="jLead">이름을 적어 주세요. 체육관과 커뮤니티에 이 이름이 보여요.</p>
       <label for="jId">이름</label>
       <input id="jId" maxlength="12" autocomplete="nickname" placeholder="예: 홍길동">
       <p class="err" id="eId"></p>
@@ -1272,7 +1276,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261228-234756'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20261228-235220'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1304,36 +1308,36 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261228-234756"></script>
-<script src="gym-logic.js?v=20261228-234756"></script>
-<script src="gym-room.js?v=20261228-234756"></script>
-<script src="gym-life.js?v=20261228-234756"></script>
-<script src="gym-coach.js?v=20261228-234756"></script>
-<script src="tour.js?v=20261228-234756"></script>
-<script src="gym-bgm.js?v=20261228-234756"></script>
-<script src="gym-sync.js?v=20261228-234756"></script>
-<script src="gym-world.js?v=20261228-234756"></script>
-<script src="profile-logic.js?v=20261228-234756"></script>
-<script src="community-logic.js?v=20261228-234756"></script>
-<script src="community-ui.js?v=20261228-234756"></script>
-<script src="board-ui.js?v=20261228-234756"></script>
-<script src="photo-logic.js?v=20261228-234756"></script>
-<script src="settings-logic.js?v=20261228-234756"></script>
-<script src="room-chat.js?v=20261228-234756"></script>
-<script src="who-card.js?v=20261228-234756"></script>
-<script src="picker.js?v=20261228-234756"></script>
-<script src="online-logic.js?v=20261228-234756"></script>
-<script src="online.js?v=20261228-234756"></script>
-<script src="push.js?v=20261228-234756"></script>
-<script src="mini-logic.js?v=20261228-234756"></script>
-<script src="mini-game.js?v=20261228-234756"></script>
-<script src="grow-ui.js?v=20261228-234756"></script>
-<script src="admin-ui.js?v=20261228-234756"></script>
-<script src="news.js?v=20261228-234756"></script>
-<script src="photo-ui.js?v=20261228-234756"></script>
-<script src="firebase-config.js?v=20261228-234756"></script>
-<script type="module" src="char3d.js?v=20261228-234756"></script>
-<script type="module" src="cloud.js?v=20261228-234756"></script>
+<script src="level-quest.js?v=20261228-235220"></script>
+<script src="gym-logic.js?v=20261228-235220"></script>
+<script src="gym-room.js?v=20261228-235220"></script>
+<script src="gym-life.js?v=20261228-235220"></script>
+<script src="gym-coach.js?v=20261228-235220"></script>
+<script src="tour.js?v=20261228-235220"></script>
+<script src="gym-bgm.js?v=20261228-235220"></script>
+<script src="gym-sync.js?v=20261228-235220"></script>
+<script src="gym-world.js?v=20261228-235220"></script>
+<script src="profile-logic.js?v=20261228-235220"></script>
+<script src="community-logic.js?v=20261228-235220"></script>
+<script src="community-ui.js?v=20261228-235220"></script>
+<script src="board-ui.js?v=20261228-235220"></script>
+<script src="photo-logic.js?v=20261228-235220"></script>
+<script src="settings-logic.js?v=20261228-235220"></script>
+<script src="room-chat.js?v=20261228-235220"></script>
+<script src="who-card.js?v=20261228-235220"></script>
+<script src="picker.js?v=20261228-235220"></script>
+<script src="online-logic.js?v=20261228-235220"></script>
+<script src="online.js?v=20261228-235220"></script>
+<script src="push.js?v=20261228-235220"></script>
+<script src="mini-logic.js?v=20261228-235220"></script>
+<script src="mini-game.js?v=20261228-235220"></script>
+<script src="grow-ui.js?v=20261228-235220"></script>
+<script src="admin-ui.js?v=20261228-235220"></script>
+<script src="news.js?v=20261228-235220"></script>
+<script src="photo-ui.js?v=20261228-235220"></script>
+<script src="firebase-config.js?v=20261228-235220"></script>
+<script type="module" src="char3d.js?v=20261228-235220"></script>
+<script type="module" src="cloud.js?v=20261228-235220"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1412,7 +1416,7 @@ function renderTop(s){
   $('pfId').textContent=ok?me.id:'-';
   $('pfRank').textContent=`${t.n} · 누적 ${s.pts.toLocaleString()}P`;
   $('pfH').textContent=ok?me.h+'cm':'-';$('pfW').textContent=ok?me.bw+'kg':'-';$('pfF').textContent=ok?P.fatText(me.fat):'-';
-  $('pfPic').src=avatar(s.cur);
+  $('pfPic').src=avatar(s.cur);if(!$('lookBtn').hidden)$('jPic').src=$('pfPic').src;
   GymWorld.setChar(charOpts(s.cur));
   drawDayBtn();
   $('ptsPill').textContent=G.wallet(s.pts,S.gym).toLocaleString()+'P';
@@ -1849,7 +1853,8 @@ document.addEventListener('click',e=>{
 // ---------- 처음 화면: (계정) → 이름 → 키·체중·체지방 ----------
 // 0단계(이메일 가입·로그인)는 서버 설정이 있고 로그인 안 했을 때만 보인다.
 let joinEdit=false,joinClosable=false,accTab='up',waitAcc=null,askedLater=false;
-function joinStep(n){for(const i of[0,1,2,3,4])$('jStep'+i).hidden=i!==n;$('jSteps').hidden=n===0||n===4;for(const i of[2,3])$('st'+i).classList.toggle('on',n>=i);$(['jEmail','jId','jH','jTitle3','jTitle4'][n]).focus();$('join').scrollTop=0}
+function joinStep(n){$('jEmo').hidden=$('jLead').hidden=!!joinEdit;$('lookBtn').hidden=!joinEdit;if(joinEdit)$('jPic').src=$('pfPic').src; // 꾸미기는 고칠 때만
+  for(const i of[0,1,2,3,4])$('jStep'+i).hidden=i!==n;$('jSteps').hidden=n===0||n===4;for(const i of[2,3])$('st'+i).classList.toggle('on',n>=i);$(['jEmail','jId','jH','jTitle3','jTitle4'][n]).focus();$('join').scrollTop=0}
 // 루틴: rt = 1~7일차마다 고른 부위 목록('' = 아직 안 고름), rtNone = 루틴 없음 (규칙은 profile-logic.js)
 let rt=[],rtNone=false;
 function fillRoutine(){const r=P.normRoutine(S.prof?.routine);rtNone=r==='none';rt=Array.from({length:7},(_,i)=>Array.isArray(r)&&r[i]?r[i].split(','):['']);drawRoutine()}
@@ -1893,7 +1898,7 @@ function openJoin(edit){
   $('jClose').hidden=!edit;$('jDone').textContent=edit?'저장하기':'시작하기';
   renderCode();
   if(!$('join').open)$('join').showModal();
-  joinStep(1);
+  joinStep(1);if(edit)$('lookBtn').focus(); // 이름 칸에 두면 휴대폰 자판이 바로 올라와 가린다
 }
 function setAccTab(t){
   accTab=t;$('jTabUp').setAttribute('aria-selected',t==='up');$('jTabIn').setAttribute('aria-selected',t==='in');
@@ -2066,7 +2071,7 @@ function lkOpts(){
   if(k==='preset')h=P.LOOK_PRESETS[d.gender].map(o=>one(o.id,o.name,lkPic(d.gender,k,o.id))).join('');
   else if(LK_PIC.includes(k))h=P.LOOK[k].map(o=>one(o.id,o.name,lkPic(d.gender,k,o.id))).join('');
   else{const own=!P.LOOK[k].includes(now);h=P.LOOK[k].map(c=>one(c,P.COLOR_NAME[c]||'','background:'+c)).join('');if(k!=='skin')h+=`<label class="lk-t custom" aria-pressed="${own}"><i${own?` style="background:${now}"`:''}></i>직접 고르기<input type="color" data-lkc="${k}" value="${now}" aria-label="${P.PART_NAME[k]} 직접 고르기"></label>`}
-  $('lkOpts').innerHTML=`<div class="lk-grid">${h}</div>`+(lk.tab==='몸'&&p?`<p class="lk-body">고른 몸에서 시작해요. 근력 레벨 10부터 50까지 5레벨마다 몸이 좋아져요. (지금 Lv.${myLv()}) 키는 '내 정보 고치기'의 ${p.h}cm를 따라가요.</p>`:'');
+  $('lkOpts').innerHTML=`<div class="lk-grid">${h}</div>`+(lk.tab==='몸'&&p?`<p class="lk-body">고른 몸에서 시작해요. 근력 레벨 10부터 50까지 5레벨마다 몸이 좋아져요. (지금 Lv.${myLv()}) 키는 '내 정보 → 수정'의 ${p.h}cm를 따라가요.</p>`:'');
 }
 function lkZoom(z){if(!lk)return;lk.aim.zoom=z;$('lookDlg').classList.toggle('near',z==='mouth');const b=document.querySelector('[data-view="zoom"]'),t=z==='full'?'얼굴 크게':'몸 전체 보기';b.setAttribute('aria-pressed',z!=='full');b.title=t;b.setAttribute('aria-label',t)}
 function lkPut(look,keep){ // 겉모습 바꾸기. keep = 되돌리기에 안 남김

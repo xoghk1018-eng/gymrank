@@ -207,7 +207,7 @@
     { tab: 'gym', at: '#s-gym [data-sheet=shop]', pic: 'tip', text: '기구는 이 상점에서 포인트로 사요. 기구마다 쓰는 방법은 체육관에서 따로 알려 줄게요.' },
     { tab: 'community', at: '#cmSeg, #cmMain > *', pic: 'hi', text: '커뮤니티에서는 친구를 추가하고 그룹도 만들어요. 친구 체육관에 놀러 갈 수도 있어요!' },
     { tab: 'log', at: '#cal', pic: 'tip', text: '기록에서는 언제 운동했는지 달력으로 한눈에 볼 수 있어요.' },
-    { tab: 'me', at: '#lookBtn', pic: 'good', text: '내 정보에서는 캐릭터를 꾸미고, 몸 정보와 3대 중량을 적을 수 있어요.' },
+    { tab: 'me', at: '#meBtn', pic: 'good', text: '내 정보에서는 캐릭터를 꾸미고, 몸 정보와 3대 중량을 적을 수 있어요.' },
     { tab: 'me', at: '#setBtn', pic: 'tip', text: '이 설명을 다시 듣거나 트레이너를 바꾸고 싶으면, 위에 있는 설정을 눌러 주세요.' },
     { tab: 'home', pic: 'good', text: '이제 준비가 다 됐어요! 내 체육관에 가서 첫 기구를 받아 볼까요?' },
   ];
