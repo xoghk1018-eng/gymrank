@@ -64,7 +64,7 @@
     $('grTag').textContent = d ? '예전 내 몸' : '지금 내 몸'; $('grTag').className = d ? '' : 'me';
     $('grMsg').textContent = G.told ? G.told : play ? '\u00a0' : next ? `근력 레벨 ${next}에서 ${ga(P.growStep(next).name)} 확 커져요. (지금\u00a0레벨\u00a0${me})` : '마지막 몸까지 완성했어요!';
   }
-  const PUMP = { arm: 0.3, chest: 0.24, back: 0.14, leg: 0.17 }, LOOK_AT = { arm: 1.95, chest: 1.75, back: 1.65, leg: 0.95, all: 1.5 }; // 커지는 순간 더 부푸는 만큼, 카메라가 다가가는 높이
+  const PUMP = { arm: 0.3, chest: 0.24, back: 0.24, leg: 0.17 }, LOOK_AT = { arm: 1.95, chest: 1.75, back: 1.65, leg: 0.95, all: 1.5 }; // 커지는 순간 더 부푸는 만큼, 카메라가 다가가는 높이
   // 커지기 바로 전 레벨의 몸을 같은 포즈로 한 장 찍어 작은 창에 둔다 (전과 후를 나란히 보게)
   function before(pump) {
     const g = G, v = g.view, cv = g.cv, o = D.$('grOldCv'), was = shape(g.step.lv - 1), f = P.fitView(cv.clientHeight, 4, 4, -0.05, 2.62 * was.tall), H = cv.height, W = Math.min(cv.width, H * 0.92);
@@ -80,6 +80,7 @@
     // 몸: 용수철처럼 새 몸으로 커지고, 커지는 부위는 잠깐 더 부푼다
     const to = shape(g.lv), was = g.body, puff = calm || !g.step ? 0 : Math.max(0.12 * g.charge, g.hit < 1.4 ? Math.exp(-g.hit * 3.6) : 0), pump = {};
     if (puff) for (const k in PUMP) if (g.step.part === k || g.step.part === 'all') pump[k] = PUMP[k] * puff * (g.step.part === 'all' ? 0.7 : 1);
+    if (puff && (g.step.part === 'back' || g.step.part === 'all')) pump.open = g.charge > 0 ? -g.charge : -Math.exp(-g.hit * 6) * Math.cos(g.hit * 13); // 광배: 힘을 줄 때 모았다가 커지는 순간 용수철처럼 활짝 편다
     if (puff || g.puff || !was.done || Object.keys(to).some(k => to[k] !== was.now[k])) { g.body = P.growTo({ ...was, done: false }, to, dt); v.morph(g.body.now, pump); } g.puff = puff;
     if (g.snap && g.k >= 1 && g.b === g.want && g.step) { g.snap = false; before(pump); }
     // 포즈: 지금 포즈를 다 잡은 뒤 다음 포즈로
@@ -87,7 +88,8 @@
     const k = g.k * g.k * (3 - 2 * g.k), live = calm || g.k < 1 ? 0 : 0.012 * (1 + Math.sin(t / 420)) + 0.012 * g.charge * (1 + Math.sin(t / 11));
     // 카메라: 포즈가 잘 보이는 쪽으로 돌고, 힘을 줄 때 그 부위로 다가갔다가 커지는 순간 확 물러나며 흔들린다
     if (!g.drag && !g.free && !calm) g.yaw += (home() + 0.1 * Math.sin(t / 1700) - g.yaw) * Math.min(1, dt * 5); else if (calm && !g.drag && !g.free) g.yaw = home();
-    g.zoom += ((calm ? 0 : g.charge > 0 || g.hit < 0.12 ? 1 : 0) - g.zoom) * Math.min(1, dt * (g.charge > 0 ? 7 : 9));
+    const near = g.charge > 0 || g.hit < 0.12 ? 1 : g.hit < 1.2 && g.step && g.step.part === 'back' ? 0.75 : 0; // 등은 펴지는 게 보이게 잠깐 머문다
+    g.zoom += ((calm ? 0 : near) - g.zoom) * Math.min(1, dt * (g.charge > 0 ? 7 : 9));
     const tall = to.tall, f = P.fitView(h, 8, 14, -0.05, 2.62 * tall), wide = 2.05 * tall / (w / h) / 2 / Math.tan(15 * Math.PI / 180), z = 0.26 * g.zoom, shake = calm || g.hit > 0.45 ? 0 : 0.035 * (1 - g.hit / 0.45);
     Object.assign(v.orbit, { yaw: g.yaw + shake * Math.sin(t / 17), pitch: 0.04, dist: Math.max(f.dist, wide) * (1 - z) }); v.orbit.target.z = f.z + ((g.step ? LOOK_AT[g.step.part] : 1.5) * tall - f.z) * z * 2 + shake * Math.sin(t / 13);
     v.stage(g.a, g.b, k * (1 - live)); v.render();

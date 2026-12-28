@@ -46,14 +46,14 @@ const about = (axis, a) => new Matrix4().makeRotationAxis(axis, a);
 function turnTo(a, b, k) { const x = new Vector3().crossVectors(a, b), n = x.length(), t = Math.atan2(n, a.dot(b)); if (n < 1e-3) { if (t < 1) return a.clone().lerp(b, k).normalize(); x.crossVectors(a, V(0, 1, 0)); } return a.clone().applyMatrix4(about(x.normalize(), t * k)); }
 // 보디빌딩 대회 포즈 (자세 설명: strengthlog.com/bodybuilding-poses). 앞 = -y, sx = 1 이 캐릭터 왼쪽.
 // arm: u·f = 위팔·아래팔 방향, 또는 to = 손이 닿을 자리 [뼈, 좌우, 앞뒤, 높이(엉덩이 0 ~ 어깨 1)] + pole = 팔꿈치가 나가는 쪽. want = 검지 쪽이 보는 방향, fist = 주먹
-// feet: 발 자리 [오른, 왼], 높이가 0.08 보다 높으면 발끝으로 선다. drop = 무릎을 굽힌 만큼, clav = 어깨를 내린 만큼
-const two = (x, y = 0) => [[-x, y, 0.08], [x, -y, 0.08]], P0 = { pitch: 0, nod: 0, drop: 0, clav: 0, feet: two(0.21) };
+// feet: 발 자리 [오른, 왼], 높이가 0.08 보다 높으면 발끝으로 선다. drop = 무릎을 굽힌 만큼, clav = 어깨를 내린 만큼, lat = 광배를 옆으로 펴는 만큼(등 근육이 많을수록 더 펴진다)
+const two = (x, y = 0) => [[-x, y, 0.08], [x, -y, 0.08]], P0 = { pitch: 0, nod: 0, drop: 0, clav: 0, lat: 0, feet: two(0.21) };
 export const STAGE = {
   rest: { ...P0, clav: DROP, arm: sx => ({ u: [sx * 0.28, 0, -1], f: [sx * 0.08, -0.3, -1], pole: [0, 1, 0], want: [-sx * 0.3, -1, 0], fist: 0, curl: 0.3 }) },
   frontDouble: { ...P0, pitch: -0.03, feet: two(0.25, 0.05), drop: 0.02, arm: sx => ({ u: [sx, -0.12, 0.2], f: [-sx * 0.48, -0.12, 1], pole: [sx, 0, -0.4], want: [sx * 0.3, 0.95, 0] }) },
-  backDouble: { ...P0, pitch: -0.07, nod: 0.03, feet: [[-0.24, -0.02, 0.08], [0.24, 0.24, 0.17]], drop: 0.05, arm: sx => ({ u: [sx, 0.02, 0.2], f: [-sx * 0.48, -0.08, 1], pole: [sx, 0, -0.4], want: [sx * 0.3, 0.95, 0] }) },
-  frontLat: { ...P0, pitch: 0.03, feet: two(0.23), drop: 0.015, clav: 0.05, arm: sx => ({ to: ['spine_01', sx * 0.24, -0.07, 0.36], pole: [sx, -0.45, 0.1], want: [0, 0.5, 1] }) },
-  backLat: { ...P0, pitch: -0.02, feet: [[-0.23, -0.02, 0.08], [0.24, 0.22, 0.17]], drop: 0.05, clav: 0.05, arm: sx => ({ to: ['spine_01', sx * 0.24, -0.04, 0.36], pole: [sx, -0.35, 0.1], want: [0, 0.5, 1] }) },
+  backDouble: { ...P0, lat: 0.5, pitch: -0.07, nod: 0.03, feet: [[-0.24, -0.02, 0.08], [0.24, 0.24, 0.17]], drop: 0.05, arm: sx => ({ u: [sx, 0.02, 0.2], f: [-sx * 0.48, -0.08, 1], pole: [sx, 0, -0.4], want: [sx * 0.3, 0.95, 0] }) },
+  frontLat: { ...P0, pitch: 0.03, feet: two(0.23), drop: 0.015, clav: 0.05, lat: 1, arm: sx => ({ to: ['spine_01', sx * 0.24, -0.07, 0.36], pole: [sx, -0.45, 0.1], want: [0, 0.5, 1] }) },
+  backLat: { ...P0, lat: 1, pitch: -0.02, feet: [[-0.23, -0.02, 0.08], [0.24, 0.22, 0.17]], drop: 0.05, clav: 0.05, arm: sx => ({ to: ['spine_01', sx * 0.24, -0.04, 0.36], pole: [sx, -0.35, 0.1], want: [0, 0.5, 1] }) },
   sideChest: { ...P0, pitch: -0.05, feet: [[-0.17, -0.04, 0.08], [0.17, -0.1, 0.15]], drop: 0.07, clav: 0.04, arm: (sx, i) => i ? { to: ['spine_03', 0.04, -0.33, 0.62], pole: [0.7, 0.8, -0.5], want: [0, 0, 1] } : { to: ['spine_03', 0.1, -0.39, 0.65], pole: [-1, 0, -0.5], want: [0, 0, 1], fist: 0.3, curl: 0.8 } },
   sideTriceps: { ...P0, pitch: -0.03, feet: [[-0.18, 0.02, 0.08], [0.18, -0.2, 0.08]], drop: 0.03, clav: 0.06, arm: (sx, i) => i ? { u: [-0.05, 0.27, -1], f: [-0.14, 0.3, -1], pole: [0.3, 1, 0], want: [0, -1, 0] } : { hold: 1, pole: [-1, 0.6, 0], want: [0, 0, 1], fist: 0.3, curl: 0.8 } },
   absThigh: { ...P0, pitch: 0.05, nod: 0.02, feet: [[-0.22, 0.06, 0.08], [0.22, -0.24, 0.08]], drop: 0.05, clav: -0.1, arm: sx => ({ to: ['head', sx * 0.09, 0.2, 0.12], pole: [sx, -0.35, 0.6], want: [0, 0, -1], fist: 0, curl: 0.35 }) },
@@ -72,9 +72,9 @@ export class Rig {
     this.ankleZ = (h.foot_l.z - (meta.sole ?? meta.z0)) * k;
     this.setShape(shape);
   }
-  setShape(shape, pump) { this.g = girth(shape || {}, this.fem, pump); }
+  setShape(shape, pump) { this.g = girth(shape || {}, this.fem, pump); const { muscle = 0.2, back = muscle } = shape || {}; this.flare = 0.7 * clamp(back, 0, 1) ** 0.6 * Math.max(0, 1 + ((pump && pump.open) || 0)); } // flare: 광배 포즈에서 등이 옆으로 펴지는 만큼. pump.open: -1 = 다 모음, 0 = 폄, 0보다 크면 더 활짝
   // 대회 포즈: this.stage = {a, b, k} (a 포즈에서 b 포즈로 k 만큼). 몸 전체 = stand(), 팔 = stageArm()
-  stand() { const { a = 'rest', b = a, k = 1 } = this.stage || {}, A = STAGE[a], B = STAGE[b], m = (p, q) => p + (q - p) * k; return { pitch: m(A.pitch, B.pitch), nod: m(A.nod, B.nod), drop: m(A.drop, B.drop), clav: m(A.clav, B.clav), feet: A.feet.map((f, i) => f.map((v, c) => m(v, B.feet[i][c]))) }; }
+  stand() { const { a = 'rest', b = a, k = 1 } = this.stage || {}, A = STAGE[a], B = STAGE[b], m = (p, q) => p + (q - p) * k; return { pitch: m(A.pitch, B.pitch), nod: m(A.nod, B.nod), drop: m(A.drop, B.drop), clav: m(A.clav, B.clav), lat: m(A.lat, B.lat), feet: A.feet.map((f, i) => f.map((v, c) => m(v, B.feet[i][c]))) }; }
   // 팔 하나: 손이 닿을 자리는 몸 크기를 따라가고(at), 두 포즈 사이는 위팔·아래팔 방향을 돌려서 잇는다
   stageArm(i, S, at) {
     const { a = 'rest', b = a, k = 1 } = this.stage || {}, sx = i ? 1 : -1, T = this.shM.z - this.hipM.z, un = v => V(...v).normalize();
@@ -112,8 +112,8 @@ export class Rig {
     else if (HANG.includes(kind)) { const b = H[0].clone().add(H[1]).multiplyScalar(0.5); hip.copy(b).add(oldSh.sub(b).multiplyScalar(armK)).sub(torso); F.forEach(f => f.sub(oldHip).multiplyScalar(1.12).add(hip)); }
     // 2) 몸통: 허리는 기울기를 나눠 갖는다
     const trunk = (name, gg) => { const c = this.hipM, d = V(gg[0] * k, gg[1] * k, k); M[I[name]].makeTranslation(hip.x, hip.y, hip.z).multiply(Rp).scale(d).multiply(new Matrix4().makeTranslation(-c.x, -c.y, -c.z)); };
-    const w = g.waist, c = g.chest;
-    trunk('pelvis', g.hip); trunk('spine_01', w); trunk('spine_02', g.lat); trunk('spine_03', c);
+    const fl = stage ? stage.lat * this.flare : 0, w = [g.waist[0] * (1 - fl * 0.2), g.waist[1]], c = [g.chest[0] * (1 + fl * 0.42), g.chest[1]]; // 광배 펴기: 등 가운데가 가장 넓게, 가슴은 따라서 조금
+    trunk('pelvis', g.hip); trunk('spine_01', w); trunk('spine_02', [g.lat[0] * (1 + fl), g.lat[1]]); trunk('spine_03', c);
     for (const s of ['l', 'r']) { // 어깨: 팔을 내리고 있을 때는 힘을 빼고 내려온다
       const q = M[I['clavicle_' + s]].copy(M[I.spine_03]), c0 = h['clavicle_' + s];
       const down = stage ? stage.clav : DROP; if (stage || FREE.includes(kind) || kind === 'rest') q.multiply(new Matrix4().makeTranslation(c0.x, c0.y, c0.z)).multiply(new Matrix4().makeRotationY((s === 'l' ? 1 : -1) * down)).multiply(new Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z));
