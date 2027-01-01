@@ -580,6 +580,7 @@
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   function faceOf(card) {
     const fb = `img/avatar-${(card && card.rank) || 0}.png`;
+    if (card && CL.picOk(card.pic)) return card.pic; // 직접 고른 프로필 사진
     if (!card || !card.look) return fb;
     const k = faceKey(card), hit = faceStore().find(x => x[0] === k);
     if (hit) return hit[1];
@@ -606,7 +607,7 @@
   }
   function face(u, cls) {
     const c = cardOf(u), src = faceOf(c);
-    return `<img class="face${cls ? ' ' + cls : ''}" alt="" src="${D.esc(src)}"${c && c.look ? ` data-fk="${hash(faceKey(c))}"` : ''}>`;
+    return `<img class="face${cls ? ' ' + cls : ''}" alt="" src="${D.esc(src)}"${c && c.look && !CL.picOk(c.pic) ? ` data-fk="${hash(faceKey(c))}"` : ''}>`;
   }
 
   self.CommunityUI = {

@@ -173,11 +173,14 @@
   const doneToday = (cards, today) => cards.map(c => ({ uid: c.uid, id: c.id, done: (c.dates || []).includes(today), shot: shotDays(c).includes(today) }));
 
   // 남에게 보이는 카드: 키·체중·체지방·3대·메모는 넣지 않는다 (체형 네 숫자와 고른 체형만)
+  // 프로필 사진: 작은 JPEG를 글자로 적은 것만 (firestore.rules의 cardOk와 같은 조건)
+  const PIC_MAX = 16000, picOk = p => typeof p === 'string' && p.length <= PIC_MAX && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/.test(p);
   function toCard(S, st, today) {
     const prof = (S && S.prof) || {};
     const recent = (st.dates || []).filter(d => d <= today && days(d, today) < LIMITS.recentDays);
     return {
       id: prof.id || '',
+      ...(picOk(prof.pic) ? { pic: prof.pic } : {}),
       look: P.lookOf(prof),
       shape: P.bodyShape(prof, st.lv), // st.lv: 근력 레벨
       rank: st.cur || 0,
@@ -218,7 +221,7 @@
 
   const CommunityLogic = {
     BOARD, boardName, checkBoard, boardText, boardSplit, checkBoardComment, LIMITS, postParts, CODE_CHARS, CHEERS, makeCode, normCode, checkCode, makeFriendCode, showFriendCode, checkFriendCode, friendId, friendSplit, relation, whoInfo, friendProblem, checkGroupName, checkPost, checkComment, reportId, checkNotice, checkChat, roomVia, hereNow,
-    checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
+    checkEmail, checkPassword, weekStart, streakOf, lastTwoWeeks, weekRank, doneToday, toCard, picOk, PIC_MAX, mergeLogs, nextOwner, toggleCheer, joinProblem, dateText,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CommunityLogic;
   else self.CommunityLogic = CommunityLogic;

@@ -40,7 +40,18 @@
     return '카메라를 열지 못했어요. 잠시 후 다시 눌러 주세요.';
   }
 
-  const PhotoLogic = { SIZE, PASS, canShoot, square, toInput, passed, makeLog, needParts, bragNow, camError };
+  // 프로필 사진: 보이는 정사각형. zoom 1 = 꽉 차게, cx·cy = 가운데가 사진의 어디쯤인지(0~1). 사진 밖으로는 안 나간다
+  function cropBox(w, h, zoom, cx, cy) {
+    const s = Math.min(w, h) / Math.max(1, zoom || 1), fit = (c, n) => Math.min(Math.max(c * n - s / 2, 0), n - s);
+    return { x: fit(cx, w), y: fit(cy, h), s };
+  }
+  // 글자 수가 max 안에 들어올 때까지 화질을 낮춘다
+  function shrink(encode, max) {
+    for (const q of [0.85, 0.75, 0.65, 0.5, 0.35, 0.2]) { const t = encode(q); if (t.length <= max) return t; }
+    return null;
+  }
+
+  const PhotoLogic = { cropBox, shrink, SIZE, PASS, canShoot, square, toInput, passed, makeLog, needParts, bragNow, camError };
   if (typeof module !== 'undefined' && module.exports) module.exports = PhotoLogic;
   else self.PhotoLogic = PhotoLogic;
 })();

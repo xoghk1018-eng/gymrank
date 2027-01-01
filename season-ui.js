@@ -1,7 +1,7 @@
-// 짐랭크 시즌 화면: 홈의 시즌 칸(#seaBtn)과 아래 메뉴의 리그 화면(#s-league). 리그·점수·순위 규칙은 season-logic.js
+// 짐랭크 시즌 화면: 아래 메뉴의 리그 화면(#s-league). 리그·점수·순위 규칙은 season-logic.js
 (function () {
   const Z = self.SeasonLogic, WD = '월화수목금토일', S = Z.SEASON, FRESH = 60000;
-  let D = null, pick = 0, tab = 0, asking = false; // D: {$, esc, sound, today, gym, save, dates, me, card, top, keep, face, who, login, ask, go}
+  let D = null, pick = 0, tab = 0, asking = false; // D: {$, esc, sound, today, gym, save, dates, me, card, top, keep, face, who, login, ask}
   const got = {}; // 쉬는 날 → {at, list(카드) | bad, wait}
   const md = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`, lg = r => `${Z.div(r).lg}번 리그`;
   const cup = c => `<img class="sea-cup ${c}" src="img/trophy.webp" alt="${Z.CUPS[c]} 트로피">`;
@@ -11,7 +11,6 @@
 
   function mount(deps) {
     D = deps; const $ = D.$;
-    $('seaBtn').addEventListener('click', () => D.go());
     $('s-league').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.rest) { pick = +b.dataset.rest; draw(); }
@@ -48,23 +47,12 @@
 
   const week = w => `<ol class="sea-w">${w.days.map((x, i) => `<li class="${x.did ? 'did' : x.past ? 'rest' : x.today ? 'now' : ''}"><i aria-hidden="true">${x.did ? '✓' : x.past ? '쉼' : ''}</i>${WD[i]}<span class="vh">${x.did ? ' 운동' : x.past ? ' 쉼' : x.today ? ' 오늘' : ''}</span></li>`).join('')}</ol>`;
   const said = w => w.state === 'done' ? `이번 주 목표 완료! +${Z.BONUS}점을 받았어요` : w.state === 'miss' ? '이번 주 목표는 놓쳤지만, 운동한 날마다 10점씩 받아요' : w.restLeft ? `앞으로 ${w.restLeft}번 더 쉴 수 있어요` : '이제 남은 날은 모두 운동해야 해요';
-  const ended = (t, pts) => t ? `${t}등! ${Z.CUPS[Z.cupOf(t)]} 트로피를 받았어요 (${pts}점)` : t === 0 ? `수고했어요! 시즌 점수 ${pts}점` : `시즌 점수 ${pts}점 · 눌러서 결과 보기`;
 
-  // 홈의 시즌 칸
+  // 기록이 바뀔 때마다 (index.html의 render)
   function render() {
     if (!D) return;
-    const t = D.today(), b = D.$('seaBtn'), p = Z.phase(t), r = Z.restOf(D.gym());
     settle(); if (visible()) { if (!got[tab]) load(tab); draw(); }
-    b.hidden = !Z.shown(t) || (p.on === 'end' && !r); if (b.hidden) return;
-    const s = r && Z.score(D.dates(), r, t), when = p.on === 'soon' ? `${md(S.from)} 시작` : p.on === 'end' ? '끝났어요' : p.left === 1 ? '오늘 끝나요' : `${p.left}일 남음`;
-    b.dataset.lg = r ? Z.div(r).lg : 1;
-    b.innerHTML = `<span class="sea-h"><b>시즌 ${S.n}</b>${r ? `<span>${lg(r)}</span>` : ''}<i>${when}</i></span>` + (!r
-      ? `<span class="sea-t">리그를 골라 참가하고 TOP 10 트로피에 도전하세요</span><span class="sea-cta">리그 고르기</span>`
-      : p.on === 'soon' ? `<span class="sea-t">참가했어요. 매주 ${Z.div(r).goal}일 운동하고 ${r}번 쉬는 게 목표예요</span>`
-      : p.on === 'end' ? `<span class="sea-t">${ended(Z.placeOf(D.gym()), s.pts)}</span>`
-      : week(s.weeks[s.now]) + `<span class="sea-t">${said(s.weeks[s.now])}</span><span class="sea-s"><span>이번 주 <b>${s.weeks[s.now].n}/${s.weeks[s.now].goal}일</b></span><span>시즌 점수 <b>${s.pts}점</b></span></span>`);
   }
-
   // 리그 화면을 열 때마다 (index.html의 showTab)
   function show() {
     if (!D) return;
@@ -78,7 +66,7 @@
     if (r) {
       const s = Z.score(D.dates(), r, t);
       $('seaMe').innerHTML = (place ? `<div class="sea-won">${cup(Z.cupOf(place))}<b>${lg(r)} ${place}등!</b></div>` : '')
-        + `<h3>${lg(r)} · ${s.pts}점</h3><p class="hint">일주일에 ${Z.div(r).goal}일 운동하고 ${r}번 쉬어요</p><ol class="sea-4">${s.weeks.map((w, i) => `<li class="s-${w.state}"><b>${i + 1}주</b><span>${w.n}/${w.goal}일</span><em>${{ done: '완료', miss: '놓침', on: '하는 중', wait: '아직' }[w.state]}</em></li>`).join('')}</ol>`;
+        + `<h3>${lg(r)} · ${s.pts}점</h3><p class="hint">일주일에 ${Z.div(r).goal}일 운동하고 ${r}번 쉬어요</p>${p.on === 'now' ? week(s.weeks[s.now]) + `<p class="sea-t">${said(s.weeks[s.now])}</p>` : ''}<ol class="sea-4">${s.weeks.map((w, i) => `<li class="s-${w.state}"><b>${i + 1}주</b><span>${w.n}/${w.goal}일</span><em>${{ done: '완료', miss: '놓침', on: '하는 중', wait: '아직' }[w.state]}</em></li>`).join('')}</ol>`;
     }
     $('seaPick').innerHTML = `<h3>어느 리그로 참가할까요?</h3>` + Z.DIVS.map(v => `<button type="button" data-rest="${v.rest}" data-lg="${v.lg}" aria-pressed="${v.rest === pick}"><b>${v.lg}번 리그 · ${v.rest}번 쉬기</b><span>일주일에 ${v.goal}일 운동 · ${v.say}</span></button>`).join('');
     $('seaGo').disabled = !pick;
