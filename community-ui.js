@@ -615,6 +615,7 @@
     needCard: async u => { const c = await Cloud.getCards([u]); if (c[u]) { cards[u] = c[u]; render(); } },
     onlineChanged: () => { render(); self.WhoCard.refresh(); },
     relation: other => CL.relation(pals, uid, other),
+    keep: list => { for (const c of list) cards[c.uid] = c; }, // 시즌 순위에서 받은 카드도 얼굴·정보 카드에 쓴다
     askHere: (other, room) => Cloud.askFriendHere(uid, other, room),
     accept: other => Cloud.acceptFriend(uid, other),
     roomVia: room => CL.roomVia(pals, groups, uid, room), // 그 체육관에서 채팅할 자격

@@ -2,6 +2,7 @@
 // 기구 값과 열리는 등급(tier = 아래 RANKS의 id)은 아래 ITEMS에서 고친다.
 (function () {
   const LQ = typeof module !== 'undefined' && module.exports ? require('./level-quest.js') : self.LevelQuest; // 근력 레벨 퀘스트·손님 포인트
+  const SEA = typeof module !== 'undefined' && module.exports ? require('./season-logic.js') : self.SeasonLogic; // 시즌에서 고른 쉬는 날
   // tall = 키 큰 기구 (그림이 세로로 1.5배)
   const ITEMS = [
     { kind: 'bench', name: '벤치프레스', price: 100, tier: 0, cat: 'chest' },
@@ -225,6 +226,8 @@
       if (q.coach || q.seen || q.gift.length || q.learned.length) out.quest = q;
     }
     Object.assign(out, LQ.clean(gym || {}));
+    const sea = SEA.clean(gym && gym.sea);
+    if (sea) out.sea = sea;
     const say = cleanSay(gym && gym.say);
     if (say.length) out.say = say;
     return out;

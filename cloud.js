@@ -402,6 +402,11 @@ if (!ready) {
     // cb(마지막으로 알린 시각 또는 null). 서버에서 온 것만
     watchOnline: (uid, cb) => F.onSnapshot(d('online', uid), { includeMetadataChanges: true }, s => s.metadata.fromCache || cb(s.exists() ? s.data({ serverTimestamps: 'estimate' }).at.toMillis() : null), () => {}),
     // 카드 여러 장 (한 번에 30개씩 묻는다) → {uid: card}
+    // 시즌 리그에서 점수가 높은 카드 (gym.sea.k 범위, 규칙은 season-logic.js)
+    async topCards([lo, hi], max) {
+      const s = await F.getDocs(F.query(F.collection(fs, 'cards'), F.where('gym.sea.k', '>=', lo), F.where('gym.sea.k', '<', hi), F.orderBy('gym.sea.k', 'desc'), F.limit(max)));
+      return s.docs.map(x => ({ ...x.data(), uid: x.id }));
+    },
     async getCards(uids) {
       const out = {}, list = [...new Set(uids)].filter(Boolean);
       for (let i = 0; i < list.length; i += 30) {
