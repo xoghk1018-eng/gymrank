@@ -202,7 +202,7 @@
     { tab: 'home', at: '#photoBtn', pic: 'tip', text: '여기는 홈이에요. 운동하러 가면 이 버튼으로 헬스장을 찍고 출석해요. 출석하면 10P를 받아요.' },
     { tab: 'home', at: '#chips', pic: 'tip', text: '오늘 운동한 부위를 고르고 운동 완료를 눌러도 출석이 돼요. 사진은 없어도 괜찮아요.' },
     { tab: 'home', at: '#s-home .hero', pic: 'good', text: '내 운동 등급이에요. 포인트와 출석을 쌓고, 3대 중량이 늘면 등급이 올라가요!' },
-    { tab: 'home', at: '#dayBtn', pic: 'good', text: '매일 들어오면 출석 보상도 있어요. 하루에 한 번, 잊지 말고 받아 가세요!' },
+    { tab: 'home', at: '#bellBtn', pic: 'good', text: '매일 들어오면 출석 보상도 있어요. 하루에 한 번, 잊지 말고 받아 가세요!' },
     { tab: 'gym', at: '#stage', pic: 'hi', text: '여기는 내 체육관이에요. 기구를 놓아 두면 내 캐릭터가 운동하면서 근력이 올라가요.' },
     { tab: 'gym', at: '#s-gym [data-sheet=shop]', pic: 'tip', text: '기구는 이 상점에서 포인트로 사요. 기구마다 쓰는 방법은 체육관에서 따로 알려 줄게요.' },
     { tab: 'community', at: '#cmSeg, #cmMain > *', pic: 'hi', text: '커뮤니티에서는 친구를 추가하고 그룹도 만들어요. 친구 체육관에 놀러 갈 수도 있어요!' },
