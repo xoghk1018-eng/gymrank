@@ -1309,7 +1309,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20270101-223123'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20270101-224512'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1341,36 +1341,36 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20270101-223123"></script>
-<script src="gym-logic.js?v=20270101-223123"></script>
-<script src="gym-room.js?v=20270101-223123"></script>
-<script src="gym-life.js?v=20270101-223123"></script>
-<script src="gym-coach.js?v=20270101-223123"></script>
-<script src="tour.js?v=20270101-223123"></script>
-<script src="gym-bgm.js?v=20270101-223123"></script>
-<script src="gym-sync.js?v=20270101-223123"></script>
-<script src="gym-world.js?v=20270101-223123"></script>
-<script src="profile-logic.js?v=20270101-223123"></script>
-<script src="community-logic.js?v=20270101-223123"></script>
-<script src="community-ui.js?v=20270101-223123"></script>
-<script src="board-ui.js?v=20270101-223123"></script>
-<script src="photo-logic.js?v=20270101-223123"></script>
-<script src="settings-logic.js?v=20270101-223123"></script>
-<script src="room-chat.js?v=20270101-223123"></script>
-<script src="who-card.js?v=20270101-223123"></script>
-<script src="picker.js?v=20270101-223123"></script>
-<script src="online-logic.js?v=20270101-223123"></script>
-<script src="online.js?v=20270101-223123"></script>
-<script src="push.js?v=20270101-223123"></script>
-<script src="mini-logic.js?v=20270101-223123"></script>
-<script src="mini-game.js?v=20270101-223123"></script>
-<script src="grow-ui.js?v=20270101-223123"></script>
-<script src="admin-ui.js?v=20270101-223123"></script>
-<script src="news.js?v=20270101-223123"></script>
-<script src="photo-ui.js?v=20270101-223123"></script>
-<script src="firebase-config.js?v=20270101-223123"></script>
-<script type="module" src="char3d.js?v=20270101-223123"></script>
-<script type="module" src="cloud.js?v=20270101-223123"></script>
+<script src="level-quest.js?v=20270101-224512"></script>
+<script src="gym-logic.js?v=20270101-224512"></script>
+<script src="gym-room.js?v=20270101-224512"></script>
+<script src="gym-life.js?v=20270101-224512"></script>
+<script src="gym-coach.js?v=20270101-224512"></script>
+<script src="tour.js?v=20270101-224512"></script>
+<script src="gym-bgm.js?v=20270101-224512"></script>
+<script src="gym-sync.js?v=20270101-224512"></script>
+<script src="gym-world.js?v=20270101-224512"></script>
+<script src="profile-logic.js?v=20270101-224512"></script>
+<script src="community-logic.js?v=20270101-224512"></script>
+<script src="community-ui.js?v=20270101-224512"></script>
+<script src="board-ui.js?v=20270101-224512"></script>
+<script src="photo-logic.js?v=20270101-224512"></script>
+<script src="settings-logic.js?v=20270101-224512"></script>
+<script src="room-chat.js?v=20270101-224512"></script>
+<script src="who-card.js?v=20270101-224512"></script>
+<script src="picker.js?v=20270101-224512"></script>
+<script src="online-logic.js?v=20270101-224512"></script>
+<script src="online.js?v=20270101-224512"></script>
+<script src="push.js?v=20270101-224512"></script>
+<script src="mini-logic.js?v=20270101-224512"></script>
+<script src="mini-game.js?v=20270101-224512"></script>
+<script src="grow-ui.js?v=20270101-224512"></script>
+<script src="admin-ui.js?v=20270101-224512"></script>
+<script src="news.js?v=20270101-224512"></script>
+<script src="photo-ui.js?v=20270101-224512"></script>
+<script src="firebase-config.js?v=20270101-224512"></script>
+<script type="module" src="char3d.js?v=20270101-224512"></script>
+<script type="module" src="cloud.js?v=20270101-224512"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1450,9 +1450,9 @@ function cup(sp,going,reduce){
     if(going()||!c.isConnected)return;
     sp.classList.add('sp-won');
     if(reduce){x.drawImage(still,0,0,W,H);return}
-    FX.auto('rise');let t0=0,last=-1,rang=false;const w=spin.width/5,h=spin.height/3;
+    let t0=0,last=-1,rang=false;const w=spin.width/5,h=spin.height/3;
     (function draw(t){if(going()||!c.isConnected)return;t0=t0||t;const d=Math.max(0,t-t0),f=Math.round((1-(1-Math.min(1,d/1200))**3)*(N-1)); // 빠르게 돌다가 천천히 멈춘다
-      if(!rang&&d>850){rang=true;FX.auto('trophy')}
+      if(!rang&&d>450){rang=true;FX.auto('trophy')}
       const g=(d-1250)%4600,shine=d>1250&&g<900;
       if(f!==last||shine){x.clearRect(0,0,W,H);if(f<N-1)x.drawImage(spin,f%5*w,Math.floor(f/5)*h,w,h,0,0,W,H);else x.drawImage(still,0,0,W,H);last=f;
         if(shine){const p=-.3+g/900*1.7,G=x.createLinearGradient((p-.16)*W,0,(p+.16)*W,H*.3);G.addColorStop(0,'rgba(255,240,205,0)');G.addColorStop(.5,'rgba(255,240,205,.6)');G.addColorStop(1,'rgba(255,240,205,0)');x.globalCompositeOperation='source-atop';x.fillStyle=G;x.fillRect(0,0,W,H);x.globalCompositeOperation='source-over';last=-1}}
@@ -2254,6 +2254,8 @@ const FX=(()=>{
   function ctx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A()}if(ac.state==='suspended')ac.resume();return ac}
   // 소리 파일 없이 직접 만드는 '뽁 · 말랑 버블' 소리 (2026-12-19 사용자가 sound-lab.html 보기 중에 고름)
   // 음: f0 → f1 로 미끄러지는 사인 등, 잡음: 거른 잡음. o = 내보낼 곳
+  // 유리 종 하나: 살짝 어긋난 두 음이 겹쳐 반짝이며 사라진다
+  function glass(a,o,f,t,len,vol){osc(a,o,'sine',f,f*.985,t,len,vol,.004,len);osc(a,o,'sine',f*1.0035,f*.988,t,len*.9,vol*.5,.004,len);if(f<5000)osc(a,o,'sine',f*2.756,0,t,len*.35,vol*.1,.002)}
   function osc(a,o,type,f0,f1,t,len,vol,att=.004,glide=.8){const s=a.createOscillator(),g=a.createGain();s.type=type;s.frequency.setValueAtTime(f0,t);if(f1)s.frequency.exponentialRampToValueAtTime(f1,t+len*glide);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+len);s.connect(g).connect(o);s.start(t);s.stop(t+len+.03);return s}
   function nz(a,o,t,len,vol,ftype,f0,f1,q,att=.002){const n=Math.floor(a.sampleRate*(len+.02)),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
@@ -2270,15 +2272,12 @@ const FX=(()=>{
       nz(a,o,t,.08,.3,'lowpass',700,0,.7)},
     whoosh:(a,o,t)=>{nz(a,o,t,.28,.32,'bandpass',300,1800,.9,.07);pop(a,o,t+.25,900,.32)},
     level:(a,o,t)=>{[520,660,780,1040].forEach((f,i)=>pop(a,o,t+i*.08,f,.38));osc(a,o,'sine',2093,2637,t+.34,.4,.12,.01,.3)},
-    // 첫 화면 트로피 (2027-01-01): 떠오를 때 바람, 자리 잡을 때 묵직한 쿵 + 금빛 종소리, 들어갈 때는 짧게
-    rise:(a,o,t)=>{nz(a,o,t,1.05,.5,'bandpass',180,1500,.8,.75);osc(a,o,'sine',110,330,t,1.05,.16,.7,1)},
-    trophy:(a,o,t)=>{osc(a,o,'sine',120,42,t,.9,.8,.004,.5);nz(a,o,t,.16,.35,'lowpass',500,120,.7);
-      [[587.3,.2],[880,.17],[1174.7,.15],[1480,.1]].forEach(([f,v],i)=>{const s=t+.03+i*.055;osc(a,o,'sine',f,0,s,2.1,v,.006);osc(a,o,'sine',f*2.76,0,s,.7,v*.28,.002);osc(a,o,'triangle',f*1.003,0,s,1.5,v*.3,.01)});
-      [3520,4435,5274,4699,5920].forEach((f,i)=>osc(a,o,'sine',f,0,t+.3+i*.085,.35,.035,.003))},
-    enter:(a,o,t)=>{osc(a,o,'sine',105,45,t,.5,.75,.004,.5);nz(a,o,t+.02,.5,.28,'bandpass',500,2600,.9,.12);[880,1318.5].forEach((f,i)=>{osc(a,o,'sine',f,0,t+.05+i*.07,1.1,.16,.005);osc(a,o,'sine',f*2.76,0,t+.05+i*.07,.4,.04,.002)})},
+    // 첫 화면 트로피 (2027-01-01 사용자 "영롱한 효과음만", "더 줄이고 반짝이 떨어지는 느낌"): 높은 데서 낮은 데로 흩어지며 작아지는 유리 가루. 뒤로 갈수록 천천히
+    trophy:(a,o,t)=>{[7040,5919.9,6271.9,4698.6,5274,3951.1,4698.6,3520,2960,3520,2349.3,1760].forEach((f,i)=>glass(a,o,f,t+i*.07+i*i*.0055,.35+i*.07,.05+Math.sin(Math.min(1,i/6)*1.57)*.09-Math.max(0,i-7)*.012))},
+    enter:(a,o,t)=>{[5919.9,4698.6,3520,2349.3].forEach((f,i)=>glass(a,o,f,t+i*.065,.35+i*.15,.1))},
   };
   // 소리마다 크기 맞춤: 예전 '통통' 소리와 귀에 같은 크기로 들리게 잰 값 (sound-lab.html 에서 잼, 가장 큰 순간 -0.9dB)
-  const GAIN={tap:1.09,tab:1.35,big:1.62,coin:.37,drop:1.18,whoosh:.46,level:2.36,rise:1.2,trophy:1.05,enter:1.1};
+  const GAIN={tap:1.09,tab:1.35,big:1.62,coin:.37,drop:1.18,whoosh:.46,level:2.36,trophy:1.1,enter:1.1};
   function sound(kind,soft=1){
     if(!snd.on)return;const a=ctx();if(!a)return;
     const k=SND[kind]?kind:'tap',g=a.createGain();g.gain.value=GAIN[k]*soft*SL.gain(snd);g.connect(a.destination);SND[k](a,g,a.currentTime+.005);
