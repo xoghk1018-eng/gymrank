@@ -330,6 +330,24 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 #hudCre .food{width:34px;height:34px;flex:none}
 #hudCre.soon{animation:strup 1s infinite}
 @media (prefers-reduced-motion:reduce){#hudCre.soon{animation:none}}
+/* 나의 기록 */
+.rec-lock{font-family:"Noto Sans KR",sans-serif;font-size:13px;font-weight:500;color:var(--mute);margin-left:6px}
+.rec-tab{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}.rec-tab[hidden]{display:none}
+.rec-tab th,.rec-tab td{padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px;text-align:right;white-space:nowrap}.rec-tab th{text-align:left;font-weight:500;color:var(--mute)}.rec-tab tr:last-child>*{border-bottom:0}
+.rec-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rec-two .pickb{width:100%;min-width:0}
+#recDlg{overflow-x:hidden}#recDlg.one #myRcHas .rec-two{grid-template-columns:1fr}#recDlg.one #myRcA,#recDlg.one #myRcPb{display:none}#recDlg.one #myRcPics{width:min(230px,70%);margin-inline:auto}#myRcMsg{margin-top:8px}#myRcMsg:empty{display:none}
+@media(max-width:350px){#recDlg #myRcKeys{grid-template-columns:1fr 1fr}}
+#recDlg .go,#recDlg>div>.ghost{width:100%;margin-top:8px}#recDlg h3{margin:18px 0 8px;font-size:16px}
+#myRcPics button,#myRcPrev{display:grid;place-items:center;width:100%;aspect-ratio:3/4;padding:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--glass2);color:var(--mute);font-size:14px;opacity:1}
+#myRcPics img,#myRcPrev img{width:100%;height:100%;object-fit:cover}#myRcPics.big{grid-template-columns:1fr}#myRcPics.big img,#myRcPrev img{object-fit:contain}
+#myRcPrev{width:min(210px,60%);margin:12px auto 0}#myRcOut[hidden]{display:none}#myRcPick:has(+[hidden]){grid-column:span 2}
+#myRcKeys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}#myRcKeys button{min-height:44px;padding:0 2px;font-size:14px;white-space:nowrap}#myRcKeys [aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+#myRcRead{margin:12px 2px 2px;font-weight:700;font-size:16px}
+#myRcChart{display:block;width:100%;touch-action:pan-y;overflow:visible}#myRcChart[hidden],#myRcEnds[hidden]{display:none}#myRcChart .g{stroke:var(--line);fill:none}#myRcChart .v{stroke:var(--mute);stroke-width:1}
+#myRcChart polyline{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#myRcChart circle{fill:var(--blue);stroke:#16161a;stroke-width:2}
+#myRcEnds{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+#myRcList{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}#myRcList button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;text-align:left}#myRcList span{color:var(--mute);font-size:14px}
+.rec-in{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.rec-in input{width:100%;min-width:0}#myRcDate{width:100%;min-width:0}#myRcEdit>label{display:block;margin-top:14px}#myRcDel{color:#ff8f86}
 /* 알림 창: 홈 오른쪽 위 종에서 내려온다 */
 @media(max-width:430px){.appbar{gap:8px}.barR{gap:5px}.barR .sfxBtn{width:40px;height:40px;font-size:17px}.barR .pill{padding:8px 10px;gap:5px;font-size:15px}.barR .pill i{width:17px;height:17px}.hello b{font-size:21px}}
 @media(max-width:380px){.me-pic{width:42px;height:42px}.hello b{font-size:18px}.barR{gap:4px}.barR .sfxBtn{width:37px;height:37px}.barR .pill{padding:8px;font-size:14px}}
@@ -557,8 +575,14 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
         <div><span>체중</span><b id="pfW">-</b></div>
         <div><span>체지방</span><b id="pfF">-</b></div>
       </div>
-      <button class="ghost" id="growBtn" type="button" style="width:100%;margin-top:14px">💪 몸 변화 보기</button>
+      <button class="ghost" id="growBtn" type="button" style="width:100%;margin-top:14px">💪 캐릭터 몸 변화 보기</button>
       <button class="ghost" id="installBtn" style="width:100%;margin-top:8px" hidden>📲 앱으로 설치하기</button>
+    </div>
+    <div class="card" id="recCard">
+      <h2>나의 기록 <small class="rec-lock">🔒 나만 보여요</small></h2>
+      <p class="hint" id="recHint"></p>
+      <table class="rec-tab" id="recSum" hidden></table>
+      <button class="go" id="recOpen" type="button" style="width:100%;margin-top:12px"></button>
     </div>
     <div class="card">
       <h2>내 운동 루틴</h2>
@@ -1272,6 +1296,44 @@ html:has(#lookDlg[open]){overflow:hidden}
   <div id="gmBody"></div>
   <button class="ghost" type="button" data-close style="width:100%;margin-top:10px">닫기</button>
 </dialog>
+<dialog id="recDlg" class="cmDlg" aria-labelledby="myRcT">
+  <div id="myRcMain">
+    <h2 id="myRcT">나의 기록</h2>
+    <p class="lead">🔒 친구와 다른 회원에게 안 보여요</p>
+    <p class="lead" id="myRcNone" hidden>아직 기록이 없어요. 첫 기록을 남겨 보세요.</p>
+    <button class="go" type="button" id="myRcAdd">+ 기록하기</button>
+    <p class="lead" id="myRcMsg" role="status"></p>
+    <div id="myRcHas">
+      <div class="rec-two"><button class="pickb" type="button" id="myRcA"></button><button class="pickb" type="button" id="myRcB"></button></div>
+      <div class="rec-two" id="myRcPics"><button type="button" id="myRcPa" title="크게 보기"></button><button type="button" id="myRcPb" title="크게 보기"></button></div>
+      <table class="rec-tab" id="myRcTab"></table>
+      <div id="myRcKeys" role="group" aria-label="그래프로 볼 숫자"></div>
+      <p id="myRcRead" role="status"></p>
+      <svg id="myRcChart" viewBox="0 0 320 114" role="img"></svg><div id="myRcEnds"></div>
+      <h3>지난 기록</h3>
+      <ul id="myRcList"></ul>
+    </div>
+    <button class="ghost" type="button" id="myRcX">닫기</button>
+  </div>
+  <div id="myRcEdit" hidden>
+    <h2 id="myRcET"></h2>
+    <div id="myRcPrev"></div>
+    <div class="rec-two"><button class="ghost" type="button" id="myRcPick"></button><button class="ghost" type="button" id="myRcOut">사진 빼기</button></div>
+    <input id="myRcFile" type="file" accept="image/*" hidden>
+    <label for="myRcDate">날짜</label><button class="pickb" type="button" id="myRcDate"></button>
+    <div class="rec-in">
+      <div><label for="myRcW">체중 (kg)</label><input id="myRcW" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="myRcM">골격근량 (kg)</label><input id="myRcM" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="myRcF">체지방량 (kg)</label><input id="myRcF" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="myRcP">체지방률 (%)</label><input id="myRcP" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <p class="hint">아는 것만 적어도 돼요. 인바디 결과지에 있는 숫자예요.</p>
+    <p class="lead" id="myRcEMsg" role="status"></p>
+    <button class="go" type="button" id="myRcSave">저장</button>
+    <button class="ghost" type="button" id="myRcBack">돌아가기</button>
+    <button class="ghost" type="button" id="myRcDel">이 기록 지우기</button>
+  </div>
+</dialog>
 <dialog id="picDlg" class="cmDlg" aria-labelledby="pcT">
   <h2 id="pcT">프로필 사진</h2>
   <div class="pc-box"><img id="pcNow" alt=""><canvas id="pcCv" width="320" height="320" hidden></canvas></div>
@@ -1372,7 +1434,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20270102-044544'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20270102-052439'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1404,47 +1466,49 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20270102-044544"></script>
-<script src="season-logic.js?v=20270102-044544"></script>
-<script src="gym-logic.js?v=20270102-044544"></script>
-<script src="gym-room.js?v=20270102-044544"></script>
-<script src="gym-life.js?v=20270102-044544"></script>
-<script src="gym-coach.js?v=20270102-044544"></script>
-<script src="tour.js?v=20270102-044544"></script>
-<script src="gym-bgm.js?v=20270102-044544"></script>
-<script src="gym-sync.js?v=20270102-044544"></script>
-<script src="gym-world.js?v=20270102-044544"></script>
-<script src="profile-logic.js?v=20270102-044544"></script>
-<script src="community-logic.js?v=20270102-044544"></script>
-<script src="community-ui.js?v=20270102-044544"></script>
-<script src="board-ui.js?v=20270102-044544"></script>
-<script src="photo-logic.js?v=20270102-044544"></script>
-<script src="settings-logic.js?v=20270102-044544"></script>
-<script src="room-chat.js?v=20270102-044544"></script>
-<script src="who-card.js?v=20270102-044544"></script>
-<script src="picker.js?v=20270102-044544"></script>
-<script src="online-logic.js?v=20270102-044544"></script>
-<script src="online.js?v=20270102-044544"></script>
-<script src="push.js?v=20270102-044544"></script>
-<script src="mini-logic.js?v=20270102-044544"></script>
-<script src="mini-game.js?v=20270102-044544"></script>
-<script src="grow-ui.js?v=20270102-044544"></script>
-<script src="season-ui.js?v=20270102-044544"></script>
-<script src="admin-ui.js?v=20270102-044544"></script>
-<script src="news.js?v=20270102-044544"></script>
-<script src="photo-ui.js?v=20270102-044544"></script>
-<script src="pic-ui.js?v=20270102-044544"></script>
-<script src="firebase-config.js?v=20270102-044544"></script>
-<script type="module" src="char3d.js?v=20270102-044544"></script>
-<script type="module" src="cloud.js?v=20270102-044544"></script>
+<script src="level-quest.js?v=20270102-052439"></script>
+<script src="season-logic.js?v=20270102-052439"></script>
+<script src="gym-logic.js?v=20270102-052439"></script>
+<script src="gym-room.js?v=20270102-052439"></script>
+<script src="gym-life.js?v=20270102-052439"></script>
+<script src="gym-coach.js?v=20270102-052439"></script>
+<script src="tour.js?v=20270102-052439"></script>
+<script src="gym-bgm.js?v=20270102-052439"></script>
+<script src="gym-sync.js?v=20270102-052439"></script>
+<script src="gym-world.js?v=20270102-052439"></script>
+<script src="profile-logic.js?v=20270102-052439"></script>
+<script src="community-logic.js?v=20270102-052439"></script>
+<script src="community-ui.js?v=20270102-052439"></script>
+<script src="board-ui.js?v=20270102-052439"></script>
+<script src="photo-logic.js?v=20270102-052439"></script>
+<script src="settings-logic.js?v=20270102-052439"></script>
+<script src="room-chat.js?v=20270102-052439"></script>
+<script src="who-card.js?v=20270102-052439"></script>
+<script src="picker.js?v=20270102-052439"></script>
+<script src="online-logic.js?v=20270102-052439"></script>
+<script src="online.js?v=20270102-052439"></script>
+<script src="push.js?v=20270102-052439"></script>
+<script src="mini-logic.js?v=20270102-052439"></script>
+<script src="mini-game.js?v=20270102-052439"></script>
+<script src="grow-ui.js?v=20270102-052439"></script>
+<script src="season-ui.js?v=20270102-052439"></script>
+<script src="admin-ui.js?v=20270102-052439"></script>
+<script src="news.js?v=20270102-052439"></script>
+<script src="photo-ui.js?v=20270102-052439"></script>
+<script src="pic-ui.js?v=20270102-052439"></script>
+<script src="record-logic.js?v=20270102-052439"></script>
+<script src="record-ui.js?v=20270102-052439"></script>
+<script src="firebase-config.js?v=20270102-052439"></script>
+<script type="module" src="char3d.js?v=20270102-052439"></script>
+<script type="module" src="cloud.js?v=20270102-052439"></script>
 <script>
 {
 const PH=self.PhotoLogic;
 const PARTS=ProfileLogic.PARTS;
 const KEY='gymrank-v1';
 const G=GymLogic,P=ProfileLogic;
-let S={logs:{},prof:{},gym:{items:[]}};
-try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.logs)S={logs:c.logs,prof:c.prof||{},gym:G.normalize(c.gym)}}catch(e){}
+let S={logs:{},prof:{},gym:{items:[]},body:{}}; // body: 나의 기록 숫자 (나만 봄, 카드에 안 넣음)
+try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.logs)S={logs:c.logs,prof:c.prof||{},gym:G.normalize(c.gym),body:RecordLogic.normalize(c.body)}}catch(e){}
 const CL=CommunityLogic;
 let mode='connecting',sel=new Set(),shotDay=''; // mode: connecting | local(서버 설정 없음) | device(로그인 안 함) | cloud(계정)
 let me=null; // 로그인한 계정 {uid,email}
@@ -1917,6 +1981,11 @@ function cloudSave(patch){if(me&&self.Cloud?.ready)Cloud.saveMe(me.uid,patch,myC
 function putLog(l){S.logs[l.date]=l;saveLocal();render();cloudSave({logs:{[l.date]:l}})}
 function delLog(d){delete S.logs[d];saveLocal();render();cloudSave({logs:{[d]:null}})}
 function putGym(g){S.gym=g;saveLocal();render();cloudSave({gym:g})}
+// 나의 기록. 계정이 없으면 숫자만 이 기기에
+function putBody(d,rec,img){
+  const was=S.body;S.body={...was};if(rec)S.body[d]=rec;else delete S.body[d];saveLocal();RecordUI.draw();
+  return me&&self.Cloud?.ready?Cloud.saveBody(me.uid,d,rec,img).catch(e=>{S.body=was;saveLocal();RecordUI.draw();throw e}):Promise.resolve();
+}
 function putProf(p){S.prof=p;saveLocal();render();cloudSave({prof:p})}
 
 // 📸 헬스장 사진 인증: 통과하면 바로 출석(포인트)되고 📸가 붙는다. 운동 부위는 나중에 적어도 된다.
@@ -2178,6 +2247,7 @@ function avatar(rank){ // 내 정보 사진: 꾸민 캐릭터를 찍은 그림 (
 }
 const myFace=rank=>CL.picOk(S.prof.pic)?S.prof.pic:avatar(rank); // 직접 고른 사진이 있으면 그것
 PicUI.mount({$,ask,sound:k=>FX.sound(k),now:()=>myFace(stats().cur),has:()=>CL.picOk(S.prof.pic),save:t=>putProf(P.merge(S.prof,t?{pic:t}:{},['pic']))});
+RecordUI.mount({$,ask,sound:k=>FX.sound(k),today,me:()=>me,body:()=>S.body,save:putBody,load:d=>Cloud.bodyPic(me.uid,d),login:()=>openAccount('up',true)});
 for(const k of['mePic','pfPicB'])$(k).addEventListener('click',()=>PicUI.open());
 addEventListener('char3d-ready',()=>render());
 const LK_PIC=['preset','faceShape','eyes','brows','nose','mouth','glasses','ear','hat','hair','body','upper','lower'];
@@ -2743,22 +2813,24 @@ $('pfCopy').addEventListener('click',async()=>{
 // keep: 같은 사람의 기록이면, 아직 계정에 안 올린 근력이 사라지지 않게 큰 쪽을 남긴다
 function applyAccount(data,keep){
   const profWas=JSON.stringify(S.prof),str=keep&&S.gym.str||0,day=keep?S.gym.day:undefined;
-  S={logs:data.logs||{},prof:data.prof||{},gym:G.normalize(data.gym)};if(str>(S.gym.str||0))S.gym.str=str;
+  S={logs:data.logs||{},prof:data.prof||{},gym:G.normalize(data.gym),body:RecordLogic.normalize(data.body)};if(str>(S.gym.str||0))S.gym.str=str;
   const d=GymLife.laterDay(S.gym.day,day);if(d)S.gym.day=d;saveLocal();
   if(!document.activeElement||document.activeElement.id!=='memo')loadDay();
-  render(JSON.stringify(S.prof)!==profWas);ensureJoin(true);
+  render(JSON.stringify(S.prof)!==profWas);RecordUI.draw();ensureJoin(true);
 }
 // 처음 받은 계정 문서와 이 기기 기록을 맞춘다
 function firstSync(uid,data){
   const owner=localStorage.getItem(OWNER);
   if(!data){Cloud.putAll(uid,S,myCard()).catch(()=>status('계정에 올리지 못했어요. 잠시 후 다시 시도해 주세요.'));localStorage.setItem(OWNER,uid);return}
-  if(owner!==uid&&(Object.keys(S.logs).length||S.prof.id)){
+  if(owner!==uid&&(Object.keys(S.logs).length||S.prof.id||Object.keys(S.body).length)){
     try{localStorage.setItem('gymrank-v1-backup',JSON.stringify(S))}catch(e){}
     if(!owner){ // 로그인 전 기록: 날짜로 합치고(같은 날은 계정 쪽), 몸 정보·체육관·캐릭터는 계정 쪽
       const remote=data.logs||{},add={},keepMine=!(data.prof&&data.prof.id); // 계정에 몸 정보가 없으면 이 기기 것을 올림
       for(const d in S.logs)if(!(d in remote))add[d]=S.logs[d];
       data={...data,logs:CL.mergeLogs(S.logs,remote),prof:keepMine?S.prof:data.prof};
+      const addBody=Object.entries(S.body).filter(([d])=>!(data.body&&d in data.body));data.body={...S.body,...data.body};
       localStorage.setItem(OWNER,uid);applyAccount(data,true);
+      for(const[d,r]of addBody)Cloud.saveBody(uid,d,r).catch(()=>{});
       Cloud.saveMe(uid,{logs:add,...(keepMine?{prof:data.prof}:{})},myCard()).catch(()=>{});
       return;
     }
@@ -2787,7 +2859,7 @@ function startCloud(){
 async function logout(){
   await Promise.all([RoomChat.bye(),Online.bye(),Push.bye()]);
   try{await Cloud.signOut()}catch(e){status(Cloud.errText(e));return}
-  S={logs:{},prof:{},gym:G.normalize(null)};shotDay='';
+  S={logs:{},prof:{},gym:G.normalize(null),body:{}};shotDay='';if($('recDlg').open)$('recDlg').close();RecordUI.draw();
   localStorage.removeItem(KEY);localStorage.removeItem(OWNER);
   loadDay();render(true);openAccount('in',false);
 }

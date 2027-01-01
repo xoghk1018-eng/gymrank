@@ -95,7 +95,7 @@ if (!ready) {
     },
     putAll(uid, S, card) {
       const b = F.writeBatch(fs);
-      b.set(d('users', uid), { logs: S.logs || {}, prof: S.prof || {}, gym: S.gym || { items: [] } });
+      b.set(d('users', uid), { logs: S.logs || {}, prof: S.prof || {}, gym: S.gym || { items: [] }, body: S.body || {} });
       b.set(d('cards', uid), card);
       return b.commit();
     },
@@ -110,6 +110,14 @@ if (!ready) {
       if (card) b.set(d('cards', uid), card);
       return b.commit();
     },
+    // 나의 기록: 숫자는 내 계정 문서(body.<날짜>), 사진은 나만 읽는 칸에 따로. img: undefined 그대로 / null 지움 / 글자 새 사진
+    saveBody(uid, day, rec, img) {
+      const b = F.writeBatch(fs), ref = d('users', uid, 'bodyPics', day);
+      b.update(d('users', uid), new F.FieldPath('body', day), rec === null ? F.deleteField() : rec);
+      if (img === null) b.delete(ref); else if (img) b.set(ref, { img, at: rec.pic });
+      return b.commit();
+    },
+    bodyPic: (uid, day) => F.getDoc(d('users', uid, 'bodyPics', day)).then(s => (s.exists() ? s.data().img : null)),
     // ---------- 친구 ----------
     // 내 친구 코드. 없으면 아무도 안 쓰는 코드를 하나 맡는다 (코드 문서와 내 계정 문서를 한 번에, 겹치면 새 코드로)
     async claimFriendCode(uid) {
