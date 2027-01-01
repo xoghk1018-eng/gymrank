@@ -1,7 +1,7 @@
 // 짐랭크 시즌 숫자 규칙 (화면 없음). 시즌은 하나이고, 체급 대신 일주일에 쉬는 날로 리그를 나눈다.
 // 고른 것은 gym.sea = { n: 시즌 번호, r: 쉬는 날, t: 끝나고 정해진 등수(0 = TOP 10 밖) }. 점수는 저장하지 않고 운동 기록에서 그때그때 센다.
 (function () {
-  const SEASON = { n: 1, from: '2027-01-04', to: '2027-01-31', lock: '2027-01-10' }; // lock: 이 날까지 쉬는 날을 바꿀 수 있음
+  const SEASON = { n: 1, from: '2027-01-04', to: '2027-01-31' };
   const DIVS = [
     { lg: 1, rest: 3, goal: 4, say: '이제 시작하는 사람' },
     { lg: 2, rest: 2, goal: 5, say: '꾸준히 하는 사람' },
@@ -21,7 +21,7 @@
 
   const clean = v => (v && typeof v === 'object' && v.n === SEASON.n && div(v.r) ? { n: v.n, r: v.r, ...(Number.isInteger(v.t) && v.t >= 0 && v.t <= TOP ? { t: v.t } : {}) } : null);
   const restOf = gym => (clean(gym && gym.sea) || { r: 0 }).r;
-  const canPick = (gym, today) => today <= SEASON.to && (!restOf(gym) || today <= SEASON.lock);
+  const canPick = (gym, today) => today <= SEASON.to && !restOf(gym); // 리그는 한 번 고르면 못 바꾼다
   const join = (gym, rest, today) => (div(rest) && canPick(gym, today) ? { ...gym, sea: { n: SEASON.n, r: rest } } : null);
 
   function score(dates, rest, today) {
