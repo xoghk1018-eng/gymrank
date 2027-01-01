@@ -357,15 +357,15 @@
   const drawOrder = items => items.slice().sort((a, b) => a.x + a.y - (b.x + b.y) || a.y - b.y);
 
   // ---------- 등급 ----------
-  // p 포인트, c 출석, r 3대÷체중을 모두 채우면 그 등급. id는 저장된 카드와 그림 파일(avatar-2.png 등)이 쓰는 번호라 바꾸지 않는다.
+  // p 포인트, c 출석, 둘을 모두 채우면 그 등급. id는 저장된 카드와 그림 파일(avatar-2.png 등)이 쓰는 번호라 바꾸지 않는다.
   // 1번(초급자)은 2026-12-20에 헬린이로 합쳐서 비어 있다.
   const RANKS = [
-    { id: 0, n: '헬린이', p: 0, c: 0, r: 0, col: '#2f9e44', fg: '#fff', kg: '10KG' },
-    { id: 2, n: '중급자', p: 600, c: 40, r: 3, col: '#1f4fd1', fg: '#fff', kg: '20KG' },
-    { id: 3, n: '상급자', p: 1500, c: 100, r: 4, col: '#d92b1b', fg: '#fff', kg: '25KG' },
-    { id: 4, n: '올라운더', p: 3000, c: 200, r: 5, col: '#1d1e22', fg: '#fff', kg: 'MAX' },
+    { id: 0, n: '헬린이', p: 0, c: 0, col: '#2f9e44', fg: '#fff', kg: '10KG' },
+    { id: 2, n: '중급자', p: 600, c: 40, col: '#1f4fd1', fg: '#fff', kg: '20KG' },
+    { id: 3, n: '상급자', p: 1500, c: 100, col: '#d92b1b', fg: '#fff', kg: '25KG' },
+    { id: 4, n: '올라운더', p: 3000, c: 200, col: '#1d1e22', fg: '#fff', kg: 'MAX' },
   ];
-  const rankOf = (pts, count, ratio) => RANKS.filter(t => pts >= t.p && count >= t.c && ratio >= t.r).at(-1).id;
+  const rankOf = (pts, count) => RANKS.filter(t => pts >= t.p && count >= t.c).at(-1).id;
   const rankInfo = id => RANKS.filter(t => t.id <= (id || 0)).at(-1) || RANKS[0];
   const emblem = id => `img/tier-${rankInfo(id).id}.webp`; // 등급 앰블럼 (blender/emblem 에서 구움)
   const nextRank = id => RANKS.find(t => t.id > id) || null;

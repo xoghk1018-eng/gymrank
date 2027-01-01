@@ -59,6 +59,31 @@
   // 시즌이 끝난 뒤 내 등수를 한 번 정해 둔다
   const placeOf = gym => (clean(gym && gym.sea) || {}).t;
   const award = (gym, place, today) => (today > SEASON.to && restOf(gym) && placeOf(gym) === undefined ? { ...gym, sea: { ...clean(gym.sea), t: place <= TOP ? place : 0 } } : null);
-  const SeasonLogic = { SEASON, DIVS, DAY, BONUS, CUPS, div, weeksOf, phase, shown, clean, restOf, canPick, join, score, board, top, ladder, RANK, cupOf, keys, keyOf, withKey, placeOf, award, TOP };
+  // 알림 창의 리그 소식. id 가 바뀌면 새 소식이다 (하루 운동할 때마다 바뀌면 안 된다)
+  // rank: ladder() 결과 {me, up} 또는 없음, was: 지난번에 본 내 등수
+  function news(gym, dates, today, rank, was) {
+    const r = restOf(gym), p = phase(today), k = 's' + SEASON.n, out = [], add = (id, icon, t, s, more) => out.push({ id: k + id, icon, t, s, ...more });
+    const name = r ? `${div(r).lg}번 리그` : '';
+    if (p.on === 'soon') add(p.left === 1 ? '-tomorrow' : '-soon', '🏆', `시즌 ${SEASON.n}이 ${p.left === 1 ? '내일' : `${p.left}일 뒤`} 시작해요`, r ? `${name}에 참가했어요` : '나에게 맞는 리그를 골라 보세요');
+    else if (p.on === 'now' && !r) add('-open', '🏆', `시즌 ${SEASON.n}이 시작됐어요`, '지금도 리그에 참가할 수 있어요');
+    else if (p.on === 'now') {
+      const s = score(dates, r, today), w = s.weeks[s.now], st = w.state === 'on' && !w.restLeft ? 'last' : w.state;
+      add(`-w${s.now + 1}-${st}`, st === 'done' ? '✅' : '📅', `${s.now + 1}주차 목표 ${Math.min(w.n, w.goal)}/${w.goal}일`,
+        { done: `목표 완료! +${BONUS}점을 받았어요`, miss: '목표는 놓쳤지만 운동하면 10점씩 받아요', last: '남은 날은 모두 운동해야 해요', on: `앞으로 ${w.restLeft}번 더 쉴 수 있어요` }[st]);
+      const me = rank && rank.me, up = rank && rank.up;
+      if (me && me.pts > 0) {
+        const gap = was ? was - me.place : 0;
+        add('-p' + me.place, '🏅', `${name} 내 순위 ${me.place}등`, gap ? `${Math.abs(gap)}계단 ${gap > 0 ? '올랐어요!' : '내려갔어요'}` : !up ? '지금 1등이에요!' : up.pts ? `바로 위 사람까지 ${up.pts}점` : '바로 위 사람과 점수가 같아요', { place: me.place });
+      }
+    } else if (r && shown(today)) {
+      const t = placeOf(gym);
+      if (t) add('-end' + t, '🏆', `${name} ${t}등!`, `${CUPS[cupOf(t)]} 트로피를 받았어요`);
+      else add(t === 0 ? '-end' : '-count', '🏁', `시즌 ${SEASON.n}이 끝났어요`, t === 0 ? '4주 동안 수고했어요!' : '순위를 세는 중이에요');
+    }
+    if (p.on === 'now' && p.left <= 3) add(p.left === 1 ? '-last' : '-near', '⏰', p.left === 1 ? '오늘이 시즌 마지막 날이에요' : `시즌이 ${p.left}일 남았어요`, '마지막까지 점수를 모아 보세요');
+    return out;
+  }
+  const unread = (list, seen) => list.filter(x => !seen.includes(x.id));
+  const SeasonLogic = { news, unread, SEASON, DIVS, DAY, BONUS, CUPS, div, weeksOf, phase, shown, clean, restOf, canPick, join, score, board, top, ladder, RANK, cupOf, keys, keyOf, withKey, placeOf, award, TOP };
   if (typeof module !== 'undefined' && module.exports) module.exports = SeasonLogic; else self.SeasonLogic = SeasonLogic;
 })();

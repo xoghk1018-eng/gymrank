@@ -57,7 +57,19 @@
   const fit = (w, h) => { const s = Math.min(1, SIDE / Math.max(w, h)); return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))]; };
   const picOk = t => typeof t === 'string' && t.length <= PIC_MAX && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(t);
 
-  const RecordLogic = { FIELDS, PIC_MAX, parse, normalize, dateOk, dates, ends, compare, chart, fit, picOk };
+  // 나란히 놓을 두 날짜 [전, 후]. side: 방금 바꾼 쪽. 기록이 하나면 한쪽은 null(사진을 넣을 빈 칸)
+  function pair(body, a, b, today, side) {
+    const all = dates(body), shot = all.filter(d => body[d].pic), from = shot.length > 1 ? shot : all, last = from[from.length - 1];
+    if (!all.includes(a)) a = null;
+    if (!all.includes(b)) b = null;
+    if (a && a === b) { if (side === 'a') b = null; else a = null; }
+    if (!a && !b) { if (all.length < 2) return !all.length || all[0] < today ? [all[0] || null, null] : [null, all[0]]; a = from[0]; b = last; }
+    const other = d => (from.length > 1 ? (from[0] !== d ? from[0] : last) : all.find(x => x !== d)) || null;
+    if (!b) b = last !== a ? last : other(a);
+    if (!a) a = other(b);
+    return a && b && a > b ? [b, a] : [a, b];
+  }
+  const RecordLogic = { pair, FIELDS, PIC_MAX, parse, normalize, dateOk, dates, ends, compare, chart, fit, picOk };
   if (typeof module !== 'undefined' && module.exports) module.exports = RecordLogic;
   else self.RecordLogic = RecordLogic;
 })();

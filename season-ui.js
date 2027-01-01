@@ -29,6 +29,7 @@
     try { n.list = await D.top(Z.keys(rest), Z.RANK); n.bad = false; D.keep(n.list); } catch (e) { n.bad = true; n.at = 0; }
     n.wait = false;
     if (visible()) drawRank();
+    drawNews();
   }
   // 받은 카드에 지금 내 기록을 끼운다 (순위는 이걸로 다시 센다)
   function cards(rest) {
@@ -51,7 +52,9 @@
   // 기록이 바뀔 때마다 (index.html의 render)
   function render() {
     if (!D) return;
-    settle(); if (visible()) { if (!got[tab]) load(tab); draw(); }
+    const r = Z.restOf(D.gym());
+    if (r && !got[r] && Z.phase(D.today()).on === 'now') load(r); // 알림에 쓸 내 순위 (켤 때 한 번)
+    settle(); drawNews(); if (visible()) { if (!got[tab]) load(tab); draw(); }
   }
   // 리그 화면을 열 때마다 (index.html의 showTab)
   function show() {
@@ -101,11 +104,30 @@
     }
     $('rankBody').innerHTML = h;
   }
+  // ---------- 알림 창의 리그 소식 (규칙은 season-logic.js news) ----------
+  const SEEN = 'gymrank-sea-seen'; // 이 기기에서 본 소식 {ids, place: 그때 내 등수}
+  let list = [], day = '', open = null; // open: 창을 연 순간 {ids: 그때까지 본 것, place}
+  const seen = () => { try { const v = JSON.parse(localStorage.getItem(SEEN)); return { ids: Array.isArray(v.ids) ? v.ids : [], place: +v.place || 0 }; } catch (e) { return { ids: [], place: 0 }; } };
+  function drawNews() {
+    if (!D) return;
+    const t = D.today(), r = Z.restOf(D.gym()), o = got[r], old = open || seen(), m = D.me();
+    day = t;
+    list = Z.news(D.gym(), D.dates(), t, r && canRank() && o && o.list ? Z.ladder(cards(r), r, t, m.uid) : null, old.place);
+    if (!open) return;
+    const fresh = Z.unread(list, old.ids);
+    D.$('notiSea').innerHTML = list.map(x => `<button class="ghost noti${fresh.includes(x) ? ' on' : ''}" type="button"><i aria-hidden="true">${x.icon}</i><span><b>${D.esc(x.t)}</b><small>${D.esc(x.s)}</small></span>${fresh.includes(x) ? '<em>새 소식</em>' : ''}</button>`).join('');
+    try { localStorage.setItem(SEEN, JSON.stringify({ ids: list.map(x => x.id), place: (list.find(x => x.place) || old).place })); } catch (e) { /* 저장 공간이 막혀 있으면 새 소식으로 다시 보일 뿐 */ }
+  }
+  function openNews() { open = seen(); const r = Z.restOf(D.gym()); if (r && Z.phase(D.today()).on === 'now') load(r); drawNews(); }
+  const closeNews = () => { open = null; drawNews(); };
+  // 아직 안 본 소식 수 (종의 빨간 숫자)
+  const unread = () => { if (!D) return 0; if (day !== D.today()) drawNews(); return open ? 0 : Z.unread(list, seen().ids).length; };
+
   async function go() {
     const r = pick; if (!r || !Z.canPick(D.gym(), D.today())) return;
     if (!await D.ask(`${lg(r)}로 참가할까요?\n일주일에 ${Z.div(r).goal}일 운동해요. 한 번 고르면 시즌이 끝날 때까지 못 바꿔요.`, '참가하기')) return;
     const g = Z.join(D.gym(), r, D.today()); if (!g) return;
     tab = r; delete got[r]; D.save(g); D.sound('level'); load(r); draw(); scrollTo(0, 0);
   }
-  self.SeasonUI = { mount, render, show };
+  self.SeasonUI = { mount, render, show, openNews, closeNews, unread };
 })();
