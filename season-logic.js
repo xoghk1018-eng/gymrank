@@ -7,7 +7,7 @@
     { lg: 2, rest: 2, goal: 5, say: '꾸준히 하는 사람' },
     { lg: 3, rest: 1, goal: 6, say: '거의 매일 하는 사람' },
   ];
-  const DAY = 10, BONUS = 20, TOP = 10, AFTER = 14; // 끝나고 결과를 보여 주는 날수
+  const DAY = 10, BONUS = 20, TOP = 10, RANK = 30, AFTER = 14; // 끝나고 결과를 보여 주는 날수
   const CUPS = { gold: '금', silver: '은', bronze: '동' };
   const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const ds = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -44,6 +44,12 @@
     return l.map(r => ({ ...r, place: l.findIndex(o => o.pts === r.pts && o.shots === r.shots) + 1 }));
   }
   const top = list => list.filter(r => r.place <= TOP && r.pts > 0);
+  // 리그 랭킹: list = 점수가 있는 RANK 등까지, all = 참가한 사람 모두, me = 내 줄, up = 바로 위 사람과의 차이
+  function ladder(cards, rest, today, uid) {
+    const all = board(cards, rest, today), list = all.filter(r => r.place <= RANK && r.pts > 0), me = all.find(r => r.uid === uid) || null;
+    const o = me && all.filter(r => r.place < me.place).at(-1);
+    return { all, list, me, up: o ? { pts: o.pts - me.pts, shots: o.pts === me.pts ? o.shots - me.shots : 0 } : null };
+  }
   const cupOf = place => (place === 1 ? 'gold' : place === 2 || place === 3 ? 'silver' : place >= 4 && place <= TOP ? 'bronze' : '');
   // 내 카드에 같이 저장하는 값 gym.sea.k: 서버에서 리그별 높은 점수만 뽑아 오는 데 쓴다 (순위는 받은 기록으로 다시 센다)
   const LG = 1e6;
@@ -53,6 +59,6 @@
   // 시즌이 끝난 뒤 내 등수를 한 번 정해 둔다
   const placeOf = gym => (clean(gym && gym.sea) || {}).t;
   const award = (gym, place, today) => (today > SEASON.to && restOf(gym) && placeOf(gym) === undefined ? { ...gym, sea: { ...clean(gym.sea), t: place <= TOP ? place : 0 } } : null);
-  const SeasonLogic = { SEASON, DIVS, DAY, BONUS, CUPS, div, weeksOf, phase, shown, clean, restOf, canPick, join, score, board, top, cupOf, keys, keyOf, withKey, placeOf, award, TOP };
+  const SeasonLogic = { SEASON, DIVS, DAY, BONUS, CUPS, div, weeksOf, phase, shown, clean, restOf, canPick, join, score, board, top, ladder, RANK, cupOf, keys, keyOf, withKey, placeOf, award, TOP };
   if (typeof module !== 'undefined' && module.exports) module.exports = SeasonLogic; else self.SeasonLogic = SeasonLogic;
 })();

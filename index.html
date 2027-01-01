@@ -434,6 +434,7 @@ button.press{transform:scale(.9);filter:brightness(.88);transition:transform .06
     </div>
     <button class="ghost" id="dayBtn" type="button" hidden><i aria-hidden="true">🎁</i><b>출석 보상</b><span id="dayBtnT"></span></button>
     <button class="card sea" id="seaBtn" type="button" hidden></button>
+    <button class="ghost rk-btn" id="rankBtn" type="button" hidden><img src="img/trophy.webp" alt=""><b>리그 랭킹</b><span>TOP 30</span></button>
     <div class="card">
       <h2>오늘 운동 인증</h2>
       <button class="ghost ph-btn" id="photoBtn" type="button">📸 헬스장 찍고 출석 +10P</button>
@@ -1004,7 +1005,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 .sea{display:block;width:100%;text-align:left;color:var(--ink);font:inherit}.sea[hidden]{display:none}
 [data-lg="1"]{--lg:url(img/league-1.webp)}[data-lg="2"]{--lg:url(img/league-2.webp)}[data-lg="3"]{--lg:url(img/league-3.webp)}
 .sea[data-lg]{background:linear-gradient(180deg,rgba(14,14,18,.5),rgba(14,14,18,.84) 62%),var(--lg) 50% 40%/cover;text-shadow:0 1px 3px #000}.sea[data-lg] .sea-cta{text-shadow:none}.sea[data-lg] :is(.sea-h i,.sea-s,.sea-w){color:#d6d1cb}.sea[data-lg] .sea-w i{background:rgba(14,14,18,.5)}.sea[data-lg] .sea-w .did i{background:linear-gradient(135deg,var(--blue),var(--violet));text-shadow:none}
-#seaDlg::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:230px;background:linear-gradient(0deg,#17171b,rgba(23,23,27,.35) 55%,rgba(23,23,27,.1)),var(--lg) 50% 45%/cover}#seaDlg>h2{margin-top:92px;text-shadow:0 2px 8px #000}#seaDlg>.lead{color:#ddd8d2;text-shadow:0 1px 4px #000}
+:is(#seaDlg,#rankDlg)::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:230px;background:linear-gradient(0deg,#17171b,rgba(23,23,27,.35) 55%,rgba(23,23,27,.1)),var(--lg) 50% 45%/cover}:is(#seaDlg,#rankDlg)>h2{margin-top:92px;text-shadow:0 2px 8px #000}:is(#seaDlg,#rankDlg)>.lead{color:#ddd8d2;text-shadow:0 1px 4px #000}
 .sea-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sea-h b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px}.sea-h span{color:var(--blue);font-weight:700}.sea-h i{margin-left:auto;font-style:normal;font-size:14px;color:var(--mute)}
 .sea-t{display:block;margin-top:8px;font-size:15px;word-break:keep-all}.sea-cta{display:block;margin-top:12px;padding:13px;border-radius:14px;text-align:center;font-weight:700;color:var(--onb);background:linear-gradient(135deg,var(--blue),var(--violet))}
 .sea-s{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--mute)}.sea-s b{color:var(--ink);font-size:16px}
@@ -1012,12 +1013,20 @@ html:has(#lookDlg[open]){overflow:hidden}
 .sea-w i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;border:1.5px solid var(--line);font-style:normal;font-size:12px}
 .sea-w .did i{border:0;background:linear-gradient(135deg,var(--blue),var(--violet));color:var(--onb);font-size:16px;font-weight:700}.sea-w .rest i{border-style:dashed}.sea-w .now{color:var(--ink);font-weight:700}.sea-w .now i{border-color:var(--blue)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#seaDlg h3{margin:18px 0 8px;font-size:17px}#seaPick{display:grid;gap:8px}#seaPick[hidden]{display:none}#seaPick h3{margin-bottom:0}
+:is(#seaDlg,#rankDlg) h3{margin:18px 0 8px;font-size:17px}#seaPick{display:grid;gap:8px}#seaPick[hidden]{display:none}#seaPick h3{margin-bottom:0}
 #seaPick button{display:grid;align-content:end;gap:2px;min-height:112px;padding:12px 16px;border:1.5px solid var(--line);border-radius:16px;background:linear-gradient(0deg,rgba(10,10,13,.9) 8%,rgba(10,10,13,.5) 52%,rgba(10,10,13,0)),var(--lg) 50% 62%/cover;text-shadow:0 1px 3px #000;color:var(--ink);text-align:left}#seaPick button b{font-size:18px}#seaPick button span{font-size:14px;color:#ddd8d2}#seaPick button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1.5px var(--blue)}
 .sea-4{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0;padding:0;text-align:center}.sea-4 li{display:grid;padding:9px 2px;border:1px solid var(--line);border-radius:12px;font-size:14px}.sea-4 em{font-style:normal;font-size:13px;color:var(--mute)}.sea-4 .s-done{border-color:var(--blue)}.sea-4 .s-done em{color:var(--blue);font-weight:700}.sea-4 .s-wait{opacity:.7}
 .sea-cups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.sea-cups div{display:grid;justify-items:center}.sea-cups span{font-size:13px;color:var(--mute)}.sea-cup{display:block;width:84px;height:auto}.sea-won{text-align:center}.sea-won .sea-cup{width:190px;margin:6px auto 0}.sea-won b{display:block;font-size:20px;word-break:keep-all}
 .sea-cup.gold{filter:brightness(1.25) saturate(1.1)}.sea-cup.silver{filter:grayscale(1) brightness(1.35)}.sea-cup.bronze{filter:hue-rotate(-16deg) saturate(.75) brightness(.8)}
-#seaTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#seaTabs button{min-height:48px;border:1px solid var(--line);border-radius:12px;text-shadow:0 1px 3px #000;background:linear-gradient(rgba(14,14,18,.58),rgba(14,14,18,.58)),var(--lg) 50% 55%/cover;color:var(--ink);font-size:15px}#seaTabs button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);font-weight:700}#seaDlg .hint{margin:6px 0 8px}#seaDlg h3+.hint{margin-top:-4px}#seaDlg .gp-row.sea-my{border-color:var(--blue)}#seaDlg .gp-row b{min-width:0;overflow-wrap:anywhere}#seaDlg .gp-md img{display:block;width:26px;height:auto}
+#rkTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#rkTabs button{min-height:48px;border:1px solid var(--line);border-radius:12px;text-shadow:0 1px 3px #000;background:linear-gradient(rgba(14,14,18,.58),rgba(14,14,18,.58)),var(--lg) 50% 55%/cover;color:var(--ink);font-size:15px}#rkTabs button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);font-weight:700}:is(#seaDlg,#rankDlg) .hint{margin:6px 0 8px}#seaDlg h3+.hint{margin-top:-4px}#rankDlg .gp-row.sea-my{border-color:var(--blue)}#rankDlg .gp-row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rankDlg .gp-md img{display:block;width:26px;height:auto}
+/* 리그 랭킹 창: 1~3등 시상대 */
+.rk-btn{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;text-align:left}.rk-btn[hidden]{display:none}.rk-btn img{width:30px;height:auto}.rk-btn span{margin-left:auto;color:var(--mute);font-size:14px}
+#rkTabs{margin-top:16px}#rkTabs small{display:block;font-size:13px;font-weight:400}
+.rk-me{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:10px 0 0;padding:12px 16px;border:1px solid var(--blue);border-radius:16px;background:var(--glass2)}.rk-me em{font-style:normal;font-weight:800;color:var(--blue)}.rk-me span{grid-column:1/-1;font-size:14px;color:var(--mute);word-break:keep-all}
+.rk-pod{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;margin:16px 0 10px;padding:0}.rk-1{grid-area:1/2}.rk-2{grid-area:1/1}.rk-3{grid-area:1/3}
+.rk-pod button{display:grid;justify-items:center;align-content:start;gap:3px;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit}.rk-pod b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-pod span{font-size:14px;color:var(--mute)}
+.rk-pod .face{width:56px;height:56px}.rk-1 .face{width:74px;height:74px;border:2px solid #f5b942}.rk-pod .sea-my b{color:var(--blue)}
+.rk-pod i{display:grid;justify-items:center;align-content:start;width:100%;min-height:92px;margin-top:4px;padding:8px 0;border-radius:14px 14px 0 0;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.02));font-style:normal;font-weight:800}.rk-1 i{min-height:124px;background:linear-gradient(180deg,rgba(245,185,66,.34),rgba(245,185,66,.03))}.rk-3 i{min-height:76px}.rk-pod .sea-cup{width:52px}.rk-1 .sea-cup{width:76px}.rk-3 .sea-cup{width:42px}
 .gp-rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #onBar{position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(448px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border:1px solid #4ade80;border-radius:18px;background:#0d1b33f5;color:#fff;box-shadow:0 10px 30px #0008}
 #onBar[hidden]{display:none}
@@ -1173,9 +1182,16 @@ html:has(#lookDlg[open]){overflow:hidden}
   <button class="go" type="button" id="seaGo"></button>
   <p class="hint" id="seaLock" role="status"></p>
   <div id="seaCups"></div>
-  <div id="seaRank"></div>
+  <button class="ghost" type="button" data-sea="rank" style="width:100%;margin-top:12px">리그 랭킹 보기</button>
   <p class="hint" id="seaHow"></p>
   <button class="ghost" type="button" id="seaX" style="width:100%;margin-top:12px">닫기</button>
+</dialog>
+<dialog id="rankDlg" class="cmDlg" aria-labelledby="rkT">
+  <h2 id="rkT">리그 랭킹</h2>
+  <p class="lead" id="rankLead"></p>
+  <div id="rkTabs" role="group" aria-label="리그"></div>
+  <div id="rankBody" role="status"></div>
+  <button class="ghost" type="button" id="rankX" style="width:100%;margin-top:12px">닫기</button>
 </dialog>
 <dialog id="whoDlg" class="cmDlg" aria-labelledby="whoTitle"><div id="whoBody"></div></dialog>
 <dialog id="setDlg" class="cmDlg" aria-labelledby="setTitle">
@@ -1340,7 +1356,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20270102-005906'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20270102-014844'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1372,38 +1388,38 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20270102-005906"></script>
-<script src="season-logic.js?v=20270102-005906"></script>
-<script src="gym-logic.js?v=20270102-005906"></script>
-<script src="gym-room.js?v=20270102-005906"></script>
-<script src="gym-life.js?v=20270102-005906"></script>
-<script src="gym-coach.js?v=20270102-005906"></script>
-<script src="tour.js?v=20270102-005906"></script>
-<script src="gym-bgm.js?v=20270102-005906"></script>
-<script src="gym-sync.js?v=20270102-005906"></script>
-<script src="gym-world.js?v=20270102-005906"></script>
-<script src="profile-logic.js?v=20270102-005906"></script>
-<script src="community-logic.js?v=20270102-005906"></script>
-<script src="community-ui.js?v=20270102-005906"></script>
-<script src="board-ui.js?v=20270102-005906"></script>
-<script src="photo-logic.js?v=20270102-005906"></script>
-<script src="settings-logic.js?v=20270102-005906"></script>
-<script src="room-chat.js?v=20270102-005906"></script>
-<script src="who-card.js?v=20270102-005906"></script>
-<script src="picker.js?v=20270102-005906"></script>
-<script src="online-logic.js?v=20270102-005906"></script>
-<script src="online.js?v=20270102-005906"></script>
-<script src="push.js?v=20270102-005906"></script>
-<script src="mini-logic.js?v=20270102-005906"></script>
-<script src="mini-game.js?v=20270102-005906"></script>
-<script src="grow-ui.js?v=20270102-005906"></script>
-<script src="season-ui.js?v=20270102-005906"></script>
-<script src="admin-ui.js?v=20270102-005906"></script>
-<script src="news.js?v=20270102-005906"></script>
-<script src="photo-ui.js?v=20270102-005906"></script>
-<script src="firebase-config.js?v=20270102-005906"></script>
-<script type="module" src="char3d.js?v=20270102-005906"></script>
-<script type="module" src="cloud.js?v=20270102-005906"></script>
+<script src="level-quest.js?v=20270102-014844"></script>
+<script src="season-logic.js?v=20270102-014844"></script>
+<script src="gym-logic.js?v=20270102-014844"></script>
+<script src="gym-room.js?v=20270102-014844"></script>
+<script src="gym-life.js?v=20270102-014844"></script>
+<script src="gym-coach.js?v=20270102-014844"></script>
+<script src="tour.js?v=20270102-014844"></script>
+<script src="gym-bgm.js?v=20270102-014844"></script>
+<script src="gym-sync.js?v=20270102-014844"></script>
+<script src="gym-world.js?v=20270102-014844"></script>
+<script src="profile-logic.js?v=20270102-014844"></script>
+<script src="community-logic.js?v=20270102-014844"></script>
+<script src="community-ui.js?v=20270102-014844"></script>
+<script src="board-ui.js?v=20270102-014844"></script>
+<script src="photo-logic.js?v=20270102-014844"></script>
+<script src="settings-logic.js?v=20270102-014844"></script>
+<script src="room-chat.js?v=20270102-014844"></script>
+<script src="who-card.js?v=20270102-014844"></script>
+<script src="picker.js?v=20270102-014844"></script>
+<script src="online-logic.js?v=20270102-014844"></script>
+<script src="online.js?v=20270102-014844"></script>
+<script src="push.js?v=20270102-014844"></script>
+<script src="mini-logic.js?v=20270102-014844"></script>
+<script src="mini-game.js?v=20270102-014844"></script>
+<script src="grow-ui.js?v=20270102-014844"></script>
+<script src="season-ui.js?v=20270102-014844"></script>
+<script src="admin-ui.js?v=20270102-014844"></script>
+<script src="news.js?v=20270102-014844"></script>
+<script src="photo-ui.js?v=20270102-014844"></script>
+<script src="firebase-config.js?v=20270102-014844"></script>
+<script type="module" src="char3d.js?v=20270102-014844"></script>
+<script type="module" src="cloud.js?v=20270102-014844"></script>
 <script>
 {
 const PH=self.PhotoLogic;
