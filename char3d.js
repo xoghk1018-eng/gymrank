@@ -841,6 +841,8 @@ const GEAR = [ // 나무(돌 원판), 무쇠, 스틸, 카본, 최신식
   ['#1b1c21', '#e0262b', '#dfe3ea', 1, 0, '#17181c', '#d11f2a'], ['#19c8ff', '#9a6bff', '#bfe9ff', 0.6, 0.3, '#eef3fb', '#2b3a66'],
 ];
 const PLATES = { bench: '#2f9e44', squat: '#1f4fd1', deadlift: '#d92b1b', shoulder: '#2f9e44', legpress: '#2f9e44' };
+// 로딩 화면: 배경 img/hall.webp 를 구운 카메라 (docs/design/upgrade/title_scene.py 의 HALL 과 같아야 발이 바닥에 붙는다)
+const HALL = { yaw: 0.86, pitch: 0.06, dist: 9.7, z: 0.95 };
 function createView(canvas, mode = 'orbit') {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: mode === 'snap' });
   renderer.setClearColor(0x000000, 0);
@@ -859,6 +861,11 @@ function createView(canvas, mode = 'orbit') {
   key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   scene.add(key); scene.add(key.target); let lit = '';
   const rim = new DirectionalLight(0xdfe8ff, 1.2); rim.position.copy(b2t(4, 6, 4)); scene.add(rim);
+  const hall = mode === 'splash';
+  if (hall) { // 어두운 체육관의 따뜻한 조명: 양옆 주황 등이 몸 가장자리를 비춘다
+    const side = new DirectionalLight(0xff8a30, 3.4); side.position.copy(b2t(-7, 6, 3)); scene.add(side);
+    key.color.set(0xffdcb0); rim.color.set(0xff9a45); sky.color.set(0xffd2a0); sky.groundColor.set(0x20140c);
+  }
   let ch = new Mascot(mode === 'iso');
   const cast = [ch]; // 화면 하나로 여러 사람을 번갈아 그릴 때 (who)
   if (mode === 'iso' && !SHAPES) import('./gear-shapes.js' + new URL(import.meta.url).search).then(m => { SHAPES = m.default; }).catch(() => { /* 없으면 가리지 않을 뿐 */ });
@@ -900,10 +907,9 @@ function createView(canvas, mode = 'orbit') {
     camera.up.copy(b2t(-s45 * c60, s45 * c60, s60));
     camera.lookAt(0, 0, 0);
   } else if (mode === 'splash') {
-    camera = new OrthographicCamera(-2.4, 2.4, 2.4, -2.4, 0.1, 100);
-    const az = 32 * Math.PI / 180, el = 16 * Math.PI / 180, tg = b2t(0, 0, 1.75);
-    camera.position.copy(tg).add(b2t(20 * Math.cos(el) * Math.sin(az), -20 * Math.cos(el) * Math.cos(az), 20 * Math.sin(el)));
-    camera.lookAt(tg);
+    // 배경 그림 900x1950 의 카메라와 같고, 그중 위에서 300 부터 1120 만큼만 그린다 (index.html #spMan 자리)
+    camera = new PerspectiveCamera(30, 900 / 1950, 0.1, 100); camera.setViewOffset(900, 1950, 0, 300, 900, 1120);
+    Object.assign(orbit, { yaw: HALL.yaw, pitch: HALL.pitch, dist: HALL.dist }); orbit.target.z = HALL.z;
   } else {
     camera = new PerspectiveCamera(mode === 'snap' ? 22 : 30, 1, 0.1, 100);
   }
@@ -915,7 +921,7 @@ function createView(canvas, mode = 'orbit') {
   }
   function size(w, h, dpr = Math.min(3, self.devicePixelRatio || 1)) {
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
-    if (camera.isPerspectiveCamera) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    if (camera.isPerspectiveCamera && !hall) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
   }
   return {
     char: ch, orbit, renderer,
@@ -943,7 +949,8 @@ function createView(canvas, mode = 'orbit') {
       const real = !!ch.human && !ch.oldOn; // 진짜 사람 모습은 그늘이 있어야 얼굴이 또렷하다
       renderer.toneMapping = real ? 6 : ACESFilmicToneMapping; renderer.toneMappingExposure = real ? 1.12 : 1.08; // 6 = AgX: 사진처럼 차분한 색
       sky.intensity = real ? 0.34 : 0.9; key.intensity = real ? 4 : 2.1; rim.intensity = real ? 2.6 : 1.2; scene.environmentIntensity = real ? 0.28 : 0.55;
-      if (shade) { shade[0].opacity = real ? 0.17 : 0.2; shade[1].visible = !real; shade[2].visible = real; }
+      if (hall) { sky.intensity = 0.22; key.intensity = 2.8; rim.intensity = 5; scene.environmentIntensity = 0.14; ch.human?.group.traverse(o => { if (o.userData.line) o.visible = false; }); } // 어두운 배경에서는 바깥선이 하얗게 떠 보인다
+      if (shade) { shade[0].opacity = hall ? 0.5 : real ? 0.17 : 0.2; shade[1].visible = !real; shade[2].visible = real; }
       if (real) { // 조명 자리와 그림자 범위 (human3d.js studioLight)
         const l = ch.human.light(mode, orbit), id = JSON.stringify(l), at = b2t(...l.at);
         if (id !== lit) {

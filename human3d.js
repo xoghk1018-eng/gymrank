@@ -503,8 +503,9 @@ const SKIN = { m: '#e3b796', f: '#efcdb6' };       // 피부 그림의 평균색
 // 사진관 조명 (2026-12-22): 주 조명은 보는 사람 왼쪽 옆 위에서, 테두리 빛은 오른쪽 뒤에서. 그늘이 또렷해야 얼굴·옷이 입체로 보인다.
 // 돌려 볼 때도 빛이 카메라를 따라와서 얼굴이 늘 잘 보인다. 좌표는 블렌더식(z가 위). half = 그림자를 그리는 범위(좁을수록 촘촘)
 export function studioLight(mode, orbit) {
-  const iso = mode === 'iso' || mode === 'splash', view = iso ? Math.PI / 4 : orbit.yaw, near = !iso && orbit.dist < 3;
+  const iso = mode === 'iso', view = iso ? Math.PI / 4 : orbit.yaw, near = !iso && orbit.dist < 3;
   const dir = (a, e) => [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)], t = orbit.target;
+  if (mode === 'splash') return { key: dir(view - 0.55, 1.05), rim: dir(view + 2.5, 0.45), at: [0, 0, 1.2], half: 2.3, bias: 0.012 }; // 로딩 배경(img/hall.webp)의 천장 빛 자리
   return { key: dir(view - (iso ? 1.2 : 0.95), iso ? 0.85 : 0.7), rim: dir(view + 2.45, 0.5), at: iso ? [0, 0, 0.8] : near ? [t.x, t.y, t.z] : [0, 0, 1.2], half: iso ? 2.4 : near ? Math.max(0.7, orbit.dist * 0.42) : 2.3, bias: near ? 0.004 : 0.012 };
 }
 // ---------- 안경테 (2026-12-24): 바깥선과 안선 사이를 두툼한 판으로. 점은 [바깥쪽+, 위+], 미터 ----------

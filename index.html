@@ -43,31 +43,55 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 
 <!-- ---------- 로딩 화면 ---------- -->
 <style>
-#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(80% 45% at 50% 38%,#5a3614 0%,transparent 75%),linear-gradient(#17161b,#0a0a0d);color:#fff;transition:opacity .35s}
+/* 첫 화면(#spTitle) → 누르면 .sp-go → 로딩(#spLoad). 그림은 docs/design/upgrade/title_scene.py 로 구움 */
+#splash{position:fixed;inset:0;z-index:50;background:#070504;color:#f3e7d6;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
-.sp-in{display:grid;justify-items:center;gap:6px;width:min(300px,80vw)}
-.sp-sprite{width:200px;height:200px;background-size:1600px 200px;background-repeat:no-repeat;filter:drop-shadow(0 14px 16px rgba(10,20,80,.35))}
-.sp-sprite canvas{width:200px;height:200px;display:block}
-#spPct{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:44px;line-height:1;margin-top:4px}
-.sp-bar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
-.sp-bar i{display:block;height:100%;width:0;border-radius:6px;background:#fff}
-#spMsg{margin:4px 0 0;font-size:15px;opacity:.9}
-#spNews{width:100%;margin-top:18px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.sp-in{--w:min(100vw,72vh);position:absolute;inset:0;margin:0 auto;width:var(--w);overflow:hidden}
+@supports (height:1dvh){.sp-in{--w:min(100vw,72dvh)}}
+@media (min-aspect-ratio:3/4){.sp-in{-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}}
+#spTitle{position:absolute;inset:0;z-index:2;width:100%;padding:0;border:0;background:#070504;color:inherit;transition:opacity .4s .5s,visibility 0s .9s}
+#spTitle:focus-visible{outline-offset:-6px}
+#splash.sp-go #spTitle{opacity:0;visibility:hidden;pointer-events:none}
+.sp-cam,.sp-cam img,#spDust{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp-cam{transform-origin:50% 58%;animation:spPush 14s ease-out both}@keyframes spPush{from{transform:scale(1.09)}to{transform:none}}
+.sp-cam img:first-child{filter:brightness(.28) saturate(.7)}
+.sp-cam img:last-child{animation:spLit 2.2s linear both}@keyframes spLit{0%{opacity:.05}8%{opacity:.5}11%{opacity:.1}20%{opacity:.75}24%{opacity:.35}45%,100%{opacity:1}}
+#splash.sp-go .sp-cam{animation:none;transform:scale(3.1);transform-origin:79% 59%;transition:transform .85s cubic-bezier(.6,0,.85,.35)}
+.sp-shade{position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,rgba(5,4,3,.86))}
+.sp-tap{position:absolute;left:0;right:0;bottom:calc(8% + env(safe-area-inset-bottom));font:400 22px/1.3 "Black Han Sans",sans-serif;text-align:center;animation:spTap 2.6s 1.6s ease-in-out infinite both}@keyframes spTap{0%,100%{opacity:.45}50%{opacity:1}}
+#splash.sp-go .sp-tap{animation:none;opacity:0}
+#spLoad{position:absolute;inset:0;visibility:hidden}#splash.sp-go #spLoad{visibility:visible}
+/* 배경과 캐릭터는 같은 카메라로 그려서 늘 함께 움직여야 발이 바닥에 붙는다 (char3d.js HALL) */
+.sp-scene{position:absolute;left:50%;top:50%;height:max(100%,calc(var(--w)*2.16667));aspect-ratio:900/1950;transform:translate(-50%,-50%)}
+#splash.sp-go .sp-scene{animation:spNear 9s ease-out both}@keyframes spNear{from{transform:translate(-50%,-50%) scale(1.07)}to{transform:translate(-50%,-50%)}}
+.sp-scene>img{position:absolute;inset:0;width:100%;height:100%}
+#spMan{position:absolute;left:0;top:15.385%;width:100%;height:57.436%}#spMan>*{position:absolute;inset:0;width:100%;height:100%;animation:spIn .35s both}@keyframes spIn{from{opacity:0}}
+.sp-info{position:absolute;left:28px;right:28px;bottom:calc(6% + env(safe-area-inset-bottom));word-break:keep-all}
+#spPct{display:block;font:400 76px/.9 "Black Han Sans",sans-serif}#spPct small{font-size:32px;margin-left:3px;color:#ffb56b}
+#spMsg{margin:12px 0 0;font-size:16px;color:#dccdb9}
+.sp-bar{height:4px;margin-top:14px;border-radius:2px;background:rgba(255,225,190,.2)}
+.sp-bar i{display:block;height:100%;width:0;border-radius:2px;background:#ffb56b}
+#spNews{margin-bottom:20px;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 #spNews b{font-size:17px;color:var(--violet)}
-#spNews ul{margin:8px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.6;word-break:keep-all}
-#spNews small{display:block;margin-top:8px;font-size:13px;opacity:.8;text-align:center}
-.sp-logo{position:absolute;top:calc(24px + env(safe-area-inset-top));font-family:"Black Han Sans",sans-serif;font-size:22px;letter-spacing:1px;opacity:.9}
+#spNews ul{margin:6px 0 0;padding:0;list-style:none;font-size:15px;line-height:1.55}
+#spNews small{display:block;margin-top:6px;font-size:13px;color:#dccdb9}
+.sp-in.news #spPct{font-size:44px}.sp-in.news #spPct small{font-size:22px}.sp-in.news .sp-shade{height:62%}
 </style>
-<div id="splash" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <div class="sp-logo">GYMRANK</div>
+<div id="splash">
   <div class="sp-in">
-    <div class="sp-sprite" id="spSprite"></div>
-    <b id="spPct">0%</b>
-    <div class="sp-bar"><i id="spBar"></i></div>
-    <p id="spMsg">운동 준비 중…</p>
-    <div id="spNews" role="status" hidden><b>💡 업데이트됐어요</b><ul></ul><small>화면을 누르면 바로 시작해요</small></div>
+    <div id="spLoad">
+      <div class="sp-scene"><img src="img/hall.webp" alt=""><div id="spMan"></div></div><div class="sp-shade"></div>
+      <div class="sp-info">
+        <div id="spNews" role="status" hidden><b>💡 업데이트됐어요</b><ul></ul><small>화면을 누르면 바로 시작해요</small></div>
+        <b id="spPct">0<small>%</small></b>
+        <p id="spMsg">운동 준비 중…</p>
+        <div class="sp-bar" id="spProg" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div>
+      </div>
+    </div>
+    <button type="button" id="spTitle" aria-label="짐랭크 시작하기" onclick="event.stopPropagation();document.getElementById('splash').classList.add('sp-go')"><span class="sp-cam"><img src="img/title.webp" alt=""><img src="img/title.webp" alt=""></span><canvas id="spDust"></canvas><span class="sp-shade"></span><span class="sp-tap">화면을 터치해 주세요</span></button>
   </div>
 </div>
+<script>if(location.hash==='#gym')document.getElementById('splash').classList.add('sp-go')/* 방문 알림으로 들어오면 첫 화면을 건너뛴다 */</script>
 
 <!-- ---------- 앱 ---------- -->
 <style>
@@ -1278,7 +1302,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20261229-030709'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20270101-220752'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1292,14 +1316,14 @@ self.checkVersion=async()=>{
   let v;try{v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v}catch(_){return} // 인터넷이 없으면 그냥 씀
   if(!v||v<=APP_VERSION||self.rescuing)return;
   let tried=v;try{tried=sessionStorage.getItem('gymrank-fresh');sessionStorage.setItem('gymrank-fresh',v)}catch(_){}
-  if(document.getElementById('splash')&&tried!==v){self.rescuing=true;document.getElementById('spMsg').textContent='새 버전으로 바꾸는 중…';return freshen()}
+  if(document.getElementById('splash')&&tried!==v){self.rescuing=true;document.getElementById('splash').classList.add('sp-go');document.getElementById('spMsg').textContent='새 버전으로 바꾸는 중…';return freshen()}
   const b=document.createElement('button');b.id='newVer';b.type='button';b.textContent='✨ 새 버전이 나왔어요 · 눌러서 바꾸기';
   b.style.cssText='position:fixed;left:50%;translate:-50% 0;bottom:calc(96px + env(safe-area-inset-bottom));z-index:45;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#ff932e;color:#1d0f00;font:inherit;font-weight:700;font-size:15px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)';
   b.onclick=()=>{self.rescuing=true;b.disabled=true;b.textContent='바꾸는 중…';freshen()};document.body.append(b);
 };
 checkVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
 addEventListener('error',async e=>{
-  if(self.booted||self.rescuing||!e.message)return;self.rescuing=true;
+  if(self.booted||self.rescuing||!e.message)return;self.rescuing=true;document.getElementById('splash')?.classList.add('sp-go'); // 첫 화면이 안내를 가리지 않게
   // 오래된 기기(iOS 15.4 전, 오래된 크롬)는 앱이 쓰는 기능이 없어서 다시 받아도 못 켠다: 업데이트하라고 알려 줌
   if(![].at||!self.HTMLDialogElement){document.getElementById('spMsg').textContent='기기가 오래된 버전이라 앱을 켤 수 없어요. 아이폰·아이패드는 설정 → 일반 → 소프트웨어 업데이트, 안드로이드는 크롬을 업데이트한 뒤 다시 열어 주세요. 기록은 그대로 있어요.';return}
   const go=freshen;
@@ -1310,36 +1334,36 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20261229-030709"></script>
-<script src="gym-logic.js?v=20261229-030709"></script>
-<script src="gym-room.js?v=20261229-030709"></script>
-<script src="gym-life.js?v=20261229-030709"></script>
-<script src="gym-coach.js?v=20261229-030709"></script>
-<script src="tour.js?v=20261229-030709"></script>
-<script src="gym-bgm.js?v=20261229-030709"></script>
-<script src="gym-sync.js?v=20261229-030709"></script>
-<script src="gym-world.js?v=20261229-030709"></script>
-<script src="profile-logic.js?v=20261229-030709"></script>
-<script src="community-logic.js?v=20261229-030709"></script>
-<script src="community-ui.js?v=20261229-030709"></script>
-<script src="board-ui.js?v=20261229-030709"></script>
-<script src="photo-logic.js?v=20261229-030709"></script>
-<script src="settings-logic.js?v=20261229-030709"></script>
-<script src="room-chat.js?v=20261229-030709"></script>
-<script src="who-card.js?v=20261229-030709"></script>
-<script src="picker.js?v=20261229-030709"></script>
-<script src="online-logic.js?v=20261229-030709"></script>
-<script src="online.js?v=20261229-030709"></script>
-<script src="push.js?v=20261229-030709"></script>
-<script src="mini-logic.js?v=20261229-030709"></script>
-<script src="mini-game.js?v=20261229-030709"></script>
-<script src="grow-ui.js?v=20261229-030709"></script>
-<script src="admin-ui.js?v=20261229-030709"></script>
-<script src="news.js?v=20261229-030709"></script>
-<script src="photo-ui.js?v=20261229-030709"></script>
-<script src="firebase-config.js?v=20261229-030709"></script>
-<script type="module" src="char3d.js?v=20261229-030709"></script>
-<script type="module" src="cloud.js?v=20261229-030709"></script>
+<script src="level-quest.js?v=20270101-220752"></script>
+<script src="gym-logic.js?v=20270101-220752"></script>
+<script src="gym-room.js?v=20270101-220752"></script>
+<script src="gym-life.js?v=20270101-220752"></script>
+<script src="gym-coach.js?v=20270101-220752"></script>
+<script src="tour.js?v=20270101-220752"></script>
+<script src="gym-bgm.js?v=20270101-220752"></script>
+<script src="gym-sync.js?v=20270101-220752"></script>
+<script src="gym-world.js?v=20270101-220752"></script>
+<script src="profile-logic.js?v=20270101-220752"></script>
+<script src="community-logic.js?v=20270101-220752"></script>
+<script src="community-ui.js?v=20270101-220752"></script>
+<script src="board-ui.js?v=20270101-220752"></script>
+<script src="photo-logic.js?v=20270101-220752"></script>
+<script src="settings-logic.js?v=20270101-220752"></script>
+<script src="room-chat.js?v=20270101-220752"></script>
+<script src="who-card.js?v=20270101-220752"></script>
+<script src="picker.js?v=20270101-220752"></script>
+<script src="online-logic.js?v=20270101-220752"></script>
+<script src="online.js?v=20270101-220752"></script>
+<script src="push.js?v=20270101-220752"></script>
+<script src="mini-logic.js?v=20270101-220752"></script>
+<script src="mini-game.js?v=20270101-220752"></script>
+<script src="grow-ui.js?v=20270101-220752"></script>
+<script src="admin-ui.js?v=20270101-220752"></script>
+<script src="news.js?v=20270101-220752"></script>
+<script src="photo-ui.js?v=20270101-220752"></script>
+<script src="firebase-config.js?v=20270101-220752"></script>
+<script type="module" src="char3d.js?v=20270101-220752"></script>
+<script type="module" src="cloud.js?v=20270101-220752"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1372,40 +1396,46 @@ function stats(){
   return{dates,pts,per,streak,week,total,ratio,cur,count:dates.length};
 }
 
-// ---------- 로딩 화면: 원판 마스코트가 랜덤 운동 + 불러온 만큼 퍼센트 ----------
-const EX=[['bench','벤치프레스'],['deadlift','데드리프트'],['squat','스쿼트'],['pullup','턱걸이'],['curl','덤벨 컬']];
+// ---------- 첫 화면과 로딩: 화면을 누르면 내 캐릭터가 체육관에서 운동하고, 불러온 만큼 퍼센트가 찬다 ----------
+const EX=[['deadlift','데드리프트'],['squat','스쿼트'],['curl','덤벨 컬']];
 function splash(done){
-  const sp=$('splash'),cur=stats().cur,[ex,name]=EX[Math.floor(Math.random()*EX.length)];
-  $('spSprite').style.backgroundImage=`url(img/load-${ex}-${cur}.png)`;
-  $('spMsg').textContent=`${name} 하는 중…`;
-  const urls=['floor','floor2','emoji-dumbbell','emoji-scale',`load-${ex}-${cur}`].map(n=>`img/${n}.png`).concat(G.inCat('chest').map(i=>`img/rot/${i.kind}-1-0.webp`));
-  const total=urls.length+1;let got=0,shown=0;const t0=performance.now();
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let MIN=reduce?400:1800;
+  const sp=$('splash'),cur=stats().cur,[ex,name]=EX[Math.floor(Math.random()*EX.length)],going=()=>sp.classList.contains('sp-go');
+  if(!self.rescuing)$('spMsg').textContent=`${name} 하는 중…`;
+  // 첫 화면을 보는 동안 미리 불러온다
+  const urls=['floor.png','floor2.png','emoji-dumbbell.png','emoji-scale.png','hall.webp'].map(n=>`img/${n}`).concat(G.inCat('chest').map(i=>`img/rot/${i.kind}-1-0.webp`));
+  const total=urls.length+1;let got=0,shown=0,t0=0;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let MIN=reduce?400:2400;
   // 새 버전을 처음 켰으면 바뀐 내용을 읽을 시간을 준다 (누르면 바로 시작)
   const news=News.newsFor(localStorage.getItem('gymrank-news'),P.isSignedUp(S.prof)||Object.keys(S.logs).length>0);
-  if(news.length){$('spNews').hidden=false;$('spNews').querySelector('ul').innerHTML=news.map(t=>`<li>${esc(t)}</li>`).join('');MIN=3000+700*news.length;sp.addEventListener('click',()=>{MIN=1})}
+  if(news.length){$('spNews').hidden=false;$('spNews').parentNode.parentNode.parentNode.classList.add('news');$('spNews').querySelector('ul').innerHTML=news.map(t=>`<li>${esc(t)}</li>`).join('');MIN=3000+700*news.length;sp.addEventListener('click',()=>{MIN=1})}
   const tick=()=>{got++};
   for(const u of urls){const im=new Image();im.onload=im.onerror=tick;im.src=u}
   // 글꼴은 인터넷이 없으면 안 올 수 있어서 2.5초까지만 기다림
   Promise.race([document.fonts?.ready||Promise.resolve(),new Promise(r=>setTimeout(r,2500))]).then(tick,tick);
   setTimeout(()=>{got=total},4000); // 너무 오래 걸리면 그냥 들어감
-  // 화면이 안 그려지는 때(뒤로 간 앱 등)에도 멈추지 않게 requestAnimationFrame 대신 setInterval
-  // 운동 동작은 로딩이 진행될수록 빨라짐: 처음 초당 5장 → 100%일 때 초당 22장
-  const fig=$('spSprite');let acc=0,last=performance.now(),v3=null;
-  // 3D 캐릭터가 준비되면 그림 줄 대신 내가 꾸민 캐릭터가 운동함
-  const go3d=()=>{if(v3||!sp.isConnected||!self.Char3D)return;try{const c=document.createElement('canvas');v3=Char3D.createView(c,'splash');v3.set(charOpts(cur));v3.size(200,200);fig.style.backgroundImage='none';fig.append(c);v3.pose(ex,0);v3.render()}catch(e){v3=null}};
+  if(!reduce)dust(going);
+  // 내가 꾸민 캐릭터가 배경 위에서 운동한다. 3D가 안 되거나 늦으면 그림 한 장
+  const man=$('spMan');let acc=0,last=performance.now(),v3=null;
+  const go3d=()=>{if(v3||!sp.isConnected||!self.Char3D)return;try{const c=document.createElement('canvas'),d=Math.min(2,self.devicePixelRatio||1);v3=Char3D.createView(c,'splash');v3.set(charOpts(cur));v3.size(Math.round(man.clientWidth*d),Math.round(man.clientHeight*d),1);v3.pose(ex,0);v3.render();man.replaceChildren(c)}catch(e){v3=null}};
   if(self.Char3D)go3d();else addEventListener('char3d-ready',go3d,{once:true});
+  // 화면이 안 그려지는 때(뒤로 간 앱 등)에도 멈추지 않게 requestAnimationFrame 대신 setInterval
   const iv=setInterval(()=>{
-    const now=performance.now();
-    if(!reduce){acc+=(now-last)/1000*(5+17*shown);fig.style.backgroundPosition=`${-(Math.floor(acc)%8)*200}px 0`}
-    if(v3){v3.pose(ex,(acc/8)%1);v3.render()}
-    last=now;
-    const real=got/total,time=Math.min(1,(performance.now()-t0)/MIN),target=Math.min(real,time);
+    const now=performance.now(),dt=(now-last)/1000;last=now;
+    if(!going())return;
+    t0=t0||now;
+    if(v3){if(!reduce)acc+=dt*(.45+.5*shown);v3.pose(ex,reduce?.5:acc%1);v3.render()} // 다 불러올수록 조금 빨라짐
+    else if(now-t0>1000&&!man.firstChild){man.innerHTML='<img src="img/lift.webp" alt="">';if(!self.rescuing)$('spMsg').textContent='데드리프트 하는 중…'} // 그림은 데드리프트 한 장뿐
+    const real=got/total,time=Math.min(1,(now-t0)/MIN),target=Math.min(real,time);
     shown+=(target-shown)*0.25+0.004;shown=Math.min(shown,target);
     const pct=Math.round(shown*100);
-    $('spPct').textContent=pct+'%';$('spBar').style.width=pct+'%';sp.setAttribute('aria-valuenow',pct);
+    $('spPct').firstChild.data=pct;$('spBar').style.width=pct+'%';$('spProg').setAttribute('aria-valuenow',pct);
     if(pct>=100){clearInterval(iv);localStorage.setItem('gymrank-news',News.NEWS[0].id);sp.classList.add('out');setTimeout(()=>{sp.remove();v3&&v3.dispose();done()},380)}
   },30);
+}
+// 첫 화면 조명 아래 떠다니는 초크 가루
+function dust(stop){
+  const c=$('spDust'),x=c.getContext('2d'),w=c.width=c.clientWidth,h=c.height=c.clientHeight,L=Array.from({length:34},()=>({x:Math.random(),y:Math.random(),r:.4+Math.random()*1.3,s:.00002+Math.random()*.00005,a:Math.random()*6}));x.fillStyle='#ffd9a8';
+  (function draw(t){if(stop()||!c.isConnected)return;x.clearRect(0,0,w,h);for(const p of L){const y=(p.y+1-t*p.s%1)%1,q=p.x+Math.sin(t/4000+p.a)*.02;x.globalAlpha=Math.max(0,.5*Math.sin(Math.PI*y)*(1-Math.abs(q-.5)*1.5));x.beginPath();x.arc(q*w,y*h,p.r,0,7);x.fill()}requestAnimationFrame(draw)})(0);
 }
 
 function renderTop(s){
