@@ -1,7 +1,7 @@
 // 짐랭크 시즌 화면: 아래 메뉴의 리그 화면(#s-league). 리그·점수·순위 규칙은 season-logic.js
 (function () {
   const Z = self.SeasonLogic, WD = '월화수목금토일', S = Z.SEASON, FRESH = 60000;
-  let D = null, pick = 0, tab = 0, asking = false; // D: {$, esc, sound, today, gym, save, dates, me, card, top, keep, face, who, login, ask}
+  let D = null, pick = 0, tab = 0, asking = false; // D: {$, esc, sound, today, gym, save, dates, me, card, top, keep, face, who, login, ask, news(알림 창에 보일 소식)}
   const got = {}; // 쉬는 날 → {at, list(카드) | bad, wait}
   const md = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`, lg = r => `${Z.div(r).lg}번 리그`;
   const cup = c => `<img class="sea-cup ${c}" src="img/trophy.webp" alt="${Z.CUPS[c]} 트로피">`;
@@ -115,7 +115,7 @@
     list = Z.news(D.gym(), D.dates(), t, r && canRank() && o && o.list ? Z.ladder(cards(r), r, t, m.uid) : null, old.place);
     if (!open) return;
     const fresh = Z.unread(list, old.ids);
-    D.$('notiSea').innerHTML = list.map(x => `<button class="ghost noti${fresh.includes(x) ? ' on' : ''}" type="button"><i aria-hidden="true">${x.icon}</i><span><b>${D.esc(x.t)}</b><small>${D.esc(x.s)}</small></span>${fresh.includes(x) ? '<em>새 소식</em>' : ''}</button>`).join('');
+    D.news(list.map(x => ({ ...x, fresh: fresh.includes(x) })));
     try { localStorage.setItem(SEEN, JSON.stringify({ ids: list.map(x => x.id), place: (list.find(x => x.place) || old).place })); } catch (e) { /* 저장 공간이 막혀 있으면 새 소식으로 다시 보일 뿐 */ }
   }
   function openNews() { open = seen(); const r = Z.restOf(D.gym()); if (r && Z.phase(D.today()).on === 'now') load(r); drawNews(); }
