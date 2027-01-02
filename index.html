@@ -71,7 +71,7 @@ input{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);b
 .sp-scene{position:absolute;left:50%;top:50%;height:max(100%,calc(var(--w)*2.16667));aspect-ratio:900/1950;transform:translate(-50%,-50%)}
 #splash.sp-go .sp-scene{animation:spNear 9s ease-out both}@keyframes spNear{from{transform:translate(-50%,-50%) scale(1.07)}to{transform:translate(-50%,-50%)}}
 .sp-scene>img{position:absolute;inset:0;width:100%;height:100%}
-#spMan{position:absolute;left:0;top:15.385%;width:100%;height:57.436%}#spMan>*{position:absolute;inset:0;width:100%;height:100%;animation:spIn .35s both}@keyframes spIn{from{opacity:0}}
+#spMan{position:absolute;left:0;top:7.179%;width:100%;height:65.641%}#spMan>*{position:absolute;inset:0;width:100%;height:100%;animation:spIn .35s both}#spMan>img{top:12.5%;height:87.5%}@keyframes spIn{from{opacity:0}}
 .sp-info{position:absolute;left:28px;right:28px;bottom:calc(6% + env(safe-area-inset-bottom));word-break:keep-all}
 #spPct{display:block;font:400 76px/.9 "Black Han Sans",sans-serif}#spPct small{font-size:32px;margin-left:3px;color:#ffb56b}
 #spMsg{margin:12px 0 0;font-size:16px;color:#dccdb9}
@@ -365,9 +365,14 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 #notiList button{position:relative;display:flex;align-items:center;gap:7px;width:100%;min-height:50px;padding:6px 8px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--mute);font-size:15px;font-weight:600;line-height:1.25;text-align:left;word-break:keep-all}
 #notiList i{flex:none;font-style:normal}#notiList [aria-pressed=true]{background:var(--glass2);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--blue)}
 #notiList em{position:absolute;right:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#e5443f}
-#notiIn{display:flex;flex-direction:column;min-width:0;min-height:345px;word-break:keep-all}#notiIn>i{font-size:34px;font-style:normal;line-height:1.2}#notiIn h3{margin:6px 0 2px;font-size:18px;line-height:1.35}#notiIn>p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.45}
-#notiIn dl{margin:12px 0;display:grid;gap:8px;font-size:14px}#notiIn dt{color:var(--mute);font-size:12.5px}#notiIn dd{margin:1px 0 0;color:var(--ink);font-weight:600}
+#seaJoin{scroll-margin-top:calc(16px + env(safe-area-inset-top))}
+#notiIn{display:flex;flex-direction:column;min-width:0;min-height:466px;padding:12px;border:1px solid var(--line);border-radius:18px;word-break:keep-all;background:linear-gradient(0deg,#15151a calc(100% - 190px),rgba(21,21,26,.62) calc(100% - 90px),rgba(21,21,26,.1)),var(--lg) 50% 0/auto 230px no-repeat,#15151a}
+#notiIn.day{--lg:url(img/hall.webp);background:linear-gradient(0deg,#15151a calc(100% - 170px),rgba(21,21,26,.45) calc(100% - 80px),rgba(21,21,26,.05)),var(--lg) 50% -62px/290px auto no-repeat,#15151a}
+#notiIn>.art{display:grid;place-items:center;height:96px;margin-bottom:6px;font-size:54px;font-style:normal;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.7))}#notiIn .art img{width:auto;height:96px;max-width:none}#notiIn.day>.art{height:58px}
+#notiIn h3{margin:0 0 2px;font-size:18px;line-height:1.35;text-align:center;text-shadow:0 1px 5px #000}#notiIn>p{margin:0;color:#ddd8d2;font-size:14px;line-height:1.45;text-align:center;text-shadow:0 1px 4px #000}
+#notiIn dl{margin:10px 0;display:grid;gap:6px;font-size:14px}#notiIn dl>div{padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.055)}#notiIn dt{color:var(--mute);font-size:12.5px}#notiIn dd{margin:0;color:var(--ink);font-weight:600}
 #notiIn .go{width:100%;margin:auto 0 0;min-height:48px;padding:0 6px;font-size:15.5px}
+#notiIn .dy{grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0 12px}#notiIn .dy li{min-height:72px;padding:4px 1px;gap:1px;border-radius:12px;font-size:12px;background:rgba(38,38,45,.86)}#notiIn .dy li:last-child{grid-column:1/-1;min-height:60px}#notiIn .dy .now{background:#3a2a19}#notiIn .dy b{font-size:15px}#notiIn .dy .food{width:20px;height:20px}#notiIn .dy .got::after{font-size:30px}
 .nt-wk{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.nt-wk li{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:var(--glass2);color:var(--mute);font-size:12px;font-weight:700}.nt-wk .on{background:var(--blue);color:#16161a}.nt-wk .now{box-shadow:0 0 0 2px var(--ink)}
 @media(max-width:359px){#notiBox{grid-template-columns:96px minmax(0,1fr);gap:8px}#notiList{padding-right:6px}#notiList button{font-size:14px;gap:5px;padding:6px 6px}}
 .dy{list-style:none;margin:14px 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -376,7 +381,6 @@ input,textarea,.rc li,#s-community p{-webkit-user-select:text;user-select:text;-
 .dy b{font-size:16px;color:var(--ink)}.dy .f{display:flex;gap:0}.dy .food{width:34px;height:34px}
 .dy .now{border:2px solid var(--blue);color:var(--ink)}
 .dy .got>*{opacity:.35}.dy .got::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:900;color:var(--blue)}
-#dayMsg{min-height:44px}
 .hud .boost i{box-shadow:0 0 0 1.5px #ffcf3f}
 .hud .boost{color:#ffe36b}
 .exi svg{display:block;width:52px;height:60px}
@@ -1260,13 +1264,6 @@ html:has(#lookDlg[open]){overflow:hidden}
   <div id="notiBox"><div id="notiList" role="group" aria-label="알림 목록"></div><div id="notiIn" aria-live="polite"></div></div>
   <button class="ghost" type="button" id="notiX">닫기</button>
 </dialog>
-<dialog id="dayDlg" class="cmDlg" aria-labelledby="dayTitle">
-  <h2 id="dayTitle">🎁 출석 보상</h2>
-  <p class="lead">하루에 한 번, 들어오면 받아요</p>
-  <ol class="dy" id="dayList"></ol>
-  <p class="lead" id="dayMsg" role="status"></p>
-  <button class="go" type="button" id="dayGo" style="margin-top:0"></button>
-</dialog>
 <dialog id="growDlg" class="cmDlg" aria-labelledby="grTitle">
   <h2 id="grTitle">내 몸의 변화</h2>
   <div class="gr-stage" id="grStage"><i class="gr-rays" aria-hidden="true"></i><i class="gr-ring" aria-hidden="true"></i><p class="gr-num">Lv.<b id="grNum">1</b></p><span id="grTag"></span><div id="grOld" hidden><canvas id="grOldCv" aria-hidden="true"></canvas><span id="grOldLv"></span></div><b id="grUp" aria-hidden="true"></b><span id="grPose"></span></div>
@@ -1430,7 +1427,7 @@ html:has(#lookDlg[open]){overflow:hidden}
 <script>
 // 시작하다 멈추면(예전 파일과 새 파일이 섞임 등) 앱 파일을 새로 받아 한 번 다시 연다. 기록(localStorage)은 안 건드린다.
 // 다시 열어도 안 되면 끝없이 새로 고치지 않고 안내와 단추를 보여 준다. 앱이 다 켜지면 self.booted = true.
-self.APP_VERSION='20270102-152409'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
+self.APP_VERSION='20270102-162944'; // 올릴 때 tools/stamp-version.js 가 시각으로 바꿈
 // 앱 파일을 서버에서 새로 받고 다시 연다
 self.freshen=async()=>{
     try{for(const k of await caches.keys())if(/^gymrank-(?!eye)/.test(k))await caches.delete(k)}catch(_){}
@@ -1462,41 +1459,41 @@ addEventListener('error',async e=>{
   msg.querySelector('button').onclick=b=>{b.target.disabled=true;b.target.textContent='받는 중…';go()};
 });
 </script>
-<script src="level-quest.js?v=20270102-152409"></script>
-<script src="season-logic.js?v=20270102-152409"></script>
-<script src="gym-logic.js?v=20270102-152409"></script>
-<script src="gym-room.js?v=20270102-152409"></script>
-<script src="gym-life.js?v=20270102-152409"></script>
-<script src="gym-coach.js?v=20270102-152409"></script>
-<script src="tour.js?v=20270102-152409"></script>
-<script src="gym-bgm.js?v=20270102-152409"></script>
-<script src="gym-sync.js?v=20270102-152409"></script>
-<script src="gym-world.js?v=20270102-152409"></script>
-<script src="profile-logic.js?v=20270102-152409"></script>
-<script src="community-logic.js?v=20270102-152409"></script>
-<script src="community-ui.js?v=20270102-152409"></script>
-<script src="board-ui.js?v=20270102-152409"></script>
-<script src="photo-logic.js?v=20270102-152409"></script>
-<script src="settings-logic.js?v=20270102-152409"></script>
-<script src="room-chat.js?v=20270102-152409"></script>
-<script src="who-card.js?v=20270102-152409"></script>
-<script src="picker.js?v=20270102-152409"></script>
-<script src="online-logic.js?v=20270102-152409"></script>
-<script src="online.js?v=20270102-152409"></script>
-<script src="push.js?v=20270102-152409"></script>
-<script src="mini-logic.js?v=20270102-152409"></script>
-<script src="mini-game.js?v=20270102-152409"></script>
-<script src="grow-ui.js?v=20270102-152409"></script>
-<script src="season-ui.js?v=20270102-152409"></script>
-<script src="admin-ui.js?v=20270102-152409"></script>
-<script src="news.js?v=20270102-152409"></script>
-<script src="photo-ui.js?v=20270102-152409"></script>
-<script src="pic-ui.js?v=20270102-152409"></script>
-<script src="record-logic.js?v=20270102-152409"></script>
-<script src="record-ui.js?v=20270102-152409"></script>
-<script src="firebase-config.js?v=20270102-152409"></script>
-<script type="module" src="char3d.js?v=20270102-152409"></script>
-<script type="module" src="cloud.js?v=20270102-152409"></script>
+<script src="level-quest.js?v=20270102-162944"></script>
+<script src="season-logic.js?v=20270102-162944"></script>
+<script src="gym-logic.js?v=20270102-162944"></script>
+<script src="gym-room.js?v=20270102-162944"></script>
+<script src="gym-life.js?v=20270102-162944"></script>
+<script src="gym-coach.js?v=20270102-162944"></script>
+<script src="tour.js?v=20270102-162944"></script>
+<script src="gym-bgm.js?v=20270102-162944"></script>
+<script src="gym-sync.js?v=20270102-162944"></script>
+<script src="gym-world.js?v=20270102-162944"></script>
+<script src="profile-logic.js?v=20270102-162944"></script>
+<script src="community-logic.js?v=20270102-162944"></script>
+<script src="community-ui.js?v=20270102-162944"></script>
+<script src="board-ui.js?v=20270102-162944"></script>
+<script src="photo-logic.js?v=20270102-162944"></script>
+<script src="settings-logic.js?v=20270102-162944"></script>
+<script src="room-chat.js?v=20270102-162944"></script>
+<script src="who-card.js?v=20270102-162944"></script>
+<script src="picker.js?v=20270102-162944"></script>
+<script src="online-logic.js?v=20270102-162944"></script>
+<script src="online.js?v=20270102-162944"></script>
+<script src="push.js?v=20270102-162944"></script>
+<script src="mini-logic.js?v=20270102-162944"></script>
+<script src="mini-game.js?v=20270102-162944"></script>
+<script src="grow-ui.js?v=20270102-162944"></script>
+<script src="season-ui.js?v=20270102-162944"></script>
+<script src="admin-ui.js?v=20270102-162944"></script>
+<script src="news.js?v=20270102-162944"></script>
+<script src="photo-ui.js?v=20270102-162944"></script>
+<script src="pic-ui.js?v=20270102-162944"></script>
+<script src="record-logic.js?v=20270102-162944"></script>
+<script src="record-ui.js?v=20270102-162944"></script>
+<script src="firebase-config.js?v=20270102-162944"></script>
+<script type="module" src="char3d.js?v=20270102-162944"></script>
+<script type="module" src="cloud.js?v=20270102-162944"></script>
 <script>
 {
 const PH=self.PhotoLogic;
@@ -1529,10 +1526,11 @@ function stats(){
 }
 
 // ---------- 첫 화면과 로딩: 화면을 누르면 내 캐릭터가 체육관에서 운동하고, 불러온 만큼 퍼센트가 찬다 ----------
-const EX=[['deadlift','데드리프트'],['squat','스쿼트'],['curl','덤벨 컬']];
+const EX=[['deadlift','데드리프트'],['squat','스쿼트'],['curl','덤벨 컬'],['bench','벤치프레스'],['press','숄더 프레스'],['row','바벨 로우'],['raise','레터럴 레이즈'],['lunge','덤벨 런지']]; // 로딩 운동. 한 번 할 때마다 다음 운동으로 (gym-logic.js nextLift)
 function splash(done){
-  const sp=$('splash'),cur=stats().cur,[ex,name]=EX[Math.floor(Math.random()*EX.length)],going=()=>sp.classList.contains('sp-go');
-  if(!self.rescuing)$('spMsg').textContent=`${name} 하는 중…`;
+  const sp=$('splash'),cur=stats().cur,going=()=>sp.classList.contains('sp-go');
+  const lifts=EX.map(e=>e[0]);let ex,was;try{was=JSON.parse(localStorage.getItem('gymrank-lifts'))}catch(e){} // 켤 때마다 지난번에 이어서 다른 운동
+  const nextEx=()=>{was=G.nextLift(lifts,was);ex=was.at(-1);try{localStorage.setItem('gymrank-lifts',JSON.stringify(was))}catch(e){}if(!self.rescuing)$('spMsg').textContent=`${EX.find(e=>e[0]===ex)[1]} 하는 중…`};nextEx();
   // 첫 화면을 보는 동안 미리 불러온다
   const urls=['floor.png','floor2.png','emoji-dumbbell.png','emoji-scale.png','hall.webp'].map(n=>`img/${n}`).concat(G.inCat('chest').map(i=>`img/rot/${i.kind}-1-0.webp`));
   const total=urls.length+1;let got=0,shown=0,t0=0;
@@ -1557,7 +1555,7 @@ function splash(done){
     if(going()||landed){go3d();if(hold3d){hold3d=false;setTimeout(render,500)}}
     if(!going())return;
     t0=t0||now;
-    if(v3){if(!reduce)acc+=dt*(.45+.5*shown);v3.pose(ex,reduce?.5:acc%1);v3.render()} // 다 불러올수록 조금 빨라짐
+    if(v3){if(!reduce)acc+=dt*(.45+.5*shown);if(acc>=1){acc%=1;nextEx();man.firstChild.animate([{opacity:0},{opacity:1}],260)}v3.pose(ex,reduce?.5:acc);v3.render()} // 다 불러올수록 조금 빨라짐
     else if(now-t0>1000&&!man.firstChild){man.innerHTML='<img src="img/lift.webp" alt="">';if(!self.rescuing)$('spMsg').textContent='데드리프트 하는 중…'} // 그림은 데드리프트 한 장뿐
     const real=got/total,time=Math.min(1,(now-t0)/MIN),target=Math.min(real,time);
     shown+=(target-shown)*0.25+0.004;shown=Math.min(shown,target);
@@ -2671,34 +2669,32 @@ function drawDayBtn(){
 let noti='',notiNews=[];
 const putHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 function drawNoti(){
-  const i=G.attendInfo(S.gym,today()),ok=dayReady(),can=ok&&i.can,A=G.ATTEND,gift=`${A.point}P${G.attendFood(i.day)?' + 보충제 2개':''}`;
-  const L=[{id:'day',icon:'🎁',name:'출석 보상',fresh:can,days:null,
-    t:!ok?'기록을 불러오는 중':can?`오늘은 ${i.day}일차예요`:`${i.day}일차를 받았어요`,s:can?'하루에 한 번 받을 수 있어요':ok?'내일 또 받으러 오세요':'잠깐만 기다려 주세요',
-    d:ok?[[can?'오늘 보상':'오늘 받은 것',gift],['받은 날',`${A.days}일 중 ${i.got}일`]]:[],go:ok?(can?'받기':'보상 모두 보기'):''},
-    ...notiNews.map(x=>({...x,go:'리그 보기'}))];
-  const x=L.find(v=>v.id===noti)||L.find(v=>v.fresh)||L[0];noti=x.id;
-  putHtml($('notiList'),L.map(v=>`<button type="button" data-noti="${esc(v.id)}" aria-pressed="${v===x}"><i aria-hidden="true">${v.icon}</i><span>${esc(v.name)}</span>${v.fresh?'<em role="img" aria-label="새 소식"></em>':''}</button>`).join(''));
-  putHtml($('notiIn'),`<i aria-hidden="true">${x.icon}</i><h3>${esc(x.t)}</h3><p>${esc(x.s)}</p>${x.days?`<ol class="nt-wk">${x.days.map((w,k)=>`<li class="${w.did?'on':''}${w.today?' now':''}" aria-label="${'월화수목금토일'[k]}요일${w.did?' 운동함':''}">${'월화수목금토일'[k]}</li>`).join('')}</ol>`:''}<dl>${x.d.map(v=>`<div><dt>${esc(v[0])}</dt><dd>${esc(v[1])}</dd></div>`).join('')}</dl>${x.go?`<button class="go" type="button">${x.go}</button>`:''}`);
-}
-function drawDay(){
-  const i=G.attendInfo(S.gym,today()),A=G.ATTEND,next=i.day%A.days+1,gift=d=>`${A.point}P${G.attendFood(d)?', 크레아틴 1개, 프로틴 1개':''}`;
-  $('dayList').innerHTML=Array.from({length:A.days},(_,k)=>{const d=k+1,got=d<=i.got;
+  const i=G.attendInfo(S.gym,today()),ok=dayReady(),can=ok&&i.can,A=G.ATTEND,gift=d=>`${A.point}P${G.attendFood(d)?', 크레아틴 1개, 프로틴 1개':''}`;
+  const days=Array.from({length:A.days},(_,k)=>{const d=k+1,got=d<=i.got;
     return `<li class="${got?'got':d===i.day?'now':''}" aria-label="${d}일차 ${gift(d)}${got?' 받음':''}"><span>${d}일차</span><b>${A.point}P</b>${G.attendFood(d)?`<span class="f">${foodPic('creatine','-s')}${foodPic('protein','-s')}</span>`:''}</li>`}).join('');
-  $('dayMsg').textContent=i.can?`오늘은 ${i.day}일차! ${gift(i.day)}`:G.attendFood(i.day)?'크레아틴과 프로틴은 체육관 → 상점 → 보충제에서 먹을 수 있어요':`내일은 ${next}일차, ${gift(next)}`;
-  $('dayGo').textContent=i.can?'받기':'확인';
+  const L=[{id:'day',icon:'🎁',name:'출석 보상',fresh:can,t:!ok?'기록을 불러오는 중':can?`오늘은 ${i.day}일차!`:`${i.day}일차 받았어요`,
+    s:!ok?'잠깐만 기다려 주세요':can?'하루에 한 번 받아요':G.attendFood(i.day)?'보충제는 상점에서 먹어요':'내일 또 받으러 오세요',go:ok?(can?'출석 보상 받기':'확인'):''},
+    ...notiNews.map(x=>({...x,go:x.join?'시즌 참가하기':'리그 보기'}))];
+  const x=L.find(v=>v.id===noti)||L.find(v=>v.fresh)||L[0],day=x.id==='day',cup=x.place?SeasonLogic.cupOf(x.place):/🏆|🏁/.test(x.icon)?'gold':'';noti=x.id;
+  putHtml($('notiList'),L.map(v=>`<button type="button" data-noti="${esc(v.id)}" aria-pressed="${v===x}"><i aria-hidden="true">${v.icon}</i><span>${esc(v.name)}</span>${v.fresh?'<em role="img" aria-label="새 소식"></em>':''}</button>`).join(''));
+  const box=$('notiIn');box.classList.toggle('day',day);if(day)delete box.dataset.lg;else box.dataset.lg=(SeasonLogic.div(SeasonLogic.restOf(S.gym))||{lg:3}).lg; // 배경: 출석은 체육관, 리그 소식은 내 리그 경기장
+  putHtml(box,`<i class="art" aria-hidden="true">${day?'':cup?`<img class="sea-cup ${cup}" src="img/trophy.webp" alt="">`:x.icon}</i><h3>${esc(x.t)}</h3><p>${esc(x.s)}</p>${day?`<ol class="dy">${days}</ol>`:''}${x.days?`<ol class="nt-wk">${x.days.map((w,k)=>`<li class="${w.did?'on':''}${w.today?' now':''}" aria-label="${'월화수목금토일'[k]}요일${w.did?' 운동함':''}">${'월화수목금토일'[k]}</li>`).join('')}</ol>`:''}${x.d?`<dl>${x.d.map(v=>`<div><dt>${esc(v[0])}</dt><dd>${esc(v[1])}</dd></div>`).join('')}</dl>`:''}${x.go?`<button class="go" type="button">${x.go}</button>`:''}`);
 }
-function openDay(){drawDay();if(!$('dayDlg').open)$('dayDlg').showModal()}
 $('bellBtn').addEventListener('click',()=>{noti='';SeasonUI.openNews();drawNoti();$('notiDlg').showModal()});
 $('notiX').addEventListener('click',()=>$('notiDlg').close());
 $('notiDlg').addEventListener('close',()=>{SeasonUI.closeNews();drawDayBtn()});
 $('notiList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;noti=b.dataset.noti;drawNoti();$('notiList').querySelector('[aria-pressed=true]').focus()});
-$('notiIn').addEventListener('click',e=>{if(!e.target.closest('button'))return;const day=noti==='day';if(day&&!dayReady())return;$('notiDlg').close();if(day)openDay();else showTab('league')});
-$('notiDlg').addEventListener('click',e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close()}); // 창 밖을 누르면 닫힘
-$('dayGo').addEventListener('click',()=>{
-  const g=G.attend(S.gym,today());if(g===S.gym||!dayReady()){$('dayDlg').close();return}
-  putGym(g);drawDay();FX.sound('coin');if(G.attendFood(G.attendInfo(g,today()).day))setTimeout(()=>FX.sound('level'),350);
-  $('dayDlg').addEventListener('close',()=>coinFly([innerWidth/2,innerHeight/2],pillXY()),{once:true});
+$('notiIn').addEventListener('click',e=>{
+  if(!e.target.closest('button'))return;
+  if(noti==='day'){if(!takeDay())$('notiDlg').close();return}
+  const join=notiNews.find(x=>x.id===noti)?.join;$('notiDlg').close();showTab('league');if(join)$('seaJoin').scrollIntoView({block:'start',behavior:'smooth'});
 });
+function takeDay(){
+  const g=G.attend(S.gym,today());if(g===S.gym||!dayReady())return false;
+  putGym(g);drawDayBtn();drawNoti();$('notiIn').querySelector('.go')?.focus();FX.sound('coin');if(G.attendFood(G.attendInfo(g,today()).day))setTimeout(()=>FX.sound('level'),350);
+  $('notiDlg').addEventListener('close',()=>coinFly([innerWidth/2,innerHeight/2],pillXY()),{once:true});return true;
+}
+$('notiDlg').addEventListener('click',e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close()}); // 창 밖을 누르면 닫힘
 setInterval(()=>{showBoost();firstAsk();if(!document.hidden)drawDayBtn()},1000);
 // 손님 포인트: 내 체육관에 같이 있는 사람 한 명당 1분마다 3P (내가 내 체육관을 보고 있을 때만, 규칙은 level-quest.js)
 let hostAcc={},hostAt=performance.now();

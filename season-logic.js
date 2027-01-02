@@ -66,9 +66,9 @@
     const r = restOf(gym), p = phase(today), k = 's' + SEASON.n, out = [], add = (id, icon, name, t, s, d, more) => out.push({ id: k + id, icon, name, t, s, d, ...more });
     const name = r ? `${div(r).lg}번 리그` : '', md = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
     const term = ['기간', `${md(SEASON.from)} ~ ${md(SEASON.to)}`], mine = ['내 리그', name || '아직 안 골랐어요'], pts = r ? [['내 점수', `${score(dates, r, today).pts}점`]] : [];
-    const rule = [['점수', `운동한 날마다 ${DAY}점`], ['트로피', `리그마다 TOP ${TOP}`]];
-    if (p.on === 'soon') add(p.left === 1 ? '-tomorrow' : '-soon', '🏆', '시즌 시작', `시즌 ${SEASON.n}이 ${p.left === 1 ? '내일' : `${p.left}일 뒤`} 시작해요`, r ? `${name}에 참가했어요` : '나에게 맞는 리그를 골라 보세요', [term, mine, ...rule]);
-    else if (p.on === 'now' && !r) add('-open', '🏆', '리그 참가', `시즌 ${SEASON.n}이 시작됐어요`, '지금도 리그에 참가할 수 있어요', [term, mine, ...rule]);
+    const rule = [['트로피', `리그마다 TOP ${TOP}`]];
+    if (p.on === 'soon') add(p.left === 1 ? '-tomorrow' : '-soon', '🏆', '시즌 시작', `시즌 ${SEASON.n}이 ${p.left === 1 ? '내일' : `${p.left}일 뒤`} 시작해요`, r ? `${name}에 참가했어요` : '나에게 맞는 리그를 골라 보세요', [term, mine, ...rule], { join: !r });
+    else if (p.on === 'now' && !r) add('-open', '🏆', '리그 참가', `시즌 ${SEASON.n}이 시작됐어요`, '지금도 리그에 참가할 수 있어요', [term, mine, ...rule], { join: true });
     else if (p.on === 'now') {
       const s = score(dates, r, today), w = s.weeks[s.now], st = w.state === 'on' && !w.restLeft ? 'last' : w.state;
       add(`-w${s.now + 1}-${st}`, st === 'done' ? '✅' : '📅', '주간 목표', `${s.now + 1}주차 목표 ${Math.min(w.n, w.goal)}/${w.goal}일`,

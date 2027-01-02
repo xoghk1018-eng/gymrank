@@ -12,6 +12,7 @@ import {
 } from './vendor/three-lite.js';
 
 // ---------- 몸 치수 (키 175cm = 1배일 때, 몸 기준점 = 가슴 가운데) ----------
+const DUMB = ['curl', 'raise', 'lunge'];            // 덤벨을 드는 동작
 const UA = 0.48, FA = 0.48, TH = 0.55, SH = 0.55;   // 위팔, 아래팔, 허벅지, 정강이
 const HIP = [0.16, 0, -0.5], STAND = 1.6;           // 엉덩이 관절, 서 있을 때 가슴 높이
 const SHOULDER_Z = 0.3, NECK = 0.42, HEAD_UP = 0.24; // 어깨 관절 높이, 목(머리 도는 점), 목 → 머리 가운데
@@ -700,7 +701,7 @@ class Mascot {
     if (!this.oldOn) {
       const r = this.human.pose(this.kind || 'idle', body, pitch, hands, feet, elbowPole, kneePole, nod), P = this.P;
       if (r.bar) P.barbell.position.copy(r.bar);
-      if (this.kind === 'curl') P.dbs.forEach((d, i) => d.position.copy(r.palm[i]));
+      if (DUMB.includes(this.kind)) P.dbs.forEach((d, i) => d.position.copy(r.palm[i]));
       if (this.kind === 'drink') P.cup.position.copy(r.palm[1]).add(V(-0.03, -0.05, 0.03));
       return;
     }
@@ -729,12 +730,12 @@ class Mascot {
     });
   }
 
-  // 동작: idle, walk, run, bench, deadlift, squat, pullup, curl / t: 0~1 한 바퀴. frames: 로딩용 벤치·턱걸이 틀을 보일지
+  // 동작: idle, walk, run, bench, deadlift, squat, pullup, curl, press(서서 밀기), row(숙여 당기기), raise(옆으로 들기), lunge / t: 0~1 한 바퀴. frames: 로딩용 벤치·턱걸이 틀을 보일지
   act(kind, t, frames = false) {
     this.kind = kind;
     const P = this.P, w = this.shape.wide, f = Math.max(0, this.shape.fat), mu = this.shape.muscle || 0, deg = Math.PI / 180;
-    P.barbell.visible = ['bench', 'deadlift', 'squat'].includes(kind);
-    P.dbs.forEach(d => (d.visible = kind === 'curl'));
+    P.barbell.visible = ['bench', 'deadlift', 'squat', 'press', 'row'].includes(kind);
+    P.dbs.forEach(d => (d.visible = DUMB.includes(kind)));
     P.bench.visible = frames && kind === 'bench';
     P.pullup.visible = frames && kind === 'pullup'; P.cup.visible = kind === 'drink';
     for (const k in P.mach) P.mach[k].visible = k === kind;
@@ -778,6 +779,23 @@ class Mascot {
       const barz = 0.42 + 0.54 * s, bary = -0.27 + 0.06 * s ** 4 - 0.05 * f - 0.03 * mu - 0.05 * Math.sin(Math.PI * s); // 봉은 정강이·허벅지 바로 앞
       P.barbell.position.set(0, bary, barz);
       this.pose(V(0, by, bz), pitch, [[-0.42, bary, barz], [0.42, bary, barz]], feet(), [1, 0.3, 0], [0.15, -1, 0], -pitch * 0.6);
+    } else if (kind === 'press') { // 서서 바벨을 머리 위로 (얼굴 앞을 지나간다)
+      const y = lerp(-0.34, -0.06, s ** 3), z = STAND + SHOULDER_Z - 0.04 + 0.84 * s;
+      P.barbell.position.set(0, y, z);
+      this.pose(V(0, 0, STAND), -4 * deg * (1 - s), [[-0.44, y, z], [0.44, y, z]], feet(), [0.7, -0.5, -0.8], [0, -1, 0], -0.08);
+    } else if (kind === 'row') { // 몸을 숙이고 바벨을 배로 당기기
+      const p = 48 * deg, y = lerp(-0.4, -0.34, s), z = 0.66 + 0.62 * s;
+      P.barbell.position.set(0, y, z);
+      this.pose(V(0, -0.12, 1.34), p, [[-0.42, y, z], [0.42, y, z]], feet(), [0.6, 1, 0.8], [0.15, -1, 0], -p * 0.6);
+    } else if (kind === 'raise') { // 덤벨을 옆으로 어깨 높이까지
+      const a = (10 + 76 * s) * deg, R = (UA + FA) * 0.96;
+      const hands = [-1, 1].map(sx => [sx * (this.shx + 0.05 * f + Math.sin(a) * R), -0.1, STAND + SHOULDER_Z - Math.cos(a) * R]);
+      P.dbs.forEach((d, i) => { d.position.set(...hands[i]); d.rotation.z = Math.PI / 2; });
+      this.pose(V(0, 0, STAND), 0, hands, feet(), [0, 1, -0.3], [0, -1, 0], 0);
+    } else if (kind === 'lunge') { // 앞뒤로 벌리고 내려갔다 올라오기
+      const bz = STAND - 0.1 - 0.42 * s, hands = [-1, 1].map(sx => [sx * (hx + 0.04), 0, bz + SHOULDER_Z - (UA + FA) * 0.97]);
+      P.dbs.forEach((d, i) => { d.position.set(...hands[i]); d.rotation.z = Math.PI / 2; });
+      this.pose(V(0, 0.02, bz), 4 * deg, hands, [[-fx, -0.48, 0.08], [fx, 0.5, 0.2]], [0, 1, 0], [0, -1, 0], 0);
     } else if (kind === 'bench') {
       const barz = 1.0 + 0.55 * s;
       P.barbell.position.set(0, 0.42, barz);
@@ -907,8 +925,8 @@ function createView(canvas, mode = 'orbit') {
     camera.up.copy(b2t(-s45 * c60, s45 * c60, s60));
     camera.lookAt(0, 0, 0);
   } else if (mode === 'splash') {
-    // 배경 그림 900x1950 의 카메라와 같고, 그중 위에서 300 부터 1120 만큼만 그린다 (index.html #spMan 자리)
-    camera = new PerspectiveCamera(30, 900 / 1950, 0.1, 100); camera.setViewOffset(900, 1950, 0, 300, 900, 1120);
+    // 배경 그림 900x1950 의 카메라와 같고, 그중 위에서 140 부터 1280 만큼만 그린다 (index.html #spMan 자리)
+    camera = new PerspectiveCamera(30, 900 / 1950, 0.1, 100); camera.setViewOffset(900, 1950, 0, 140, 900, 1280);
     Object.assign(orbit, { yaw: HALL.yaw, pitch: HALL.pitch, dist: HALL.dist }); orbit.target.z = HALL.z;
   } else {
     camera = new PerspectiveCamera(mode === 'snap' ? 22 : 30, 1, 0.1, 100);

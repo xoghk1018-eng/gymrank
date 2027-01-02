@@ -388,7 +388,12 @@
     return Math.min(1.3, whole ? all : Math.max(all, Math.min(tall, vw * 1.12 / (n * 96))));
   }
 
-  const GymLogic = { ATTEND, attendFood, attendInfo, attend, foodHave, clock, openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, emblem, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
+  // 로딩 화면 운동 고르기: was = 이번 바퀴에 한 것들(마지막이 방금 한 것). 다 할 때까지 안 겹친다
+  const nextLift = (ids, was, rnd = Math.random) => {
+    const seen = (Array.isArray(was) ? was : []).filter(x => ids.includes(x)), full = seen.length >= ids.length;
+    const left = ids.filter(x => (full ? x !== seen.at(-1) : !seen.includes(x))); return [...(full ? [] : seen), left[Math.floor(rnd() * left.length)]];
+  };
+  const GymLogic = { nextLift, ATTEND, attendFood, attendInfo, attend, foodHave, clock, openZoom, note, winGame, bestGame, PROTEIN, drinkProtein, canProtein, BOOST, boostOf, boostLeft, eat, canEat, tileNear, giveGift, learn, RANKS, emblem, rankOf, rankInfo, nextRank, ITEMS, isGear, SAY, cleanSay, DECOR, CATS, inCat, decor, hasDecor, decorOn, canBuyDecor, buyDecor, useDecor, decorBack, sellDecor, TIERS, lvOf, itemName, value, mates, merge, SIZE, EXPAND, item, sizeOf, normalize, spent, wallet, unlocked, canBuy, occupied, place, move, sell, rotate, nextExpand, canExpand, expand, inBag, hasNew, back, bagBack, buy, putDown, toBag, sellBag, mergeBag, mergeFromBag, MAX, usable, freeTiles, path, door, drawOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = GymLogic;
   else self.GymLogic = GymLogic;
 })();

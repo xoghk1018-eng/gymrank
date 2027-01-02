@@ -53,9 +53,10 @@ export function girth({ wide = 1, fat = 0, muscle = 0.2, arm = muscle, chest: pe
 export function facePuff(fat = 0, faceShape = '') { return Math.round(Math.max(0, fat) * (faceShape === 'chubby' ? 0.7 : 1.5) * 20) / 20; }
 
 // ---------- 뼈대 ----------
-const STANDING = ['stage', 'idle', 'walk', 'run', 'squat', 'deadlift', 'curl', 'rest', 'drink'], HANG = ['pullup', 'pullbar'];
+const STANDING = ['stage', 'idle', 'walk', 'run', 'squat', 'deadlift', 'curl', 'press', 'row', 'raise', 'lunge', 'rest', 'drink'], HANG = ['pullup', 'pullbar'];
 const GRIP = 0.042;                              // 손 가운데에서 쥔 봉 가운데까지 (약 3cm)
 const DROP = 0.13;                               // 어깨를 내리는 각도(라디안)
+const SIDE = ['raise', 'lunge'];                 // 덤벨을 앞뒤로 쥐는 동작 (엄지가 앞)
 const FREE = ['idle', 'walk', 'run', 'drink'];   // 손이 아무것도 안 잡고 있는 동작
 const basis = (dir, side) => { const z = dir.clone().normalize(), y = side.clone().addScaledVector(z, -side.dot(z)).normalize(); return new Matrix4().makeBasis(new Vector3().crossVectors(y, z), y, z); };
 const rot = (d0, s0, d1, s1) => basis(d1, s1).multiply(basis(d0, s0).transpose());
@@ -164,7 +165,7 @@ export class Rig {
       if (!FREE.includes(kind) && kind !== 'rest' && !stage) { // 봉은 손 가운데가 아니라 손바닥에 닿는다: 손을 그만큼 손등 쪽으로
         const a0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]), d0 = h['middle_01_' + s].clone().sub(hd), n0 = new Vector3().crossVectors(d0, a0), side = Math.sign(h['thumb_03_' + s].clone().sub(hd).dot(n0)) || 1;
         const f = Rig.ik(S, target, this.ua, this.fa, V(elbowPole[0] * sx, elbowPole[1], elbowPole[2])), dir = f.end.clone().sub(f.joint).normalize(); if (kind === 'curl') tuck = clamp((dir.z + 0.65) / 0.7, 0, 1);
-        const w = kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : V(-sx, 0, 0); target.addScaledVector(new Vector3().crossVectors(dir, w).normalize(), -side * GRIP);
+        const w = kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : SIDE.includes(kind) ? V(0, -1, 0) : V(-sx, 0, 0); target.addScaledVector(new Vector3().crossVectors(dir, w).normalize(), -side * GRIP);
       }
       const A = stage ? this.stageArm(i, S, at) : Rig.ik(S, target, this.ua, this.fa, V(elbowPole[0] * sx, elbowPole[1], elbowPole[2])), flex = A.pole.clone().negate();
       const u0 = lo.clone().sub(up), f0 = hd.clone().sub(lo), f1 = A.end.clone().sub(A.joint).normalize();
@@ -177,7 +178,7 @@ export class Rig {
       this.put('upperarm_' + s, S, Ru, u0, fwd, g.arm * (stage ? 1 + 0.05 * A.fist : 1), A.f); // 힘을 주면 알통
       // 손: 잡는 방향에 맞춰 돌리고, 아래팔이 절반을 나눠 돈다
       const hd0 = h['middle_01_' + s].clone().sub(hd), ac0 = h['index_01_' + s].clone().sub(h['pinky_01_' + s]);
-      const want = stage ? A.want : kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
+      const want = stage ? A.want : kind === 'curl' ? V(sx * tuck, -(1 - tuck), 0) : SIDE.includes(kind) ? V(0, -1, 0) : FREE.includes(kind) ? V(-sx * 0.35, -1, 0) : V(-sx, 0, 0);
       const Rh = rot(hd0, ac0, f1, want), Rf = rot(f0, fwd, f1, flex);
       const q0 = ac0.clone().applyMatrix4(rot(hd0, fwd, f1, flex)), q1 = ac0.clone().applyMatrix4(Rh); for (const q of [q0, q1]) q.addScaledVector(f1, -q.dot(f1)).normalize();
       const tw = Math.atan2(new Vector3().crossVectors(q0, q1).dot(f1), q0.dot(q1));
@@ -191,7 +192,7 @@ export class Rig {
   }
   // 발바닥이 향하는 방향
   sole(kind, f) {
-    const a = kind === 'stage' ? clamp((f.z - 0.08) * 5, 0, 0.8) : kind === 'legpress' ? -2.07 : kind === 'rower' ? -0.96 : HANG.includes(kind) ? 0.95 : kind === 'walk' || kind === 'run' ? clamp((f.z - 0.08) * 3.2 + Math.max(0, f.y - 0.12) * 0.8, 0, 0.7) - Math.max(0, -f.y - 0.18) * 1.2 : 0;
+    const a = kind === 'stage' ? clamp((f.z - 0.08) * 5, 0, 0.8) : kind === 'legpress' ? -2.07 : kind === 'rower' ? -0.96 : HANG.includes(kind) ? 0.95 : ['walk', 'run', 'lunge'].includes(kind) ? clamp((f.z - 0.08) * 3.2 + Math.max(0, f.y - 0.12) * 0.8, 0, 0.7) - Math.max(0, -f.y - 0.18) * 1.2 : 0;
     return new Matrix4().makeRotationX(a);
   }
   // 손가락 오므리기 (amount 1 = 봉을 쥠)
