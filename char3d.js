@@ -81,6 +81,18 @@ function mesh(geo, m, loc = [0, 0, 0], scale = [1, 1, 1], parent) {
   return o;
 }
 const sph = (r, m, loc, s = [1, 1, 1], p) => mesh(G.sphere, m, loc, [r * s[0], r * s[1], r * s[2]], p);
+// 원판·덤벨에 적는 무게: 5kg 단위. 기구 단계(1~5)를 알면 GEAR_KG, 모르면(로딩·꾸미기) 운동마다 LIFT_KG
+const GEAR_KG = [5, 10, 15, 20, 25];
+const LIFT_KG = { deadlift: 25, squat: 20, bench: 20, row: 15, press: 10, curl: 10, lunge: 15, raise: 5 };
+const kgTex = {}; // 글자 그림은 숫자마다 한 장만 만든다
+function kgPic(kg, hex) { // 원판은 가운데 봉을 비켜 위에 숫자, 아래에 KG. 덤벨(hex)은 가운데에
+  const id = kg + (hex ? 'h' : ''); if (kgTex[id]) return kgTex[id];
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.55)'; x.fillStyle = '#fff';
+  const put = (t, px, y) => { x.font = `900 ${px}px Arial,sans-serif`; x.lineWidth = px * 0.09; x.strokeText(t, 128, y); x.fillText(t, 128, y); };
+  if (hex) { put(kg, 128, 106); put('KG', 54, 190); } else { put(kg, 88, 60); put('KG', 56, 198); }
+  const t = new Texture(c); t.anisotropy = 4; t.needsUpdate = true; return (kgTex[id] = t);
+}
 const cylX = (r, len, m, loc, p, geo = G.cylX) => mesh(geo, m, loc, [len, r, r], p);
 const box = (size, m, loc, p) => mesh(G.box, m, loc, size, p);
 const vecs = pts => pts.map(p => V(...p));
@@ -266,10 +278,14 @@ class Mascot {
     const bar = P.barbell = new Group(); this.root.add(bar);
     cylX(0.04, 2.9, M.bar, [0, 0, 0], bar);
     for (const sx of [-1, 1]) { cylX(0.42, 0.14, M.plate, [sx * 1.25, 0, 0], bar); cylX(0.3, 0.1, M.plate2, [sx * 1.1, 0, 0], bar); cylX(0.07, 0.06, M.chrome, [sx * 1.0, 0, 0], bar); }
+    // 무게 숫자: [큰 원판 바깥면, 작은 원판 안쪽면, 덤벨 양쪽 끝]
+    const note = () => new MeshStandardMaterial({ transparent: true, roughness: 0.6, depthWrite: false }), K = P.kg = [note(), note(), note()];
+    const face = (m, r, x, out, p) => { const o = new Mesh(new PlaneGeometry(r * 2, r * 2), m); o.position.x = x; o.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(V(0, out, 0), V(0, 0, 1), V(out, 0, 0))); p.add(o); };
+    for (const sx of [-1, 1]) { face(K[0], 0.42, sx * 1.326, sx, bar); face(K[1], 0.3, sx * 1.044, -sx, bar); }
     P.dbs = [0, 1].map(() => {
       const g = new Group(); this.root.add(g);
       cylX(0.035, 0.42, M.bar, [0, 0, 0], g);
-      for (const sx of [-1, 1]) cylX(0.14, 0.1, M.plate, [sx * 0.17, 0, 0], g, G.hexX);
+      for (const sx of [-1, 1]) { cylX(0.14, 0.1, M.plate, [sx * 0.17, 0, 0], g, G.hexX); face(K[2], 0.115, sx * 0.225, sx, g); }
       return g;
     });
     const b = P.bench = new Group(); this.root.add(b);
@@ -300,16 +316,18 @@ class Mascot {
     for (const sx of [-1, 1]) box([0.1, 0.1, 3.4], M.dark, [sx * 1.2, 0, 1.65], pu);
   }
 
+  setKg(kg) { if (kg === this.kg) return; this.kg = kg; [[kg], [Math.max(5, kg - 5)], [kg, true]].forEach((a, i) => { const m = this.P.kg[i]; m.map = kgPic(...a); m.needsUpdate = true; }); }
   // 손에 드는 바벨·덤벨을 기구 단계(1~5)에 맞춘다: 원판, 안쪽 원판, 봉, 봉 금속, 빛남
   gear(lv, kind) {
     if (lv + kind === this.gearKey) return;
-    this.gearKey = lv + kind;
+    this.gearKey = lv + kind; this.setKg(GEAR_KG[lv - 1] || 15);
     let [p, p2, b, metal, glow, panel, pad] = GEAR[lv - 1] || GEAR[2]; const M = this.M;
     if (lv === 3 && PLATES[kind]) { p = PLATES[kind]; p2 = '#f0b400'; } // 스틸은 기구마다 원판 색이 다름
     M.panel.color.set(panel); M.pad.color.set(pad);
     M.plate.color.set(p); M.plate2.color.set(p2); M.bar.color.set(b);
     M.bar.metalness = metal; M.bar.roughness = metal ? 0.22 : 0.7;
     for (const [m, c] of [[M.plate, p], [M.plate2, p2]]) { m.emissive.set(c); m.emissiveIntensity = glow; }
+    [p, p2, p].forEach((c, i) => { const m = this.P.kg[i], k = m.color.set(c); m.color.set(glow || k.r * 0.21 + k.g * 0.72 + k.b * 0.07 > 0.28 ? '#0b0c10' : '#ffffff'); }); // 밝은 원판에는 검은 글씨
   }
 
   // look: ProfileLogic.normLook 값, rank: 0~4, shape: ProfileLogic.bodyShape 값 {tall, wide, fat, muscle}
@@ -736,6 +754,7 @@ class Mascot {
     const P = this.P, w = this.shape.wide, f = Math.max(0, this.shape.fat), mu = this.shape.muscle || 0, deg = Math.PI / 180;
     P.barbell.visible = ['bench', 'deadlift', 'squat', 'press', 'row'].includes(kind);
     P.dbs.forEach(d => (d.visible = DUMB.includes(kind)));
+    if (!this.gearKey && LIFT_KG[kind]) this.setKg(LIFT_KG[kind]);
     P.bench.visible = frames && kind === 'bench';
     P.pullup.visible = frames && kind === 'pullup'; P.cup.visible = kind === 'drink';
     for (const k in P.mach) P.mach[k].visible = k === kind;
